@@ -1,0 +1,95 @@
+.history-button {
+  position: absolute;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  width: var(--local-history-button-size, 40px);
+  height: var(--local-history-button-size, 40px);
+  box-shadow: 16px 20px 8px rgba(0, 0, 0, 0.15), inset -4px -4px 10px rgba(0, 0, 0, 0.2);
+  left: 50%;
+  transform: translateX(-50%);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(0, 0, 0, 0.2) 100%);
+  background-color: var(--local-history-button-color, #415c77);
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  bottom: var(--local-history-button-position, 10px);
+}
+
+.history-cards-content {
+  margin: 12px 0;
+}
+
+.history-button:focus {
+  outline: none;
+}
+
+.history-button:active {
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.history-button:focus-visible {
+  outline: none;
+}
+
+.history-button img {
+  pointer-events: none;
+  width: calc(var(--local-history-button-size, 40px) * 0.6);
+  height: calc(var(--local-history-button-size, 40px) * 0.6);
+}
+
+.history-button-tooltip {
+  display: var(--local-history-button-tooltip-visible, 'flex');
+  z-index: 110;
+  font-size: var(--local-history-button-tooltip-text-size, 12px);
+  line-height: 1.2;
+  padding: 10px 14px;
+  position: absolute;
+  top: 0;
+  border-radius: 8px;
+  font-weight: 800;
+  text-align: center;
+  width: max-content;
+  transition: opacity 0.3s ease;
+  animation: historyButtonTooltipBounce 2s infinite;
+  box-shadow: 0 0 16px 1px rgba(0, 0, 0, 1);
+  background-color: var(--local-history-button-tooltip-background-color, #FFFFFF);
+  color: var(--local-history-button-tooltip-text-color, #000000);
+  left: 50%;
+  white-space: pre-line;
+}
+.history-button-tooltip::before {
+  position: absolute;
+  content: '';
+  bottom: var(--local-history-button-tooltip-arrow-position, -8px);
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  background-color: var(--local-history-button-tooltip-background-color, #FFFFFF);
+  transform: translateX(-50%) rotate(45deg);
+  z-index: 0;
+}
+
+@keyframes historyButtonTooltipBounce {
+  0%,
+  20%,
+  50%,
+  80%,
+  100% {
+    transform: translateX(-50%) translateY(calc(-100% - 16px - 0px)); /* -16 px is an arrow size, 0px is margin between arrow and tooltip */
+  }
+
+  40% {
+    transform: translateX(-50%) translateY(calc(-100% - 16px - 8px));
+  }
+
+  60% {
+    transform: translateX(-50%) translateY(calc(-100% - 16px - 4px));
+  }
+}

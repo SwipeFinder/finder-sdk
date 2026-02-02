@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "module": "ES6",
+    "moduleResolution": "node",
+    "outDir": "./dist",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "lib": ["ES2017", "DOM"],
+    "types": ["node"]
+  },
+  "include": ["src/**/*", "e2e/**/*", "playwright.config.ts"],
+  "exclude": ["node_modules"]
+}
