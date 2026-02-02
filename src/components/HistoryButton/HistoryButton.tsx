@@ -71,19 +71,6 @@ export const HistoryButton: React.FC<HistoryButtonProps> = ({
     }
   }, [show, enabled, tooltipTimeout]);
 
-  // Update CSS variables when props change
-  useEffect(() => {
-    if (typeof document !== 'undefined') {
-      const root = document.documentElement;
-      root.style.setProperty('--local-history-button-size', `${buttonSize}px`);
-      root.style.setProperty('--local-history-button-color', buttonColor);
-      root.style.setProperty('--local-history-button-position', `${buttonPosition}px`);
-      root.style.setProperty('--local-history-button-tooltip-text-size', `${tooltipTextSize}px`);
-      root.style.setProperty('--local-history-button-tooltip-text-color', tooltipTextColor);
-      root.style.setProperty('--local-history-button-tooltip-background-color', tooltipBackgroundColor);
-    }
-  }, [buttonSize, buttonColor, buttonPosition, tooltipTextSize, tooltipTextColor, tooltipBackgroundColor]);
-
   // Cleanup timeout on unmount
   useEffect(() => {
     return () => {
@@ -108,15 +95,40 @@ export const HistoryButton: React.FC<HistoryButtonProps> = ({
     return null;
   }
 
+  // Calculate icon size (60% of button size)
+  const iconSize = buttonSize * 0.6;
+
   return (
     <button
       className={`history-button ${className}`.trim()}
       onClick={handleButtonClick}
       aria-label="Open history"
+      style={{
+        width: `${buttonSize}px`,
+        height: `${buttonSize}px`,
+        backgroundColor: buttonColor,
+        bottom: `${buttonPosition}px`,
+      }}
     >
-      <img src={playCardIcon} alt="History" />
+      <img 
+        src={playCardIcon} 
+        alt="History"
+        style={{
+          width: `${iconSize}px`,
+          height: `${iconSize}px`,
+        }}
+      />
       {showTooltip && tooltipText && (
-        <span className="history-button-tooltip">{getCTAText()}</span>
+        <span 
+          className="history-button-tooltip"
+          style={{
+            fontSize: `${tooltipTextSize}px`,
+            color: tooltipTextColor,
+            backgroundColor: tooltipBackgroundColor,
+          }}
+        >
+          {getCTAText()}
+        </span>
       )}
     </button>
   );
