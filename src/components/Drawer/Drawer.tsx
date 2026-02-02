@@ -1,0 +1,197 @@
+import React, { useState, useEffect, useRef, ReactNode } from 'react';
+import closeIcon from '../../assets/icons/close.svg';
+import { Creation } from '../../lib/types';
+import './Drawer.css';
+
+export interface DrawerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  height?: string;
+  maxHeight?: string;
+  showHandle?: boolean;
+  showCloseButton?: boolean;
+  className?: string;
+  creation?: Creation;
+  children?: ReactNode;
+}
+
+export const Drawer: React.FC<DrawerProps> = ({
+  isOpen,
+  onClose,
+  height = '50%',
+  maxHeight,
+  showHandle = true,
+  showCloseButton = true,
+  className = '',
+  creation,
+  children,
+}) => {
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const [isAnimating, setIsAnimating] = useState(false);
+
+  // Handle animation when drawer opens
+  useEffect(() => {
+    if (isOpen) {
+      // Small delay to ensure smooth animation
+      requestAnimationFrame(() => {
+        setIsAnimating(true);
+      });
+    } else {
+      setIsAnimating(false);
+    }
+  }, [isOpen]);
+
+  // Calculate scrollbar width
+  const getScrollbarWidth = (): number => {
+    // Create a temporary div to measure scrollbar width
+    const outer = document.createElement('div');
+    outer.style.visibility = 'hidden';
+    outer.style.overflow = 'scroll';
+    // @ts-ignore - msOverflowStyle is a vendor-specific property
+    outer.style.msOverflowStyle = 'scrollbar'; // needed for WinJS apps
+    document.body.appendChild(outer);
+
+    const inner = document.createElement('div');
+    outer.appendChild(inner);
+
+    const scrollbarWidth = outer.offsetWidth - inner.offsetWidth;
+
+    outer.parentNode?.removeChild(outer);
+
+    return scrollbarWidth;
+  };
+
+  // Find the scrollable parent container
+  const findScrollableParent = (element: HTMLElement | null): HTMLElement | null => {
+    if (!element || element === document.body) {
+      return null;
+    }
+
+    const parent = element.parentElement;
+    if (!parent) {
+      return null;
+    }
+
+    const style = window.getComputedStyle(parent);
+    const hasScroll = 
+      style.overflow === 'auto' ||
+      style.overflow === 'scroll' ||
+      style.overflowY === 'auto' ||
+      style.overflowY === 'scroll' ||
+      parent.scrollHeight > parent.clientHeight;
+
+    if (hasScroll) {
+      return parent;
+    }
+
+    return findScrollableParent(parent);
+  };
+
+  // Handle ESC key press and scroll lock
+  useEffect(() => {
+    const handleEscKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener('keydown', handleEscKey);
+      
+      // Find the scrollable parent container
+      const scrollableParent = drawerRef.current 
+        ? findScrollableParent(drawerRef.current) 
+        : null;
+      
+      // If no scrollable parent found, lock body scroll
+      const targetElement = scrollableParent || document.body;
+      
+      // Calculate scrollbar width to prevent layout shift
+      const scrollbarWidth = getScrollbarWidth();
+      const computedStyle = window.getComputedStyle(targetElement);
+      const paddingRight = computedStyle.paddingRight;
+      const paddingRightValue = parseInt(paddingRight, 10) || 0;
+      
+      // Store original values to restore later
+      const originalOverflow = targetElement.style.overflow;
+      const originalPaddingRight = targetElement.style.paddingRight;
+      
+      // Apply styles
+      targetElement.style.overflow = 'hidden';
+      if (targetElement === document.body) {
+        targetElement.style.paddingRight = `${paddingRightValue + scrollbarWidth}px`;
+      }
+
+      return () => {
+        document.removeEventListener('keydown', handleEscKey);
+        // Restore original styles
+        targetElement.style.overflow = originalOverflow;
+        targetElement.style.paddingRight = originalPaddingRight;
+      };
+    }
+
+    return () => {
+      document.removeEventListener('keydown', handleEscKey);
+    };
+  }, [isOpen, onClose]);
+
+  // Handle overlay click
+  const handleOverlayClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.target === overlayRef.current) {
+      onClose();
+    }
+  };
+
+  // Get close button text from creation or default
+  const closeButtonText = creation?.texts?.close || 'Close';
+
+  const drawerStyle: React.CSSProperties = {
+    height: height,
+    ...(maxHeight && { maxHeight }),
+  };
+
+  const drawerClasses = `drawer ${className} ${isAnimating ? 'drawer-open' : ''}`.trim();
+  const overlayClasses = `drawer-overlay ${isAnimating ? 'drawer-overlay-visible' : ''}`.trim();
+
+  // Don't render anything when drawer is closed
+  if (!isOpen) {
+    return null;
+  }
+
+  return (
+    <>
+      <div
+        ref={overlayRef}
+        className={overlayClasses}
+        onClick={handleOverlayClick}
+        aria-hidden={false}
+      />
+      <div
+        ref={drawerRef}
+        className={drawerClasses}
+        style={drawerStyle}
+        aria-hidden={false}
+        role="dialog"
+        aria-modal="true"
+      >
+        {showHandle && <div className="drawer-handle" />}
+        <div className="drawer-content">{children}</div>
+        {showCloseButton && (
+          <button
+            className="drawer-close-button"
+            onClick={onClose}
+            aria-label="Close drawer"
+          >
+            <img
+              src={closeIcon}
+              alt="Close"
+              className="drawer-close-icon"
+            />
+            {closeButtonText}
+          </button>
+        )}
+      </div>
+    </>
+  );
+};

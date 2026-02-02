@@ -1,0 +1,262 @@
+/* Overlay - półprzeźroczyste tło */
+.drawer-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 999;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+.drawer-overlay-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Główny kontener drawera */
+.drawer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 80%; /* Przywracam oryginalną wysokość 80% */
+  background: #FFFFFF;
+  border-radius: 20px 20px 0 0;
+  z-index: 1000;
+  transform: translateY(100%);
+  transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.drawer-open {
+  transform: translateY(0);
+}
+
+/* Uchwyt na górze drawera */
+.drawer-handle {
+  width: 40px;
+  height: 4px;
+  background-color: rgba(0, 0, 0, 0.2);
+  border-radius: 2px;
+  margin: 12px auto 8px auto;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease;
+}
+
+.drawer-handle:hover {
+  background-color: rgba(0, 0, 0, 0.3);
+}
+
+/* Kontener poziomych emoji */
+.drawer-emojis-container {
+  display: flex;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  flex-shrink: 0;
+}
+
+/* Kontener dla pojedynczego emoji (przycisk + etykieta) */
+.drawer-emoji-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Pojedynczy przycisk emoji */
+.drawer-emoji-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.8);
+  border: 2px solid rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  width: 50px;
+  height: 50px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Aktywny stan emoji */
+.drawer-emoji-button.active {
+  background: rgba(255, 255, 255, 1);
+  border: 3px solid rgba(0, 0, 0, 0.6);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  transform: scale(1.1);
+}
+
+/* Aktywny stan z kolorami dla różnych akcji */
+.drawer-emoji-like.active {
+  border-color: #4CAF50;
+  background: rgba(76, 175, 80, 0.15);
+  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+}
+
+.drawer-emoji-dislike.active {
+  border-color: #f44336;
+  background: rgba(244, 67, 54, 0.15);
+  box-shadow: 0 4px 12px rgba(244, 67, 54, 0.3);
+}
+
+.drawer-emoji-maybe.active {
+  border-color: #FF9800;
+  background: rgba(255, 152, 0, 0.15);
+  box-shadow: 0 4px 12px rgba(255, 152, 0, 0.3);
+}
+
+.drawer-emoji-seen.active {
+  border-color: #2196F3;
+  background: rgba(33, 150, 243, 0.15);
+  box-shadow: 0 4px 12px rgba(33, 150, 243, 0.3);
+}
+
+/* Aktywny label */
+.drawer-emoji-item.active .drawer-emoji-label {
+  color: rgba(0, 0, 0, 1);
+  font-weight: 700;
+}
+
+/* Ikony emoji */
+.drawer-emoji-icon {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+/* Etykiety emoji */
+.drawer-emoji-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.8);
+  text-align: center;
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: pre-wrap;
+}
+
+/* Kolory dla różnych akcji */
+.drawer-emoji-like:hover {
+  border-color: #4CAF50;
+  background: rgba(76, 175, 80, 0.1);
+}
+
+.drawer-emoji-dislike:hover {
+  border-color: #f44336;
+  background: rgba(244, 67, 54, 0.1);
+}
+
+.drawer-emoji-maybe:hover {
+  border-color: #FF9800;
+  background: rgba(255, 152, 0, 0.1);
+}
+
+.drawer-emoji-seen:hover {
+  border-color: #2196F3;
+  background: rgba(33, 150, 243, 0.1);
+}
+
+/* Zawartość drawera */
+.drawer-content {
+  flex: 1;
+  padding: 20px;
+  -webkit-overflow-scrolling: touch;
+  overflow-y: auto;
+}
+
+/* Przycisk Close */
+.drawer-close-button {
+  background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  margin: 20px;
+  border-radius: 25px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 16px rgba(255, 107, 107, 0.3);
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  align-self: center;
+  min-height: 48px;
+  white-space: pre-wrap;
+}
+
+.drawer-close-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255, 107, 107, 0.4);
+}
+
+.drawer-close-button:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(255, 107, 107, 0.3);
+}
+
+.drawer-close-button:focus {
+  outline: none;
+}
+
+.drawer-close-button:focus-visible {
+  outline: 2px solid rgba(255, 107, 107, 0.5);
+  outline-offset: 2px;
+}
+
+/* Ikona w przycisku close */
+.drawer-close-icon {
+  width: 16px;
+  height: 16px;
+  filter: brightness(0) invert(1);
+}
+
+/* Responsywność */
+@media (max-width: 768px) {
+  .drawer {
+    height: 80%;
+    border-radius: 30px 30px 0 0;
+  }
+
+  .drawer-content {
+    padding: 16px;
+  }
+
+  .drawer-close-button {
+    margin: 16px;
+    padding: 10px 20px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .drawer {
+    height: 80%;
+    border-radius: 30px 30px 0 0;
+  }
+
+  .drawer-content {
+    padding: 12px;
+  }
+
+  .drawer-close-button {
+    margin: 12px;
+    font-size: 14px;
+  }
+}
