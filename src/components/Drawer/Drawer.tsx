@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, ReactNode } from 'react';
 import closeIcon from '../../assets/icons/close.svg';
-import { Creation } from '../../lib/types';
 import './Drawer.css';
 
 export interface DrawerProps {
@@ -11,7 +10,11 @@ export interface DrawerProps {
   showHandle?: boolean;
   showCloseButton?: boolean;
   className?: string;
-  creation?: Creation;
+  closeButtonText?: string;
+  /** Whether to handle ESC key press (default: true) */
+  handleEscKey?: boolean;
+  /** Whether to lock body scroll when drawer is open (default: true) */
+  lockBodyScroll?: boolean;
   children?: ReactNode;
 }
 
@@ -23,7 +26,9 @@ export const Drawer: React.FC<DrawerProps> = ({
   showHandle = true,
   showCloseButton = true,
   className = '',
-  creation,
+  closeButtonText = 'Close',
+  handleEscKey = true,
+  lockBodyScroll = true,
   children,
 }) => {
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -41,6 +46,7 @@ export const Drawer: React.FC<DrawerProps> = ({
       setIsAnimating(false);
     }
   }, [isOpen]);
+
 
   // Calculate scrollbar width
   const getScrollbarWidth = (): number => {
@@ -90,6 +96,10 @@ export const Drawer: React.FC<DrawerProps> = ({
 
   // Handle ESC key press and scroll lock
   useEffect(() => {
+    if (!lockBodyScroll) {
+      return;
+    }
+
     const handleEscKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
         onClose();
@@ -134,7 +144,7 @@ export const Drawer: React.FC<DrawerProps> = ({
     return () => {
       document.removeEventListener('keydown', handleEscKey);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, lockBodyScroll]);
 
   // Handle overlay click
   const handleOverlayClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -143,8 +153,13 @@ export const Drawer: React.FC<DrawerProps> = ({
     }
   };
 
-  // Get close button text from creation or default
-  const closeButtonText = creation?.texts?.close || 'Close';
+  // Handle ESC key on drawer element
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (handleEscKey && e.key === 'Escape') {
+      onClose();
+    }
+  };
+
 
   const drawerStyle: React.CSSProperties = {
     height: height,
@@ -174,6 +189,8 @@ export const Drawer: React.FC<DrawerProps> = ({
         aria-hidden={false}
         role="dialog"
         aria-modal="true"
+        onKeyDown={handleKeyDown}
+        tabIndex={-1}
       >
         {showHandle && <div className="drawer-handle" />}
         <div className="drawer-content">{children}</div>

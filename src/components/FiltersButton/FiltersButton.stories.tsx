@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { FiltersButton } from './FiltersButton';
-import { Creation, Category } from '../../lib/types';
+import { Category } from '../../lib/types';
 
 const meta: Meta<typeof FiltersButton> = {
   title: 'Components/FiltersButton',
@@ -24,64 +24,6 @@ const sampleCategories: Category[] = [
   { _id: '5', name: 'Books' },
   { _id: '6', name: 'Toys' },
 ];
-
-// Sample creation object
-const createSampleCreation = (overrides?: Partial<Creation>): Creation => ({
-  _id: '1',
-  name: 'Sample Creation',
-  type: 'swipe',
-  defaultMode: 'active' as any,
-  swipeOptions: {
-    right: { enabled: true, label: 'Like', gesture: true },
-    left: { enabled: true, label: 'Dislike', gesture: true },
-    up: { enabled: true, label: 'Maybe', gesture: true },
-    down: { enabled: true, label: 'Seen', gesture: true },
-  },
-  enableFilters: true,
-  enableLocalHistory: true,
-  enableSmallEmoji: false,
-  size: '300x600',
-  localHistoryButtonColor: '#000000',
-  localHistoryButtonSize: 24,
-  localHistoryButtonPosition: 20,
-  enableSwiping: true,
-  swipedTooltipText: 'Swiped',
-  activeModeStyle: 'default',
-  innerGradient: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.8) 100%)',
-  innerGradientColor: '#000000',
-  cardButtonPosition: 20,
-  cardButtonBackgroundColor: '#ff6b6b',
-  cardButtonBackgroundColorTransition: '#ee5a52',
-  cardButtonTextColor: '#ffffff',
-  summaryTabsBackgroundColor: '#ffffff',
-  summaryTabsBorderColor: '#e0e0e0',
-  summaryCardItemBackgroundColor: '#f2f2f2',
-  summaryCardItemTextColor: '#181818',
-  summaryContentBackgroundColor: '#ffffff',
-  cardButtonFontSize: 16,
-  enableCardsCounter: true,
-  cardsCounterPosition: 20,
-  cardsCounterText: 'Card',
-  endCardTitle: 'End',
-  endCardType: 'default',
-  cardTitleSize: 24,
-  cardTitlePosition: 20,
-  emojiButtonSize: 50,
-  emojiButtonsVerticalPosition: 50,
-  emojiButtonsHorizontalPosition: 20,
-  filtersPosition: 100,
-  filtersButtonColor: '#007bff',
-  filtersButtonSide: 'left',
-  texts: {
-    _id: '1',
-    filters: 'Filters',
-    categories: 'Categories',
-  },
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
-  __v: 0,
-  ...overrides,
-});
 
 // Wrapper component for interactive stories
 const FiltersButtonWrapper = (args: any) => {
@@ -139,7 +81,13 @@ const FiltersButtonWrapper = (args: any) => {
 export const Default: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    creation: createSampleCreation(),
+    enabled: true,
+    buttonSide: 'left',
+    buttonText: 'Filters',
+    categoriesTitle: 'Categories',
+    buttonColor: '#007bff',
+    buttonPosition: 100,
+    closeButtonText: 'Close',
     categories: sampleCategories,
   },
 };
@@ -147,10 +95,13 @@ export const Default: Story = {
 export const LeftPosition: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    creation: createSampleCreation({
-      filtersButtonSide: 'left',
-      filtersPosition: 100,
-    }),
+    enabled: true,
+    buttonSide: 'left',
+    buttonText: 'Filters',
+    categoriesTitle: 'Categories',
+    buttonColor: '#007bff',
+    buttonPosition: 100,
+    closeButtonText: 'Close',
     categories: sampleCategories,
   },
 };
@@ -158,10 +109,13 @@ export const LeftPosition: Story = {
 export const MiddlePosition: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    creation: createSampleCreation({
-      filtersButtonSide: 'middle',
-      filtersPosition: 100,
-    }),
+    enabled: true,
+    buttonSide: 'middle',
+    buttonText: 'Filters',
+    categoriesTitle: 'Categories',
+    buttonColor: '#007bff',
+    buttonPosition: 100,
+    closeButtonText: 'Close',
     categories: sampleCategories,
   },
 };
@@ -169,10 +123,13 @@ export const MiddlePosition: Story = {
 export const RightPosition: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    creation: createSampleCreation({
-      filtersButtonSide: 'right',
-      filtersPosition: 100,
-    }),
+    enabled: true,
+    buttonSide: 'right',
+    buttonText: 'Filters',
+    categoriesTitle: 'Categories',
+    buttonColor: '#007bff',
+    buttonPosition: 100,
+    closeButtonText: 'Close',
     categories: sampleCategories,
   },
 };
@@ -180,9 +137,13 @@ export const RightPosition: Story = {
 export const CustomColor: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    creation: createSampleCreation({
-      filtersButtonColor: '#ff6b6b',
-    }),
+    enabled: true,
+    buttonSide: 'left',
+    buttonText: 'Filters',
+    categoriesTitle: 'Categories',
+    buttonColor: '#ff6b6b',
+    buttonPosition: 100,
+    closeButtonText: 'Close',
     categories: sampleCategories,
   },
 };
@@ -190,9 +151,13 @@ export const CustomColor: Story = {
 export const CustomPosition: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    creation: createSampleCreation({
-      filtersPosition: 50,
-    }),
+    enabled: true,
+    buttonSide: 'left',
+    buttonText: 'Filters',
+    categoriesTitle: 'Categories',
+    buttonColor: '#007bff',
+    buttonPosition: 50,
+    closeButtonText: 'Close',
     categories: sampleCategories,
   },
 };
@@ -200,7 +165,13 @@ export const CustomPosition: Story = {
 export const WithSelectedCategories: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    creation: createSampleCreation(),
+    enabled: true,
+    buttonSide: 'left',
+    buttonText: 'Filters',
+    categoriesTitle: 'Categories',
+    buttonColor: '#007bff',
+    buttonPosition: 100,
+    closeButtonText: 'Close',
     categories: sampleCategories,
     selectedCategories: ['1', '3'],
   },
@@ -209,7 +180,13 @@ export const WithSelectedCategories: Story = {
 export const NoCategories: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    creation: createSampleCreation(),
+    enabled: true,
+    buttonSide: 'left',
+    buttonText: 'Filters',
+    categoriesTitle: 'Categories',
+    buttonColor: '#007bff',
+    buttonPosition: 100,
+    closeButtonText: 'Close',
     categories: [],
   },
 };
@@ -217,7 +194,13 @@ export const NoCategories: Story = {
 export const ManyCategories: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    creation: createSampleCreation(),
+    enabled: true,
+    buttonSide: 'left',
+    buttonText: 'Filters',
+    categoriesTitle: 'Categories',
+    buttonColor: '#007bff',
+    buttonPosition: 100,
+    closeButtonText: 'Close',
     categories: [
       ...sampleCategories,
       { _id: '7', name: 'Automotive' },
@@ -233,13 +216,13 @@ export const ManyCategories: Story = {
 export const CustomText: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    creation: createSampleCreation({
-      texts: {
-        _id: '1',
-        filters: 'Filter Options',
-        categories: 'Select Categories',
-      },
-    }),
+    enabled: true,
+    buttonSide: 'left',
+    buttonText: 'Filter Options',
+    categoriesTitle: 'Select Categories',
+    buttonColor: '#007bff',
+    buttonPosition: 100,
+    closeButtonText: 'Close',
     categories: sampleCategories,
   },
 };
@@ -267,14 +250,18 @@ export const Disabled: Story = {
           color: '#666',
         }}
       >
-        <p>Filters are disabled (enableFilters: false)</p>
+        <p>Filters are disabled (enabled: false)</p>
       </div>
     </div>
   ),
   args: {
-    creation: createSampleCreation({
-      enableFilters: false,
-    }),
+    enabled: false,
+    buttonSide: 'left',
+    buttonText: 'Filters',
+    categoriesTitle: 'Categories',
+    buttonColor: '#007bff',
+    buttonPosition: 100,
+    closeButtonText: 'Close',
     categories: sampleCategories,
   },
 };

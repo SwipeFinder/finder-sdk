@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { Drawer } from './Drawer';
-import { Creation } from '../../lib/types';
 
 const meta: Meta<typeof Drawer> = {
   title: 'Components/Drawer',
@@ -14,60 +13,6 @@ const meta: Meta<typeof Drawer> = {
 
 export default meta;
 type Story = StoryObj<typeof Drawer>;
-
-// Sample creation object
-const sampleCreation: Creation = {
-  _id: '1',
-  name: 'Sample Creation',
-  type: 'swipe',
-  defaultMode: 'active' as any,
-  swipeOptions: {
-    right: { enabled: true, label: 'Like', gesture: true },
-    left: { enabled: true, label: 'Dislike', gesture: true },
-    up: { enabled: true, label: 'Maybe', gesture: true },
-    down: { enabled: true, label: 'Seen', gesture: true },
-  },
-  enableFilters: false,
-  enableLocalHistory: true,
-  enableSmallEmoji: false,
-  size: '300x600',
-  localHistoryButtonColor: '#000000',
-  localHistoryButtonSize: 24,
-  localHistoryButtonPosition: 20,
-  enableSwiping: true,
-  swipedTooltipText: 'Swiped',
-  activeModeStyle: 'default',
-  innerGradient: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.8) 100%)',
-  innerGradientColor: '#000000',
-  cardButtonPosition: 20,
-  cardButtonBackgroundColor: '#ff6b6b',
-  cardButtonBackgroundColorTransition: '#ee5a52',
-  cardButtonTextColor: '#ffffff',
-  summaryTabsBackgroundColor: '#ffffff',
-  summaryTabsBorderColor: '#e0e0e0',
-  summaryCardItemBackgroundColor: '#f2f2f2',
-  summaryCardItemTextColor: '#181818',
-  summaryContentBackgroundColor: '#ffffff',
-  cardButtonFontSize: 16,
-  enableCardsCounter: true,
-  cardsCounterPosition: 20,
-  cardsCounterText: 'Cards',
-  endCardTitle: 'End',
-  endCardType: 'default',
-  cardTitleSize: 24,
-  cardTitlePosition: 20,
-  emojiButtonSize: 50,
-  emojiButtonsVerticalPosition: 50,
-  emojiButtonsHorizontalPosition: 20,
-  filtersPosition: 20,
-  texts: {
-    _id: '1',
-    close: 'Close',
-  },
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
-  __v: 0,
-};
 
 // Wrapper component to manage drawer state
 const DrawerWrapper = (args: any) => {
@@ -117,7 +62,7 @@ export const Default: Story = {
     height: '50%',
     showHandle: true,
     showCloseButton: true,
-    creation: sampleCreation,
+    closeButtonText: 'Close',
   },
 };
 
@@ -128,7 +73,7 @@ export const CustomHeight: Story = {
     height: '70%',
     showHandle: true,
     showCloseButton: true,
-    creation: sampleCreation,
+    closeButtonText: 'Close',
   },
 };
 
@@ -139,7 +84,7 @@ export const NoHandle: Story = {
     height: '50%',
     showHandle: false,
     showCloseButton: true,
-    creation: sampleCreation,
+    closeButtonText: 'Close',
   },
 };
 
@@ -150,7 +95,7 @@ export const NoCloseButton: Story = {
     height: '50%',
     showHandle: true,
     showCloseButton: false,
-    creation: sampleCreation,
+    closeButtonText: 'Close',
   },
 };
 
@@ -162,7 +107,7 @@ export const CustomClassName: Story = {
     showHandle: true,
     showCloseButton: true,
     className: 'drawer-history',
-    creation: sampleCreation,
+    closeButtonText: 'Close',
   },
 };
 
@@ -174,7 +119,7 @@ export const WithMaxHeight: Story = {
     maxHeight: '600px',
     showHandle: true,
     showCloseButton: true,
-    creation: sampleCreation,
+    closeButtonText: 'Close',
   },
 };
 
@@ -201,6 +146,6 @@ export const LongContent: Story = {
     height: '60%',
     showHandle: true,
     showCloseButton: true,
-    creation: sampleCreation,
+    closeButtonText: 'Close',
   },
 };

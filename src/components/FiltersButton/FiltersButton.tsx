@@ -1,18 +1,41 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Creation, Category, FilterChangeCallback } from '../../lib/types';
+import { Category, FilterChangeCallback } from '../../lib/types';
 import { Drawer } from '../Drawer/Drawer';
 import './FiltersButton.css';
 
 export interface FiltersButtonProps {
-  creation: Creation;
+  /** Whether filters are enabled */
+  enabled?: boolean;
+  /** Button side position */
+  buttonSide?: 'left' | 'middle' | 'right';
+  /** Button text */
+  buttonText?: string;
+  /** Categories title text */
+  categoriesTitle?: string;
+  /** Button background color */
+  buttonColor?: string;
+  /** Button position from bottom in pixels */
+  buttonPosition?: number;
+  /** Close button text for drawer */
+  closeButtonText?: string;
+  /** Available categories */
   categories?: Category[];
+  /** Currently selected category IDs */
   selectedCategories?: string[];
+  /** Callback when filter selection changes */
   onFilterChange?: FilterChangeCallback;
+  /** Additional CSS class name */
   className?: string;
 }
 
 export const FiltersButton: React.FC<FiltersButtonProps> = ({
-  creation,
+  enabled = true,
+  buttonSide = 'left',
+  buttonText = 'Filters',
+  categoriesTitle = 'Categories',
+  buttonColor = '#007bff',
+  buttonPosition = 100,
+  closeButtonText = 'Close',
   categories = [],
   selectedCategories: externalSelectedCategories = [],
   onFilterChange,
@@ -40,7 +63,7 @@ export const FiltersButton: React.FC<FiltersButtonProps> = ({
   }, [externalCategoriesKey, externalSelectedCategories]);
 
   // Don't render if filters are disabled
-  if (!creation.enableFilters) {
+  if (!enabled) {
     return null;
   }
 
@@ -79,13 +102,9 @@ export const FiltersButton: React.FC<FiltersButtonProps> = ({
     }
   };
 
-  const buttonSide = creation.filtersButtonSide || 'left';
-  const buttonText = creation.texts?.filters || 'Filters';
-  const categoriesTitle = creation.texts?.categories || 'Categories';
-
   const buttonStyle: React.CSSProperties = {
-    backgroundColor: creation.filtersButtonColor || '#007bff',
-    bottom: `${creation.filtersButtonPosition ?? 100}px`,
+    backgroundColor: buttonColor,
+    bottom: `${buttonPosition}px`,
   };
 
   const buttonClasses = `filters-button filters-${buttonSide} ${className}`.trim();
@@ -137,7 +156,7 @@ export const FiltersButton: React.FC<FiltersButtonProps> = ({
         className="drawer-filters"
         showHandle={true}
         showCloseButton={true}
-        creation={creation}
+        closeButtonText={closeButtonText}
       >
         <FiltersContent />
       </Drawer>
