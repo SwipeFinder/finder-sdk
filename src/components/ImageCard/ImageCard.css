@@ -1,0 +1,14 @@
+/* Image Card Styles - using existing class names from styles.css */
+/* Note: The component uses .card class which is defined in global styles.css */
+/* This file contains component-specific overrides if needed */
+
+/* The card styles are already defined in src/styles.css:
+   - .card
+   - .card img
+   - .card-content
+   - .gradient-bottom
+   - .gradient-top
+   - .card-name
+   - .card-bio
+   - .right-text, .left-text, .up-text, .down-text
+*/

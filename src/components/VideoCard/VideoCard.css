@@ -1,0 +1,36 @@
+/* Video Card Styles - using existing class names from styles.css */
+/* Note: The component uses .card class which is defined in global styles.css */
+/* This file contains component-specific overrides if needed */
+
+/* Video Container - must fill entire card */
+.card .video-container {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  z-index: 1;
+}
+
+/* Video element - must fill container */
+.card .card-video {
+  width: auto;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: block;
+}
+
+/* The following styles are already defined in src/styles.css:
+   - .card
+   - .card-content
+   - .gradient-bottom
+   - .gradient-top
+   - .card-name
+   - .card-bio
+   - .right-text, .left-text, .up-text, .down-text
+*/
