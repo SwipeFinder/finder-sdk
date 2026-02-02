@@ -21,7 +21,7 @@ const sampleCards: Card[] = [
     type: 'image',
     title: 'Sample Product 1',
     url: 'https://example.com/product/1',
-    image: 'https://via.placeholder.com/300x300?text=Product+1',
+    image: 'https://picsum.photos/300/300?random=1',
     price: 99.99,
     currency: 'USD',
     position: 1,
@@ -31,7 +31,7 @@ const sampleCards: Card[] = [
     type: 'image',
     title: 'Sample Product 2',
     url: 'https://example.com/product/2',
-    image: 'https://via.placeholder.com/300x300?text=Product+2',
+    image: 'https://picsum.photos/300/300?random=2',
     price: 149.99,
     currency: 'USD',
     position: 2,
@@ -50,8 +50,8 @@ const sampleCards: Card[] = [
     type: 'video',
     title: 'Video Product',
     url: 'https://example.com/product/4',
-    videoThumbnail: 'https://via.placeholder.com/300x300?text=Video+Thumbnail',
-    summaryImage: 'https://via.placeholder.com/300x300?text=Summary+Image',
+    videoThumbnail: 'https://picsum.photos/300/300?random=4',
+    summaryImage: 'https://picsum.photos/300/300?random=5',
     price: 199.99,
     currency: 'USD',
     position: 4,
@@ -63,7 +63,6 @@ export const Default: Story = {
     cards: sampleCards,
     clickable: false,
     padding: '20px',
-    cardStyle: 'summary',
   },
 };
 
@@ -72,16 +71,10 @@ export const Clickable: Story = {
     cards: sampleCards,
     clickable: true,
     padding: '20px',
-    cardStyle: 'summary',
-  },
-};
-
-export const DrawerStyle: Story = {
-  args: {
-    cards: sampleCards,
-    clickable: true,
-    padding: '20px',
-    cardStyle: 'drawer',
+    onCardClick: (cardId, cardUrl, cardPosition) => {
+      console.log('Card clicked:', { cardId, cardUrl, cardPosition });
+      // In real usage, this would handle the click (e.g., open URL, send analytics)
+    },
   },
 };
 
@@ -90,7 +83,6 @@ export const NoPadding: Story = {
     cards: sampleCards,
     clickable: false,
     padding: '0',
-    cardStyle: 'summary',
   },
 };
 
@@ -99,7 +91,6 @@ export const CustomPadding: Story = {
     cards: sampleCards,
     clickable: false,
     padding: '40px',
-    cardStyle: 'summary',
   },
 };
 
@@ -108,7 +99,9 @@ export const SingleCard: Story = {
     cards: [sampleCards[0]],
     clickable: true,
     padding: '20px',
-    cardStyle: 'summary',
+    onCardClick: (cardId, cardUrl, cardPosition) => {
+      console.log('Card clicked:', { cardId, cardUrl, cardPosition });
+    },
   },
 };
 
@@ -117,6 +110,24 @@ export const Empty: Story = {
     cards: [],
     clickable: false,
     padding: '20px',
-    cardStyle: 'summary',
+  },
+};
+
+export const GridLayout: Story = {
+  args: {
+    cards: sampleCards,
+    clickable: true,
+    layout: 'grid',
+    onCardClick: (cardId, cardUrl, cardPosition) => {
+      console.log('Card clicked:', { cardId, cardUrl, cardPosition });
+    },
+  },
+};
+
+export const GridLayoutNonClickable: Story = {
+  args: {
+    cards: sampleCards,
+    clickable: false,
+    layout: 'grid',
   },
 };

@@ -1,45 +1,113 @@
 import React from 'react';
 import { Card } from '../../lib/types';
-import { monitorManager } from '../../lib/monitorManager';
 import './CardList.css';
 
 export interface CardListProps {
   cards: (Card | { card: Card })[];
   clickable?: boolean;
   padding?: string;
-  cardStyle?: 'summary' | 'drawer';
+  layout?: 'list' | 'grid';
+  onCardClick?: (
+    cardId: string | undefined,
+    cardUrl: string | undefined,
+    cardPosition: number | undefined
+  ) => void;
+  cardItemBackgroundColor?: string;
+  cardItemTextColor?: string;
 }
 
 export const CardList: React.FC<CardListProps> = ({
   cards,
   clickable = false,
   padding = '20px',
-  cardStyle = 'summary',
+  layout = 'list',
+  onCardClick,
+  cardItemBackgroundColor,
+  cardItemTextColor,
 }) => {
   const handleCardClick = (
     cardId: string | undefined,
     cardUrl: string | undefined,
     cardPosition: number | undefined
   ) => {
-    // Send monitoring event before potentially opening link
-    if (cardId) {
-      monitorManager.sendClickEvent(cardId);
-    }
-
-    if (cardPosition && (window as any)[`clickTag${cardPosition}`]) {
-      window.open((window as any)[`clickTag${cardPosition}`], '_blank');
-    } else if (cardUrl) {
-      window.open(cardUrl, '_blank');
+    if (onCardClick) {
+      onCardClick(cardId, cardUrl, cardPosition);
     }
   };
 
+  const containerStyle: React.CSSProperties & {
+    '--summary-card-item-background-color'?: string;
+    '--summary-card-item-text-color'?: string;
+  } = {
+    ...(cardItemBackgroundColor && {
+      '--summary-card-item-background-color': cardItemBackgroundColor,
+    }),
+    ...(cardItemTextColor && {
+      '--summary-card-item-text-color': cardItemTextColor,
+    }),
+  };
+
+  // Grid layout - only shows images in a 2-column grid
+  if (layout === 'grid') {
+    return (
+      <div className="summary-grid-container" style={containerStyle}>
+        {cards.map((item, index) => {
+          const card = 'card' in item ? item.card : item;
+
+          if (!card) {
+            return null;
+          }
+
+          const imageUrl =
+            card.type === 'image'
+              ? card.image
+              : card.summaryImage ?? card.videoThumbnail;
+
+          return (
+            <div
+              key={card.id || index}
+              className={`summary-grid-item${clickable ? ' clickable' : ''}`}
+              data-card-id={card.id || ''}
+              data-card-url={card.url || ''}
+              data-card-position={card.position || ''}
+              onClick={
+                clickable
+                  ? () => handleCardClick(card.id, card.url, card.position)
+                  : undefined
+              }
+            >
+              {imageUrl ? (
+                <img
+                  src={imageUrl}
+                  className="grid-item__image"
+                  alt="Card image"
+                />
+              ) : (
+                <div className="grid-item__placeholder">No image</div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  // List layout - shows image, title, and price
   const containerClass =
     padding === '0' ? 'card-list-container--no-padding' : 'card-list-container';
   const paddingStyle =
     padding !== '20px' && padding !== '0' ? { padding } : undefined;
 
+  const listContainerStyle: React.CSSProperties & {
+    '--summary-card-item-background-color'?: string;
+    '--summary-card-item-text-color'?: string;
+  } = {
+    ...paddingStyle,
+    ...containerStyle,
+  };
+
   return (
-    <div className={containerClass} style={paddingStyle}>
+    <div className={containerClass} style={listContainerStyle}>
       {cards.map((item, index) => {
         // Handle different data structures - sometimes card is direct, sometimes nested
         const card = 'card' in item ? item.card : item;
@@ -53,20 +121,17 @@ export const CardList: React.FC<CardListProps> = ({
           card.type === 'image'
             ? card.image
             : card.summaryImage ?? card.videoThumbnail;
-        const cardClass =
-          cardStyle === 'summary' ? 'summary-card-item' : 'drawer-card-item';
 
         return (
           <div
             key={card.id || index}
-            className={`${cardClass}${clickable ? ' clickable' : ''}`}
+            className={`summary-card-item${clickable ? ' clickable' : ''}`}
             data-card-id={card.id || ''}
             data-card-url={card.url || ''}
             data-card-position={card.position || ''}
             onClick={
               clickable
-                ? () =>
-                    handleCardClick(card.id, card.url, card.position)
+                ? () => handleCardClick(card.id, card.url, card.position)
                 : undefined
             }
           >

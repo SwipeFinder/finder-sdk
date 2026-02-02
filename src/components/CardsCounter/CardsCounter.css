@@ -1,7 +1,5 @@
 /* Style dla licznika kart */
 .cards-counter {
-  display: var(--enable-cards-counter, none);
-  bottom: var(--cards-counter-position, 10px);
   position: absolute;
   left: 0;
   width: 100%;

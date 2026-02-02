@@ -52,8 +52,7 @@
 }
 
 /* Card Item Base Styles */
-.summary-card-item,
-.drawer-card-item {
+.summary-card-item {
   display: flex;
   gap: 8px;
   /* Zmniejszony gap z 12px na 8px */
@@ -66,8 +65,7 @@
   /* Wyśrodkowanie w pionie */
 }
 
-.summary-card-item.clickable,
-.drawer-card-item.clickable {
+.summary-card-item.clickable {
   cursor: pointer;
 }
 
