@@ -1,119 +1,88 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Creation } from '../../lib/types';
-import { InteractionsEventBus, CardChangedEvent } from '../../lib/InteractionsEventBus';
 import playCardIcon from '../../assets/icons/play-cards.svg';
 import './HistoryButton.css';
 
 export interface HistoryButtonProps {
-  creation: Creation;
-  interactionsEventBus?: InteractionsEventBus;
-  currentCardIndex?: number;
+  /** Whether local history is enabled */
+  enabled?: boolean;
+  /** Whether the button should be shown */
+  show?: boolean;
+  /** Button size in pixels */
+  buttonSize?: number;
+  /** Button color */
+  buttonColor?: string;
+  /** Button position from top in pixels */
+  buttonPosition?: number;
+  /** Tooltip text */
+  tooltipText?: string;
+  /** Tooltip text size in pixels */
+  tooltipTextSize?: number;
+  /** Tooltip text color */
+  tooltipTextColor?: string;
+  /** Tooltip background color */
+  tooltipBackgroundColor?: string;
+  /** Tooltip timeout in milliseconds */
+  tooltipTimeout?: number;
+  /** Callback when history button is clicked */
   onOpenHistory?: () => void;
+  /** Additional CSS class name */
   className?: string;
 }
 
 export const HistoryButton: React.FC<HistoryButtonProps> = ({
-  creation,
-  interactionsEventBus,
-  currentCardIndex: externalCurrentCardIndex,
+  enabled = true,
+  show = false,
+  buttonSize = 40,
+  buttonColor = '#415c77',
+  buttonPosition = 20,
+  tooltipText,
+  tooltipTextSize = 12,
+  tooltipTextColor = '#000000',
+  tooltipBackgroundColor = '#FFFFFF',
+  tooltipTimeout = 3000,
   onOpenHistory,
   className = '',
 }) => {
-  const [isVisible, setIsVisible] = useState(false);
   const [showTooltip, setShowTooltip] = useState(false);
   const tooltipTimeoutRef = useRef<number | null>(null);
-  const cardChangedListenerRef = useRef<((event: CardChangedEvent) => void) | null>(null);
-
-  // Subscribe to card changed events if event bus is provided
-  useEffect(() => {
-    if (!interactionsEventBus) {
-      return;
-    }
-
-    const listener = (event: CardChangedEvent) => {
-      const { currentCardIndex } = event.detail;
-      // Show button when on second card (index === 1)
-      if (currentCardIndex === 1) {
-        setIsVisible(true);
-        setShowTooltip(true);
-        handleTooltipRemoval();
-      }
-    };
-
-    cardChangedListenerRef.current = listener;
-    interactionsEventBus.onCardChanged(listener);
-
-    return () => {
-      if (cardChangedListenerRef.current && interactionsEventBus) {
-        interactionsEventBus.removeEventListener(
-          'card-changed',
-          cardChangedListenerRef.current as EventListener
-        );
-        cardChangedListenerRef.current = null;
-      }
-    };
-  }, [interactionsEventBus]);
-
-  // Handle external currentCardIndex prop
-  useEffect(() => {
-    if (externalCurrentCardIndex !== undefined) {
-      if (externalCurrentCardIndex === 1) {
-        setIsVisible(true);
-        setShowTooltip(true);
-        handleTooltipRemoval();
-      }
-    }
-  }, [externalCurrentCardIndex]);
-
-  // Update CSS variables when creation config changes
-  useEffect(() => {
-    if (typeof document !== 'undefined') {
-      const root = document.documentElement;
-      root.style.setProperty(
-        '--local-history-button-size',
-        `${creation.localHistoryButtonSize}px`
-      );
-      root.style.setProperty(
-        '--local-history-button-color',
-        creation.localHistoryButtonColor
-      );
-      root.style.setProperty(
-        '--local-history-button-position',
-        `${creation.localHistoryButtonPosition}px`
-      );
-      root.style.setProperty(
-        '--local-history-button-tooltip-text-size',
-        `${creation.localHistoryTooltipTextSize ?? 12}px`
-      );
-      root.style.setProperty(
-        '--local-history-button-tooltip-text-color',
-        creation.localHistoryTooltipTextColor || '#000000'
-      );
-      root.style.setProperty(
-        '--local-history-button-tooltip-background-color',
-        creation.localHistoryTooltipBackgroundColor || '#FFFFFF'
-      );
-    }
-  }, [
-    creation.localHistoryButtonSize,
-    creation.localHistoryButtonColor,
-    creation.localHistoryButtonPosition,
-    creation.localHistoryTooltipTextSize,
-    creation.localHistoryTooltipTextColor,
-    creation.localHistoryTooltipBackgroundColor,
-  ]);
 
   const handleTooltipRemoval = () => {
     if (tooltipTimeoutRef.current) {
       clearTimeout(tooltipTimeoutRef.current);
     }
 
-    const timeout = creation.localHistoryTooltipTimeout ?? 3000;
     tooltipTimeoutRef.current = window.setTimeout(() => {
       setShowTooltip(false);
       tooltipTimeoutRef.current = null;
-    }, timeout);
+    }, tooltipTimeout);
   };
+
+  // Show tooltip when button becomes visible (show changes from false to true)
+  useEffect(() => {
+    if (show && enabled) {
+      setShowTooltip(true);
+      handleTooltipRemoval();
+    } else {
+      setShowTooltip(false);
+      if (tooltipTimeoutRef.current) {
+        clearTimeout(tooltipTimeoutRef.current);
+        tooltipTimeoutRef.current = null;
+      }
+    }
+  }, [show, enabled, tooltipTimeout]);
+
+  // Update CSS variables when props change
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      const root = document.documentElement;
+      root.style.setProperty('--local-history-button-size', `${buttonSize}px`);
+      root.style.setProperty('--local-history-button-color', buttonColor);
+      root.style.setProperty('--local-history-button-position', `${buttonPosition}px`);
+      root.style.setProperty('--local-history-button-tooltip-text-size', `${tooltipTextSize}px`);
+      root.style.setProperty('--local-history-button-tooltip-text-color', tooltipTextColor);
+      root.style.setProperty('--local-history-button-tooltip-background-color', tooltipBackgroundColor);
+    }
+  }, [buttonSize, buttonColor, buttonPosition, tooltipTextSize, tooltipTextColor, tooltipBackgroundColor]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -131,16 +100,11 @@ export const HistoryButton: React.FC<HistoryButtonProps> = ({
   };
 
   const getCTAText = (): string => {
-    return (creation.localHistoryTooltipText ?? '').replace(/<br>/g, '\n');
+    return (tooltipText ?? '').replace(/<br>/g, '\n');
   };
 
-  // Don't render if disabled
-  if (!creation.enableLocalHistory) {
-    return null;
-  }
-
-  // Don't render if not visible
-  if (!isVisible) {
+  // Don't render if disabled or not shown
+  if (!enabled || !show) {
     return null;
   }
 
@@ -151,7 +115,7 @@ export const HistoryButton: React.FC<HistoryButtonProps> = ({
       aria-label="Open history"
     >
       <img src={playCardIcon} alt="History" />
-      {showTooltip && creation.localHistoryTooltipText && (
+      {showTooltip && tooltipText && (
         <span className="history-button-tooltip">{getCTAText()}</span>
       )}
     </button>
