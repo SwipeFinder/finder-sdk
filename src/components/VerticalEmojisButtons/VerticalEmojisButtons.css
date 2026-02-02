@@ -1,0 +1,147 @@
+/* Vertical Emojis Buttons Container */
+.vertical-emojis-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 100;
+}
+
+/* Button Container */
+.vertical-emojis-buttons .button-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 8px 0;
+}
+
+/* Button Styles */
+.vertical-emojis-buttons .button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+  background-color: white;
+  position: relative;
+  user-select: none;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+  outline: none;
+  border: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.vertical-emojis-buttons .button:focus,
+.vertical-emojis-buttons .button:active {
+  outline: none;
+  border: none;
+}
+
+/* Emoji Icon */
+.vertical-emojis-buttons .emoji-icon {
+  width: 35px;
+  height: 35px;
+  display: block;
+  outline: none;
+  pointer-events: none;
+  position: relative;
+  z-index: 2;
+}
+
+/* Button Label */
+.vertical-emojis-buttons .button-label {
+  white-space: pre-wrap;
+  margin-top: 5px;
+}
+
+/* Button Animation Styles */
+.vertical-emojis-buttons .button-animation {
+  transform: scale(1.3);
+  z-index: 101;
+  position: relative;
+}
+
+.vertical-emojis-buttons .button-animation::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  right: -5px;
+  bottom: -5px;
+  border-radius: 50%;
+  border: 5px solid rgba(255, 255, 255, 0.5);
+  z-index: 1;
+}
+
+.vertical-emojis-buttons .button-like-animation {
+  background-color: #4CD964 !important;
+  transform: scale(1.3) !important;
+}
+
+.vertical-emojis-buttons .button-dislike-animation {
+  background-color: #FF3B30 !important;
+  transform: scale(1.3) !important;
+}
+
+.vertical-emojis-buttons .button-maybe-animation {
+  background-color: #FFCC00 !important;
+  transform: scale(1.3) !important;
+}
+
+.vertical-emojis-buttons .button-seen-animation {
+  background-color: #007AFF !important;
+  transform: scale(1.3) !important;
+}
+
+/* Contrast Mode Styles */
+.vertical-emojis-buttons.contrast-mode .button-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 8px 0;
+}
+
+.vertical-emojis-buttons .contrast-mode-button {
+  background-color: rgba(255, 255, 255, 0.8) !important;
+  border: 2px solid black !important;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.5) !important;
+}
+
+.vertical-emojis-buttons .contrast-mode-button:hover {
+  background-color: rgba(255, 255, 255, 1) !important;
+}
+
+.vertical-emojis-buttons .contrast-mode-label {
+  color: white !important;
+  text-shadow: 1px 1px 3px black, -1px -1px 3px black, 1px -1px 3px black, -1px 1px 3px black !important;
+  font-weight: bold !important;
+  font-size: 12px !important;
+  text-align: center !important;
+  display: block !important;
+  margin-top: 5px !important;
+  text-transform: uppercase;
+}
+
+.vertical-emojis-buttons .contrast-mode-like {
+  color: white !important;
+  filter: brightness(1.5) !important;
+}
+
+.vertical-emojis-buttons .contrast-mode-dislike {
+  color: white !important;
+  filter: brightness(1.5) !important;
+}
+
+.vertical-emojis-buttons .contrast-mode-maybe {
+  color: white !important;
+  filter: brightness(1.5) !important;
+}
+
+.vertical-emojis-buttons .contrast-mode-seen {
+  color: white !important;
+  filter: brightness(1.5) !important;
+}
