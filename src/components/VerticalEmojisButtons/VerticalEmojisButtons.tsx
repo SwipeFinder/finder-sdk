@@ -1,6 +1,4 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Creation } from '../../lib/types';
-import { InteractionsEventBus } from '../../lib/InteractionsEventBus';
 import { VerticalCtaTooltip } from '../VerticalCtaTooltip/VerticalCtaTooltip';
 import './VerticalEmojisButtons.css';
 
@@ -14,29 +12,46 @@ export interface VerticalEmojisButton {
 
 export interface VerticalEmojisButtonsProps {
   buttons: VerticalEmojisButton[];
-  creation?: Creation;
-  interactionsEventBus?: InteractionsEventBus;
+  /** Tooltip text */
   tooltipText?: string;
+  /** Tooltip text color */
   tooltipTextColor?: string;
+  /** Tooltip text size */
   tooltipTextSize?: number;
+  /** Tooltip background color */
   tooltipBackgroundColor?: string;
+  /** Whether tooltip should stay visible after first swipe */
   tooltipKeep?: boolean;
+  /** Vertical position from top in pixels */
   verticalPosition?: number;
+  /** Horizontal position from right in pixels */
   horizontalPosition?: number;
+  /** Additional CSS class for buttons */
   buttonClass?: string;
+  /** Additional CSS class for container */
   containerClass?: string;
+  /** Additional CSS class for labels */
   labelClass?: string;
+  /** Callback when a button is clicked */
   onButtonClick?: (action: 'like' | 'dislike' | 'maybe' | 'seen', buttonId: string) => void;
+  /** Whether buttons are currently animating */
   isAnimating?: boolean;
+  /** Whether the component is visible */
   visible?: boolean;
+  /** Additional CSS class name */
   className?: string;
+  /** Container element ID */
   id?: string;
+  /** Current card index for tooltip (optional) */
+  currentCardIndex?: number;
+  /** Total cards count for tooltip (optional) */
+  totalCards?: number;
+  /** Callback when first swipe occurs (for tooltip) */
+  onFirstSwipe?: () => void;
 }
 
 export const VerticalEmojisButtons: React.FC<VerticalEmojisButtonsProps> = ({
   buttons,
-  creation,
-  interactionsEventBus,
   tooltipText,
   tooltipTextColor,
   tooltipTextSize,
@@ -52,6 +67,9 @@ export const VerticalEmojisButtons: React.FC<VerticalEmojisButtonsProps> = ({
   visible = true,
   className = '',
   id = 'buttonsContainer',
+  currentCardIndex,
+  totalCards,
+  onFirstSwipe,
 }) => {
   const [animatingButtonId, setAnimatingButtonId] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -102,9 +120,7 @@ export const VerticalEmojisButtons: React.FC<VerticalEmojisButtonsProps> = ({
     };
   }, []);
 
-  // Get tooltip text from props or creation
-  const currentTooltipText = tooltipText ?? creation?.tooltipText;
-  const showTooltip = currentTooltipText && currentTooltipText.trim().length > 0;
+  const showTooltip = tooltipText && tooltipText.trim().length > 0;
 
   if (!visible) {
     return null;
@@ -123,14 +139,15 @@ export const VerticalEmojisButtons: React.FC<VerticalEmojisButtonsProps> = ({
     >
       {showTooltip && (
         <VerticalCtaTooltip
-          creation={creation}
-          interactionsEventBus={interactionsEventBus}
           tooltipText={tooltipText}
           tooltipTextColor={tooltipTextColor}
           tooltipTextSize={tooltipTextSize}
           tooltipBackgroundColor={tooltipBackgroundColor}
           tooltipKeep={tooltipKeep}
           buttonContainerId={id}
+          currentCardIndex={currentCardIndex}
+          totalCards={totalCards}
+          onFirstSwipe={onFirstSwipe}
         />
       )}
       {buttons.map((button) => {

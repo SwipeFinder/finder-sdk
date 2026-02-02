@@ -1,56 +1,54 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Creation, CardTooltipSettings, Card } from '../../lib/types';
-import { InteractionsEventBus, CardChangedEvent } from '../../lib/InteractionsEventBus';
+import { CardTooltipSettings } from '../../lib/types';
 import './VerticalCtaTooltip.css';
 
 export interface VerticalCtaTooltipProps {
-  creation?: Creation;
-  interactionsEventBus?: InteractionsEventBus;
-  currentCard?: Card | null;
+  /** Current card ID (optional, for per-card tooltip settings) */
+  currentCardId?: string | null;
+  /** Current card index */
   currentCardIndex?: number;
+  /** Total number of cards */
   totalCards?: number;
+  /** Tooltip text */
   tooltipText?: string;
+  /** Tooltip text color */
   tooltipTextColor?: string;
+  /** Tooltip text size in pixels */
   tooltipTextSize?: number;
+  /** Tooltip background color */
   tooltipBackgroundColor?: string;
+  /** Whether tooltip should stay visible after first swipe */
   tooltipKeep?: boolean;
+  /** Per-card tooltip settings (keyed by card ID) */
   assetTooltips?: Record<string, CardTooltipSettings>;
+  /** Button container element ID */
   buttonContainerId?: string;
+  /** Callback when first swipe occurs */
   onFirstSwipe?: () => void;
+  /** Additional CSS class name */
   className?: string;
 }
 
 export const VerticalCtaTooltip: React.FC<VerticalCtaTooltipProps> = ({
-  creation,
-  interactionsEventBus,
-  currentCard,
-  currentCardIndex: externalCurrentCardIndex,
-  totalCards: externalTotalCards,
-  tooltipText: externalTooltipText,
-  tooltipTextColor: externalTooltipTextColor,
-  tooltipTextSize: externalTooltipTextSize,
-  tooltipBackgroundColor: externalTooltipBackgroundColor,
-  tooltipKeep: externalTooltipKeep,
-  assetTooltips: externalAssetTooltips,
+  currentCardId: externalCurrentCardId,
+  currentCardIndex: externalCurrentCardIndex = 0,
+  totalCards: externalTotalCards = 10,
+  tooltipText,
+  tooltipTextColor,
+  tooltipTextSize,
+  tooltipBackgroundColor,
+  tooltipKeep = false,
+  assetTooltips = {},
   buttonContainerId = 'buttonsContainer',
   onFirstSwipe,
   className = '',
 }) => {
-  const [currentCardId, setCurrentCardId] = useState<string | null>(null);
-  const [currentCardIndex, setCurrentCardIndex] = useState(externalCurrentCardIndex ?? 0);
-  const [totalCards, setTotalCards] = useState(externalTotalCards ?? 10);
-  const [hasSwiped, setHasSwiped] = useState((externalCurrentCardIndex ?? 0) > 0);
-  const cardChangedListenerRef = useRef<((event: CardChangedEvent) => void) | null>(null);
+  const [currentCardId, setCurrentCardId] = useState<string | null>(externalCurrentCardId ?? null);
+  const [currentCardIndex, setCurrentCardIndex] = useState(externalCurrentCardIndex);
+  const [totalCards, setTotalCards] = useState(externalTotalCards);
+  const [hasSwiped, setHasSwiped] = useState(externalCurrentCardIndex > 0);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
-  const previousCardIndexRef = useRef(externalCurrentCardIndex ?? 0);
-
-  // Get config from props or creation
-  const tooltipText = externalTooltipText ?? creation?.tooltipText;
-  const tooltipTextColor = externalTooltipTextColor ?? creation?.tooltipTextColor;
-  const tooltipTextSize = externalTooltipTextSize ?? creation?.tooltipTextSize;
-  const tooltipBackgroundColor = externalTooltipBackgroundColor ?? creation?.tooltipBackgroundColor;
-  const tooltipKeep = externalTooltipKeep ?? creation?.tooltipKeep ?? false;
-  const assetTooltips = externalAssetTooltips ?? creation?.assetTooltips ?? {};
+  const previousCardIndexRef = useRef(externalCurrentCardIndex);
 
   // Get current card config from assetTooltips
   const currentCardConfig: CardTooltipSettings | null = currentCardId
@@ -68,71 +66,34 @@ export const VerticalCtaTooltip: React.FC<VerticalCtaTooltipProps> = ({
     (currentTooltipText ?? '') !== '' &&
     (!hasSwiped || tooltipKeep);
 
-  // Subscribe to card changed events if event bus is provided
+  // Handle external currentCardId prop
   useEffect(() => {
-    if (!interactionsEventBus) {
-      return;
+    if (externalCurrentCardId !== undefined) {
+      setCurrentCardId(externalCurrentCardId);
     }
+  }, [externalCurrentCardId]);
 
-    const listener = (event: CardChangedEvent) => {
-      setCurrentCardId(event.detail.currentCard?.id ?? null);
-      setCurrentCardIndex(event.detail.currentCardIndex);
-      setTotalCards(event.detail.cards.length);
-      
-      // Track first swipe
-      if (event.detail.currentCardIndex > 0 && !hasSwiped) {
-        setHasSwiped(true);
-        if (onFirstSwipe) {
-          onFirstSwipe();
-        }
-      }
-    };
-
-    cardChangedListenerRef.current = listener;
-    interactionsEventBus.onCardChanged(listener);
-
-    return () => {
-      if (cardChangedListenerRef.current && interactionsEventBus) {
-        interactionsEventBus.removeEventListener(
-          'card-changed',
-          cardChangedListenerRef.current as EventListener
-        );
-        cardChangedListenerRef.current = null;
-      }
-    };
-  }, [interactionsEventBus, hasSwiped, onFirstSwipe]);
-
-  // Handle external currentCard prop
+  // Handle external currentCardIndex prop
   useEffect(() => {
-    if (currentCard) {
-      setCurrentCardId(currentCard.id ?? null);
-    }
-  }, [currentCard]);
-
-  // Handle external currentCardIndex and totalCards props
-  useEffect(() => {
-    if (externalCurrentCardIndex !== undefined) {
-      const previousIndex = previousCardIndexRef.current;
-      previousCardIndexRef.current = externalCurrentCardIndex;
-      setCurrentCardIndex(externalCurrentCardIndex);
-      
-      // Track first swipe (only when moving from 0 to > 0, not on initial mount)
-      if (externalCurrentCardIndex > 0 && previousIndex === 0 && !hasSwiped) {
-        setHasSwiped(true);
-        if (onFirstSwipe) {
-          onFirstSwipe();
-        }
-      } else if (externalCurrentCardIndex > 0 && !hasSwiped) {
-        // If we're already past index 0, mark as swiped but don't call callback
-        setHasSwiped(true);
+    const previousIndex = previousCardIndexRef.current;
+    previousCardIndexRef.current = externalCurrentCardIndex;
+    setCurrentCardIndex(externalCurrentCardIndex);
+    
+    // Track first swipe (only when moving from 0 to > 0, not on initial mount)
+    if (externalCurrentCardIndex > 0 && previousIndex === 0 && !hasSwiped) {
+      setHasSwiped(true);
+      if (onFirstSwipe) {
+        onFirstSwipe();
       }
+    } else if (externalCurrentCardIndex > 0 && !hasSwiped) {
+      // If we're already past index 0, mark as swiped but don't call callback
+      setHasSwiped(true);
     }
   }, [externalCurrentCardIndex, hasSwiped, onFirstSwipe]);
 
+  // Handle external totalCards prop
   useEffect(() => {
-    if (externalTotalCards !== undefined) {
-      setTotalCards(externalTotalCards);
-    }
+    setTotalCards(externalTotalCards);
   }, [externalTotalCards]);
 
   // Track button container width for arrow positioning

@@ -1,6 +1,4 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Creation } from '../../lib/types';
-import { InteractionsEventBus } from '../../lib/InteractionsEventBus';
 import { HorizontalCtaTooltip } from '../HorizontalCtaTooltip/HorizontalCtaTooltip';
 import './SideArrowsButtons.css';
 
@@ -15,26 +13,53 @@ export interface SideArrowsButton {
 
 export interface SideArrowsButtonsProps {
   buttons: SideArrowsButton[];
-  creation?: Creation;
-  interactionsEventBus?: InteractionsEventBus;
+  /** CTA tooltip text (shown in demo mode) */
   ctaText?: string;
+  /** Whether to show tooltip in demo mode */
   isDemoMode?: boolean;
+  /** Tooltip text color */
+  tooltipTextColor?: string;
+  /** Tooltip text size in pixels */
+  tooltipTextSize?: number;
+  /** Tooltip background color */
+  tooltipBackgroundColor?: string;
+  /** Whether tooltip should stay visible after first swipe */
+  tooltipKeep?: boolean;
+  /** Tooltip bottom offset in pixels */
+  tooltipBottomOffset?: number;
+  /** Current card index for tooltip (optional) */
+  currentCardIndex?: number;
+  /** Callback when first swipe occurs (for tooltip) */
+  onFirstSwipe?: () => void;
+  /** Additional CSS class for buttons */
   buttonClass?: string;
+  /** Additional CSS class for container */
   containerClass?: string;
+  /** Additional CSS class for labels */
   labelClass?: string;
+  /** Callback when a button is clicked */
   onButtonClick?: (action: 'like' | 'dislike' | 'maybe' | 'seen', buttonId: string) => void;
+  /** Whether buttons are currently animating */
   isAnimating?: boolean;
+  /** Whether the component is visible */
   visible?: boolean;
+  /** Additional CSS class name */
   className?: string;
+  /** Container element ID */
   id?: string;
 }
 
 export const SideArrowsButtons: React.FC<SideArrowsButtonsProps> = ({
   buttons,
-  creation,
-  interactionsEventBus,
   ctaText,
   isDemoMode = false,
+  tooltipTextColor,
+  tooltipTextSize,
+  tooltipBackgroundColor,
+  tooltipKeep,
+  tooltipBottomOffset,
+  currentCardIndex,
+  onFirstSwipe,
   buttonClass,
   containerClass,
   labelClass,
@@ -200,10 +225,14 @@ export const SideArrowsButtons: React.FC<SideArrowsButtonsProps> = ({
             }}
           >
             <HorizontalCtaTooltip
-              creation={creation}
-              interactionsEventBus={interactionsEventBus}
               tooltipText={ctaText}
-              currentCardIndex={0}
+              tooltipTextColor={tooltipTextColor}
+              tooltipTextSize={tooltipTextSize}
+              tooltipBackgroundColor={tooltipBackgroundColor}
+              tooltipKeep={tooltipKeep}
+              tooltipBottomOffset={tooltipBottomOffset}
+              currentCardIndex={currentCardIndex ?? 0}
+              onFirstSwipe={onFirstSwipe}
             />
           </div>
         )}
