@@ -5,10 +5,12 @@
   touch-action: pan-y;
   overflow-y: auto;
   height: 100%;
+  box-sizing: border-box;
 }
 
 .card-list-container--no-padding {
   padding: 0;
+  box-sizing: border-box;
 }
 
 /* Grid Container for Summary */
@@ -17,6 +19,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 12px;
   padding: 20px;
+  box-sizing: border-box;
 }
 
 /* Grid Item */
