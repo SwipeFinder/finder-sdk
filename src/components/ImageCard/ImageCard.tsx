@@ -61,7 +61,8 @@ export const ImageCard: React.FC<ImageCardProps> = ({
         };
       }
     }
-  }, [onImageReady, ready]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]); // Only depend on ready, not onImageReady to avoid infinite loops
 
   // Determine gradient classes
   const getGradientClasses = (): { showTop: boolean; showBottom: boolean } => {

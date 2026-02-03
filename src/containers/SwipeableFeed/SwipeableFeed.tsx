@@ -1,0 +1,589 @@
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { Card, Creation, SwipeDirection } from '../../lib/types';
+import { SwipeableCard } from '../../components/SwipeableCard/SwipeableCard';
+import { VerticalEmojisButtons, VerticalEmojisButton } from '../../components/VerticalEmojisButtons/VerticalEmojisButtons';
+import { SideEmojisButtons, SideEmojisButton } from '../../components/SideEmojisButtons/SideEmojisButtons';
+import { SideArrowsButtons, SideArrowsButton } from '../../components/SideArrowsButtons/SideArrowsButtons';
+import { useAppState } from '../../contexts/AppStateContext';
+import { useMonitoring } from '../../contexts/MonitoringContext';
+import yesEmojiSrc from '../../assets/emoji/regular/yes.svg';
+import noEmojiSrc from '../../assets/emoji/regular/no.svg';
+import maybeEmojiSrc from '../../assets/emoji/regular/maybe.svg';
+import seenEmojiSrc from '../../assets/emoji/regular/seen.svg';
+import './SwipeableFeed.css';
+
+export type ButtonStyle = 'vertical-emojis' | 'side-emojis' | 'side-arrows';
+
+export interface SwipeableFeedProps {
+  /** Cards to display */
+  cards: Card[];
+  /** Creation configuration */
+  creation?: Creation | null;
+  /** Button style to use */
+  buttonStyle?: ButtonStyle;
+  /** Maximum number of visible cards in the stack */
+  maxVisibleCards?: number;
+  /** Whether video is muted (for video cards) */
+  isMuted?: boolean;
+  /** Video volume (0-1, for video cards) */
+  volume?: number;
+  /** Callback when all cards are swiped */
+  onAllCardsSwiped?: () => void;
+  /** Callback when a card is swiped */
+  onCardSwiped?: (card: Card, direction: SwipeDirection) => void;
+  /** Additional CSS class name */
+  className?: string;
+  /** Container element ID */
+  id?: string;
+}
+
+/**
+ * SwipeableFeed - Container component that manages card display and swipe interactions
+ * Only allows forward navigation (no backward)
+ * Integrates one of the button interaction methods
+ */
+export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
+  cards,
+  creation,
+  buttonStyle = 'vertical-emojis',
+  maxVisibleCards = 2,
+  isMuted = true,
+  volume = 0.5,
+  onAllCardsSwiped,
+  onCardSwiped,
+  className = '',
+  id = 'swipeableFeed',
+}) => {
+  const { currentCardIndex, setCurrentCardIndex, addSwipeToHistory, setIsAnimating, isAnimating, setNoMoreCards } = useAppState();
+  const { sendSwipeEvent, sendImpressionEvent, startCardImpression } = useMonitoring();
+  const [hasSwipedOnce, setHasSwipedOnce] = useState(false);
+  const [swipeDirection, setSwipeDirection] = useState<'left' | 'right' | 'up' | 'down' | null>(null);
+  const [isCardReady, setIsCardReady] = useState<Record<number, boolean>>({});
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Helper function to setup video playback
+  const setupVideoPlayback = useCallback(async (videoElement: HTMLVideoElement | HTMLImageElement | null): Promise<void> => {
+    if (!videoElement) return;
+
+    // Check if it's a video element (hls-video or video)
+    const isVideo = videoElement.tagName === 'HLS-VIDEO' || videoElement.tagName === 'VIDEO' || 'play' in videoElement;
+    if (!isVideo) return;
+
+    const video = videoElement as any;
+
+    try {
+      if (video.readyState === undefined || video.readyState < 2) {
+        await new Promise<void>((resolve) => {
+          const onLoadedData = () => {
+            video.removeEventListener('loadeddata', onLoadedData);
+            resolve();
+          };
+          video.addEventListener('loadeddata', onLoadedData);
+          setTimeout(() => {
+            video.removeEventListener('loadeddata', onLoadedData);
+            resolve();
+          }, 3000);
+        });
+      }
+
+      if (video.currentTime !== undefined) {
+        video.currentTime = 0;
+      }
+
+      let retryCount = 0;
+      const maxRetries = 5;
+
+      const attemptPlay = async () => {
+        try {
+          if (video.play) {
+            await video.play();
+          }
+        } catch (error) {
+          if (retryCount < maxRetries) {
+            retryCount++;
+            if (video.load) {
+              video.load();
+            }
+            setTimeout(attemptPlay, 500 * retryCount);
+          }
+        }
+      };
+
+      setTimeout(() => {
+        attemptPlay();
+      }, 200);
+    } catch (error) {
+      console.warn('Video playback setup error:', error);
+    }
+  }, []);
+
+  // Calculate displayed cards (only forward, no backward)
+  const displayedCards = useMemo(() => {
+    return cards.slice(currentCardIndex, currentCardIndex + maxVisibleCards);
+  }, [cards, currentCardIndex, maxVisibleCards]);
+
+  // Check if there are more cards
+  const hasMoreCards = currentCardIndex < cards.length;
+  const isLastCard = currentCardIndex >= cards.length - 1;
+
+  // Handle swipe in a direction
+  const handleSwipe = useCallback((direction: SwipeDirection) => {
+    if (isAnimating || !hasMoreCards) return;
+
+    const currentCard = cards[currentCardIndex];
+    if (!currentCard) return;
+
+    // Mark as animating
+    setIsAnimating(true);
+    setHasSwipedOnce(true);
+
+    // Send monitoring event
+    if (currentCard.id) {
+      sendSwipeEvent(currentCard.id, direction);
+    }
+
+    // Add to swipe history
+    addSwipeToHistory(direction, currentCard);
+
+    // Call user callback
+    onCardSwiped?.(currentCard, direction);
+
+    // Set swipe direction to trigger animation in SwipeableCard
+    setSwipeDirection(direction);
+
+    // Move to next card after animation completes
+    setTimeout(() => {
+      const nextIndex = currentCardIndex + 1;
+      
+      // Clear swipe direction
+      setSwipeDirection(null);
+      
+      // Check if we've reached the end
+      if (nextIndex >= cards.length) {
+        setIsAnimating(false);
+        setNoMoreCards(true);
+        onAllCardsSwiped?.();
+        return;
+      }
+
+      // Check if next card is ready before making it active
+      const nextCard = cards[nextIndex];
+      const isNextCardReady = nextCard ? (isCardReady[nextIndex] ?? false) : true;
+      
+      // If card is not ready yet, wait for it to be ready (with timeout)
+      if (!isNextCardReady && nextCard) {
+        // Wait for card to be ready (with timeout)
+        const checkReady = (attempts: number = 0) => {
+          if (attempts > 20) {
+            // Timeout after 2 seconds (20 * 100ms), proceed anyway to prevent blocking
+            setIsAnimating(false);
+            setCurrentCardIndex(nextIndex);
+            return;
+          }
+          
+          const ready = isCardReady[nextIndex] ?? false;
+          if (ready) {
+            setIsAnimating(false);
+            setCurrentCardIndex(nextIndex);
+          } else {
+            setTimeout(() => checkReady(attempts + 1), 100);
+          }
+        };
+        checkReady();
+      } else {
+        setIsAnimating(false);
+        setCurrentCardIndex(nextIndex);
+      }
+
+      // Start impression tracking for next card (after it becomes active)
+      if (nextIndex < cards.length) {
+        const nextCard = cards[nextIndex];
+        if (nextCard?.id) {
+          startCardImpression(nextCard.id);
+          sendImpressionEvent(nextCard.id);
+          
+          // Setup video playback for next card if it's a video
+          if (nextCard.type === 'video' && nextCard.video) {
+            // Find the video element for the next card
+            setTimeout(() => {
+              const nextCardElement = containerRef.current?.querySelector(`[id="${nextCard.id}"]`);
+              if (nextCardElement) {
+                const videoElement = nextCardElement.querySelector('hls-video, video');
+                if (videoElement) {
+                  setupVideoPlayback(videoElement as any);
+                }
+              }
+            }, 100);
+          }
+        }
+      }
+    }, 600); // Match animation duration
+  }, [
+    isAnimating,
+    hasMoreCards,
+    cards,
+    currentCardIndex,
+    setIsAnimating,
+    setCurrentCardIndex,
+    setNoMoreCards,
+    sendSwipeEvent,
+    sendImpressionEvent,
+    startCardImpression,
+    addSwipeToHistory,
+    onCardSwiped,
+    onAllCardsSwiped,
+    setupVideoPlayback,
+    isCardReady,
+    setNoMoreCards,
+  ]);
+
+  // Handle button click
+  const handleButtonClick = useCallback((action: 'like' | 'dislike' | 'maybe' | 'seen', buttonId: string) => {
+    if (isAnimating || !hasMoreCards) return;
+
+    // Map button action to swipe direction
+    const directionMap: Record<'like' | 'dislike' | 'maybe' | 'seen', SwipeDirection> = {
+      like: 'right',
+      dislike: 'left',
+      maybe: 'up',
+      seen: 'down',
+    };
+
+    const direction = directionMap[action];
+    if (direction) {
+      handleSwipe(direction);
+    }
+  }, [isAnimating, hasMoreCards, handleSwipe]);
+
+  // Mark card as ready
+  const markCardReady = useCallback((cardId: string) => {
+    const cardIndex = cards.findIndex(c => c.id === cardId);
+    if (cardIndex >= 0) {
+      setIsCardReady(prev => ({ ...prev, [cardIndex]: true }));
+    }
+  }, [cards]);
+
+  // Handle video ready callback - just for preloading, don't play yet
+  const handleVideoReady = useCallback((element: HTMLVideoElement | null, cardId?: string) => {
+    // Video is ready, but don't play yet - just let it preload
+    // Playback will be triggered by handlePlayRequested when card becomes active
+    // Mark card as ready
+    if (cardId) {
+      markCardReady(cardId);
+    }
+  }, [markCardReady]);
+
+  // Handle play requested callback - only play if card is active
+  const handlePlayRequested = useCallback((element: HTMLVideoElement | null, cardId?: string) => {
+    if (!element) return;
+    
+    // Only play if this is the active card
+    const currentCard = cards[currentCardIndex];
+    if (currentCard && cardId === currentCard.id) {
+      // This is the active card, setup playback
+      setupVideoPlayback(element as any);
+    }
+  }, [setupVideoPlayback, cards, currentCardIndex]);
+
+  // Handle image ready callback
+  const handleImageReady = useCallback((element: HTMLImageElement | null, cardId?: string) => {
+    // Mark card as ready when image loads
+    if (cardId) {
+      markCardReady(cardId);
+    }
+  }, [markCardReady]);
+
+  // Mark image cards as ready immediately when rendered (they don't have async loading)
+  // Use a ref to track which cards we've already marked to prevent infinite loops
+  const markedCardsRef = useRef<Set<number>>(new Set());
+  
+  useEffect(() => {
+    displayedCards.forEach((card, index) => {
+      const cardIndex = currentCardIndex + index;
+      if (card.type === 'image' && card.id && !markedCardsRef.current.has(cardIndex)) {
+        // Mark this card index as processed
+        markedCardsRef.current.add(cardIndex);
+        // Image cards are ready immediately
+        setIsCardReady(prev => ({ ...prev, [cardIndex]: true }));
+      }
+    });
+    
+    // Clean up marked cards that are no longer in view
+    const visibleIndices = new Set(
+      displayedCards.map((_, index) => currentCardIndex + index)
+    );
+    markedCardsRef.current.forEach(index => {
+      if (!visibleIndices.has(index)) {
+        markedCardsRef.current.delete(index);
+      }
+    });
+  }, [displayedCards, currentCardIndex]);
+
+  // Send impression for first card on mount
+  useEffect(() => {
+    if (cards.length > 0 && currentCardIndex === 0) {
+      const firstCard = cards[0];
+      if (firstCard?.id) {
+        startCardImpression(firstCard.id);
+        sendImpressionEvent(firstCard.id);
+      }
+    }
+  }, [cards, currentCardIndex, startCardImpression, sendImpressionEvent]); // Only run on mount or when cards change
+
+  // Get swipe options from creation
+  const swipeOptions = useMemo(() => {
+    return creation?.swipeOptions || {
+      right: { enabled: true, gesture: true, label: 'RIGHT' },
+      left: { enabled: true, gesture: true, label: 'LEFT' },
+      up: { enabled: true, gesture: false, label: 'UP' },
+      down: { enabled: true, gesture: false, label: 'DOWN' },
+    };
+  }, [creation]);
+
+  // Prepare button configurations based on button style
+  const buttonConfig = useMemo(() => {
+    const baseConfig = {
+      tooltipText: creation?.tooltipText,
+      tooltipTextColor: creation?.tooltipTextColor,
+      tooltipTextSize: creation?.tooltipTextSize,
+      tooltipBackgroundColor: creation?.tooltipBackgroundColor,
+      tooltipKeep: creation?.tooltipKeep,
+      onButtonClick: handleButtonClick,
+      isAnimating,
+      visible: hasMoreCards,
+      currentCardIndex,
+      totalCards: cards.length,
+      onFirstSwipe: () => setHasSwipedOnce(true),
+    };
+
+    switch (buttonStyle) {
+      case 'vertical-emojis': {
+        const buttons: VerticalEmojisButton[] = [
+          {
+            id: 'likeBtn',
+            action: 'like' as const,
+            label: swipeOptions.right.label,
+            icon: yesEmojiSrc,
+            altText: 'Yes',
+          },
+          {
+            id: 'dislikeBtn',
+            action: 'dislike' as const,
+            label: swipeOptions.left.label,
+            icon: noEmojiSrc,
+            altText: 'No',
+          },
+          {
+            id: 'maybeBtn',
+            action: 'maybe' as const,
+            label: swipeOptions.up.label,
+            icon: maybeEmojiSrc,
+            altText: 'Maybe',
+          },
+          {
+            id: 'seenBtn',
+            action: 'seen' as const,
+            label: swipeOptions.down.label,
+            icon: seenEmojiSrc,
+            altText: 'Seen',
+          },
+        ].filter(btn => {
+          // Filter buttons based on enabled state
+          const directionMap: Record<'like' | 'dislike' | 'maybe' | 'seen', SwipeDirection> = {
+            like: 'right',
+            dislike: 'left',
+            maybe: 'up',
+            seen: 'down',
+          };
+          const direction = directionMap[btn.action];
+          return swipeOptions[direction]?.enabled ?? true;
+        });
+
+        return {
+          component: VerticalEmojisButtons,
+          props: {
+            ...baseConfig,
+            buttons,
+            verticalPosition: creation?.emojiButtonsVerticalPosition,
+            horizontalPosition: creation?.emojiButtonsHorizontalPosition,
+          },
+        };
+      }
+
+      case 'side-emojis': {
+        const buttons: SideEmojisButton[] = [
+          {
+            id: 'likeBtn',
+            action: 'like' as const,
+            label: swipeOptions.right.label,
+            icon: yesEmojiSrc,
+            altText: 'Yes',
+          },
+          {
+            id: 'dislikeBtn',
+            action: 'dislike' as const,
+            label: swipeOptions.left.label,
+            icon: noEmojiSrc,
+            altText: 'No',
+          },
+        ].filter(btn => {
+          const directionMap: Record<'like' | 'dislike', SwipeDirection> = {
+            like: 'right',
+            dislike: 'left',
+          };
+          const direction = directionMap[btn.action];
+          return swipeOptions[direction]?.enabled ?? true;
+        });
+
+        return {
+          component: SideEmojisButtons,
+          props: {
+            ...baseConfig,
+            buttons,
+          },
+        };
+      }
+
+      case 'side-arrows': {
+        const buttons: SideArrowsButton[] = [
+          {
+            id: 'likeBtn',
+            action: 'like' as const,
+            label: swipeOptions.right.label,
+            icon: yesEmojiSrc,
+            altText: 'Yes',
+            enabled: swipeOptions.right.enabled,
+          },
+          {
+            id: 'dislikeBtn',
+            action: 'dislike' as const,
+            label: swipeOptions.left.label,
+            icon: noEmojiSrc,
+            altText: 'No',
+            enabled: swipeOptions.left.enabled,
+          },
+          {
+            id: 'maybeBtn',
+            action: 'maybe' as const,
+            label: swipeOptions.up.label,
+            icon: maybeEmojiSrc,
+            altText: 'Maybe',
+            enabled: swipeOptions.up.enabled,
+          },
+          {
+            id: 'seenBtn',
+            action: 'seen' as const,
+            label: swipeOptions.down.label,
+            icon: seenEmojiSrc,
+            altText: 'Seen',
+            enabled: swipeOptions.down.enabled,
+          },
+        ];
+
+        return {
+          component: SideArrowsButtons,
+          props: {
+            ...baseConfig,
+            buttons,
+            ctaText: creation?.tooltipText,
+            isDemoMode: Boolean(creation?.tooltipText && !hasSwipedOnce),
+            tooltipBottomOffset: creation?.tooltipBottomOffset,
+          },
+        };
+      }
+
+      default:
+        return null;
+    }
+  }, [
+    buttonStyle,
+    creation,
+    swipeOptions,
+    handleButtonClick,
+    isAnimating,
+    hasMoreCards,
+    currentCardIndex,
+    cards.length,
+    hasSwipedOnce,
+  ]);
+
+  // Render button component
+  const renderButtons = () => {
+    if (!buttonConfig || !hasMoreCards) return null;
+
+    const { component: ButtonComponent, props } = buttonConfig;
+    // Type assertion needed because TypeScript can't narrow the union type properly
+    return <ButtonComponent {...(props as any)} />;
+  };
+
+  // Handle swipe callbacks
+  const handleSwipeLeft = useCallback(() => {
+    if (swipeOptions.left.enabled && swipeOptions.left.gesture) {
+      handleSwipe('left');
+    }
+  }, [swipeOptions.left, handleSwipe]);
+
+  const handleSwipeRight = useCallback(() => {
+    if (swipeOptions.right.enabled && swipeOptions.right.gesture) {
+      handleSwipe('right');
+    }
+  }, [swipeOptions.right, handleSwipe]);
+
+  const handleSwipeUp = useCallback(() => {
+    if (swipeOptions.up.enabled && swipeOptions.up.gesture) {
+      handleSwipe('up');
+    }
+  }, [swipeOptions.up, handleSwipe]);
+
+  const handleSwipeDown = useCallback(() => {
+    if (swipeOptions.down.enabled && swipeOptions.down.gesture) {
+      handleSwipe('down');
+    }
+  }, [swipeOptions.down, handleSwipe]);
+
+  if (cards.length === 0) {
+    return (
+      <div className={`swipeable-feed ${className}`.trim()} id={id}>
+        <div className="swipeable-feed-empty">No cards available</div>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={containerRef} className={`swipeable-feed ${className}`.trim()} id={id}>
+      <div className="swipeable-feed-cards">
+        {displayedCards.map((card, index) => {
+          const cardIndex = currentCardIndex + index;
+          const isActive = index === 0;
+          // Card is only interactive if it's active AND ready AND not animating
+          const isInteractive = isActive && (isCardReady[cardIndex] ?? true) && !isAnimating;
+          const zIndex = maxVisibleCards - index;
+
+          return (
+            <SwipeableCard
+              key={card.id || `card-${cardIndex}`}
+              card={card}
+              cardIndex={cardIndex}
+              isActive={isActive}
+              creation={creation}
+              isAnimating={isAnimating && isActive}
+              animateDirection={isActive ? swipeDirection : null}
+              onSwipeLeft={isInteractive ? handleSwipeLeft : undefined}
+              onSwipeRight={isInteractive ? handleSwipeRight : undefined}
+              onSwipeUp={isInteractive ? handleSwipeUp : undefined}
+              onSwipeDown={isInteractive ? handleSwipeDown : undefined}
+              onVideoReady={handleVideoReady}
+              onPlayRequested={handlePlayRequested}
+              onImageReady={handleImageReady}
+              isMuted={isMuted}
+              volume={volume}
+              ready={true}
+              zIndex={zIndex}
+            />
+          );
+        })}
+      </div>
+      {renderButtons()}
+    </div>
+  );
+};

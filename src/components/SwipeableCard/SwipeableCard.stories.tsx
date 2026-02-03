@@ -189,21 +189,28 @@ const SwipeableCardWrapper = (args: any) => {
     }, 2000);
   }, []);
 
-  const handleMediaReady = useCallback((element: HTMLImageElement | HTMLVideoElement | null) => {
-    if (element && 'tagName' in element && (element.tagName === 'HLS-VIDEO' || element.tagName === 'VIDEO')) {
+  const handleVideoReady = useCallback((element: HTMLVideoElement | null) => {
+    // Video is ready, but don't play yet - just preload
+  }, []);
+
+  const handlePlayRequested = useCallback((element: HTMLVideoElement | null) => {
+    if (element && (element.tagName === 'HLS-VIDEO' || element.tagName === 'VIDEO')) {
       setupVideoPlayback(element);
     }
-    if (args.onMediaReady) {
-      args.onMediaReady(element);
-    }
-  }, [args]);
+  }, []);
+
+  const handleImageReady = useCallback((element: HTMLImageElement | null) => {
+    // Images don't need special handling
+  }, []);
 
   return (
     <div style={{ position: 'relative', width: '300px', height: '600px' }}>
       <SwipeableCard
         {...args}
         isAnimating={isAnimating}
-        onMediaReady={handleMediaReady}
+        onVideoReady={handleVideoReady}
+        onPlayRequested={handlePlayRequested}
+        onImageReady={handleImageReady}
         onSwipeLeft={args.onSwipeLeft ? () => handleSwipe('left', args.onSwipeLeft) : undefined}
         onSwipeRight={args.onSwipeRight ? () => handleSwipe('right', args.onSwipeRight) : undefined}
         onSwipeUp={args.onSwipeUp ? () => handleSwipe('up', args.onSwipeUp) : undefined}
@@ -250,7 +257,9 @@ export const ImageCard: Story = {
     onSwipeRight: fn(),
     onSwipeUp: fn(),
     onSwipeDown: fn(),
-    onMediaReady: fn(),
+    onVideoReady: fn(),
+    onPlayRequested: fn(),
+    onImageReady: fn(),
   },
 };
 
@@ -269,7 +278,9 @@ export const VideoCard: Story = {
     onSwipeRight: fn(),
     onSwipeUp: fn(),
     onSwipeDown: fn(),
-    onMediaReady: fn(),
+    onVideoReady: fn(),
+    onPlayRequested: fn(),
+    onImageReady: fn(),
   },
 };
 
@@ -296,7 +307,9 @@ export const HorizontalSwipeOnly: Story = {
     onSwipeRight: fn(),
     onSwipeUp: fn(),
     onSwipeDown: fn(),
-    onMediaReady: fn(),
+    onVideoReady: fn(),
+    onPlayRequested: fn(),
+    onImageReady: fn(),
   },
 };
 
@@ -323,7 +336,9 @@ export const VerticalSwipeOnly: Story = {
     onSwipeRight: fn(),
     onSwipeUp: fn(),
     onSwipeDown: fn(),
-    onMediaReady: fn(),
+    onVideoReady: fn(),
+    onPlayRequested: fn(),
+    onImageReady: fn(),
   },
 };
 
@@ -350,7 +365,9 @@ export const CustomDirectionLabels: Story = {
     onSwipeRight: fn(),
     onSwipeUp: fn(),
     onSwipeDown: fn(),
-    onMediaReady: fn(),
+    onVideoReady: fn(),
+    onPlayRequested: fn(),
+    onImageReady: fn(),
   },
 };
 
@@ -369,7 +386,9 @@ export const InactiveCard: Story = {
     onSwipeRight: fn(),
     onSwipeUp: fn(),
     onSwipeDown: fn(),
-    onMediaReady: fn(),
+    onVideoReady: fn(),
+    onPlayRequested: fn(),
+    onImageReady: fn(),
   },
 };
 
@@ -388,7 +407,9 @@ export const NotReady: Story = {
     onSwipeRight: fn(),
     onSwipeUp: fn(),
     onSwipeDown: fn(),
-    onMediaReady: fn(),
+    onVideoReady: fn(),
+    onPlayRequested: fn(),
+    onImageReady: fn(),
   },
 };
 
@@ -396,9 +417,11 @@ export const DuringAnimation: Story = {
   render: (args) => {
     const [swipeLog, setSwipeLog] = useState<string[]>([]);
 
-    const handleSwipe = useCallback((direction: string, callback: () => void) => {
+    const handleSwipe = useCallback((direction: string, callback?: () => void) => {
       setSwipeLog(prev => [...prev, `Swiped ${direction} at ${new Date().toLocaleTimeString()}`]);
-      callback();
+      if (callback) {
+        callback();
+      }
     }, []);
 
     return (
@@ -444,7 +467,9 @@ export const DuringAnimation: Story = {
     onSwipeRight: fn(),
     onSwipeUp: fn(),
     onSwipeDown: fn(),
-    onMediaReady: fn(),
+    onVideoReady: fn(),
+    onPlayRequested: fn(),
+    onImageReady: fn(),
   },
 };
 
@@ -463,7 +488,9 @@ export const UnmutedVideo: Story = {
     onSwipeRight: fn(),
     onSwipeUp: fn(),
     onSwipeDown: fn(),
-    onMediaReady: fn(),
+    onVideoReady: fn(),
+    onPlayRequested: fn(),
+    onImageReady: fn(),
   },
 };
 
@@ -485,7 +512,9 @@ export const CustomGradient: Story = {
     onSwipeRight: fn(),
     onSwipeUp: fn(),
     onSwipeDown: fn(),
-    onMediaReady: fn(),
+    onVideoReady: fn(),
+    onPlayRequested: fn(),
+    onImageReady: fn(),
   },
 };
 
@@ -507,7 +536,9 @@ export const NoGradient: Story = {
     onSwipeRight: fn(),
     onSwipeUp: fn(),
     onSwipeDown: fn(),
-    onMediaReady: fn(),
+    onVideoReady: fn(),
+    onPlayRequested: fn(),
+    onImageReady: fn(),
   },
 };
 
@@ -533,7 +564,9 @@ export const CustomTitleSize: Story = {
     onSwipeRight: fn(),
     onSwipeUp: fn(),
     onSwipeDown: fn(),
-    onMediaReady: fn(),
+    onVideoReady: fn(),
+    onPlayRequested: fn(),
+    onImageReady: fn(),
   },
 };
 
@@ -568,7 +601,9 @@ export const StackedCards: Story = {
           const onSwipeRight = fn(() => isActive && handleSwipe('right'));
           const onSwipeUp = fn(() => isActive && handleSwipe('up'));
           const onSwipeDown = fn(() => isActive && handleSwipe('down'));
-          const onMediaReady = fn();
+          const onVideoReady = fn();
+          const onPlayRequested = fn();
+          const onImageReady = fn();
 
           return (
             <div
@@ -594,7 +629,9 @@ export const StackedCards: Story = {
                 onSwipeRight={onSwipeRight}
                 onSwipeUp={onSwipeUp}
                 onSwipeDown={onSwipeDown}
-                onMediaReady={onMediaReady}
+                onVideoReady={onVideoReady}
+                onPlayRequested={onPlayRequested}
+                onImageReady={onImageReady}
                 isMuted={true}
                 volume={0.5}
                 ready={true}

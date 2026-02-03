@@ -4,6 +4,17 @@
   height: 100%;
 }
 
+/* Ensure child elements don't block drag events */
+.swipeable-card > * {
+  pointer-events: none;
+}
+
+/* Re-enable pointer events for interactive elements if needed */
+.swipeable-card video,
+.swipeable-card img {
+  pointer-events: none;
+}
+
 .swipeable-card .right-text,
 .swipeable-card .left-text,
 .swipeable-card .up-text,

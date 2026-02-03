@@ -61,14 +61,16 @@ export const VideoCard: React.FC<VideoCardProps> = ({
     if (videoRef.current && onVideoReady && ready) {
       onVideoReady(videoRef.current);
     }
-  }, [onVideoReady, ready]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]); // Only depend on ready, not onVideoReady to avoid infinite loops
 
   // Request play when card becomes active
   useEffect(() => {
     if (isActive && videoRef.current && onPlayRequested && ready) {
       onPlayRequested(videoRef.current);
     }
-  }, [isActive, onPlayRequested, ready]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isActive, ready]); // Only depend on isActive and ready, not onPlayRequested to avoid infinite loops
 
   // Update video properties when props change
   useEffect(() => {

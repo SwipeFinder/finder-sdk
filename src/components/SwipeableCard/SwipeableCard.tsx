@@ -1,4 +1,5 @@
-import React, { useRef, useEffect, useState, useCallback } from 'react';
+import React, { useRef, useEffect, useState, useCallback, forwardRef, useImperativeHandle } from 'react';
+import { motion, useMotionValue, animate } from 'motion/react';
 import { Card, Creation, SwipeOptionConfig } from '../../lib/types';
 import { ImageCard } from '../ImageCard/ImageCard';
 import { VideoCard } from '../VideoCard/VideoCard';
@@ -15,6 +16,8 @@ export interface SwipeableCardProps {
   creation?: Creation | null;
   /** Whether swipe animation is currently in progress */
   isAnimating?: boolean;
+  /** Direction to animate the card (triggers programmatic swipe animation) */
+  animateDirection?: 'left' | 'right' | 'up' | 'down' | null;
   /** Callback when card is swiped left */
   onSwipeLeft?: () => void;
   /** Callback when card is swiped right */
@@ -27,8 +30,12 @@ export interface SwipeableCardProps {
   isMuted?: boolean;
   /** Video volume (0-1, for video cards) */
   volume?: number;
-  /** Callback when image/video is ready */
-  onMediaReady?: (element: HTMLImageElement | HTMLVideoElement | null) => void;
+  /** Callback when video is ready (for preloading) */
+  onVideoReady?: (videoElement: HTMLVideoElement | null, cardId?: string) => void;
+  /** Callback when video should start playing (when card becomes active) */
+  onPlayRequested?: (videoElement: HTMLVideoElement | null, cardId?: string) => void;
+  /** Callback when image is ready */
+  onImageReady?: (imageElement: HTMLImageElement | null, cardId?: string) => void;
   /** Whether the card should start loading */
   ready?: boolean;
   /** Additional CSS class name */
@@ -37,46 +44,66 @@ export interface SwipeableCardProps {
   zIndex?: number;
 }
 
+// Swipe configuration constants
+const SWIPE_CONFIG = {
+  THRESHOLD: 100,
+  HEADLINE_OPACITY: 1,
+  MIN_OPACITY: 0.35,
+  OUT_OPACITY: 0.25,
+  OUT_DURATION: 0.35,
+  ANIMATION_DURATION: 600,
+  TRANSFORMATIONS: {
+    left: 'translate3d(-125%, 0, 0)',
+    right: 'translate3d(125%, 0, 0)',
+    up: 'translate3d(0, -125%, 0)',
+    down: 'translate3d(0, 125%, 0)',
+  },
+};
+
+const calculateSwipeOpacity = (distance: number): number => {
+  const progress = Math.min(distance / (SWIPE_CONFIG.THRESHOLD * 4), 1);
+  return 1 - progress * (1 - SWIPE_CONFIG.MIN_OPACITY);
+};
+
+const getSwipeDirection = (deltaX: number, deltaY: number, capitalize = false): string => {
+  const direction = Math.abs(deltaX) > Math.abs(deltaY)
+    ? deltaX > 0 ? 'right' : 'left'
+    : deltaY > 0 ? 'down' : 'up';
+  return capitalize ? direction.charAt(0).toUpperCase() + direction.slice(1) : direction;
+};
+
 /**
  * SwipeableCard - Pure React component that renders a card with swipe functionality
- * Merges card rendering and swipe handling from cardManager
+ * Based on showfinder project implementation using motion/react
  */
-export const SwipeableCard: React.FC<SwipeableCardProps> = ({
+export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
   card,
   cardIndex = 0,
   isActive = false,
   creation,
   isAnimating = false,
+  animateDirection,
   onSwipeLeft,
   onSwipeRight,
   onSwipeUp,
   onSwipeDown,
   isMuted = true,
   volume = 0.5,
-  onMediaReady,
+  onVideoReady,
+  onPlayRequested,
+  onImageReady,
   ready = true,
   className = '',
   zIndex,
-}) => {
+}, ref) => {
   const cardRef = useRef<HTMLDivElement>(null);
-  const [transform, setTransform] = useState({ x: 0, y: 0, rotate: 0 });
-  const [directionTextOpacity, setDirectionTextOpacity] = useState({
-    right: 0,
-    left: 0,
-    up: 0,
-    down: 0,
-  });
-
-  // Touch state
-  const touchStateRef = useRef({
-    startX: 0,
-    startY: 0,
-    currentX: 0,
-    currentY: 0,
-    isDragging: false,
-    hasMovedSignificantly: false,
-    touchMoveDirection: 'undetermined' as 'horizontal' | 'vertical' | 'undetermined',
-  });
+  const xMV = useMotionValue(0);
+  const yMV = useMotionValue(0);
+  const opacityMV = useMotionValue(1);
+  const [headlineState, setHeadlineState] = useState({ text: '', opacity: 0 });
+  const lastDirectionRef = useRef<string | null>(null);
+  const lastHeadlineOpacityRef = useRef(0);
+  const dragAxisRef = useRef<'x' | 'y' | null>(null);
 
   // Get swipe options from creation or defaults
   const getSwipeOptions = useCallback((): {
@@ -92,216 +119,6 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = ({
       down: { enabled: true, gesture: false, label: 'DOWN' },
     };
   }, [creation]);
-
-  // Hide all direction texts
-  const hideAllDirectionTexts = useCallback(() => {
-    setDirectionTextOpacity({ right: 0, left: 0, up: 0, down: 0 });
-  }, []);
-
-  // Reset card position
-  const resetCardPosition = useCallback(() => {
-    setTransform({ x: 0, y: 0, rotate: 0 });
-    hideAllDirectionTexts();
-  }, [hideAllDirectionTexts]);
-
-  // Handle touch start (using native event listener)
-  const handleTouchStart = useCallback((e: TouchEvent) => {
-    if (isAnimating) return;
-    e.stopPropagation();
-    const touch = e.touches[0];
-    touchStateRef.current = {
-      startX: touch.clientX,
-      startY: touch.clientY,
-      currentX: touch.clientX,
-      currentY: touch.clientY,
-      isDragging: true,
-      hasMovedSignificantly: false,
-      touchMoveDirection: 'undetermined',
-    };
-  }, [isAnimating]);
-
-  // Handle touch move (using native event listener)
-  const handleTouchMove = useCallback((e: TouchEvent) => {
-    const state = touchStateRef.current;
-    if (!state.isDragging || isAnimating) return;
-
-    state.currentX = e.touches[0].clientX;
-    state.currentY = e.touches[0].clientY;
-    const diffX = state.currentX - state.startX;
-    const diffY = state.currentY - state.startY;
-
-    // Determine direction on first significant movement
-    if (state.touchMoveDirection === 'undetermined' && (Math.abs(diffX) > 10 || Math.abs(diffY) > 10)) {
-      state.touchMoveDirection = Math.abs(diffX) > Math.abs(diffY) ? 'horizontal' : 'vertical';
-    }
-
-    const swipeOptions = getSwipeOptions();
-    const isHorizontalSwipeEnabled =
-      (diffX > 0 && swipeOptions.right.enabled && swipeOptions.right.gesture) ||
-      (diffX < 0 && swipeOptions.left.enabled && swipeOptions.left.gesture);
-    const isVerticalSwipeEnabled =
-      (diffY < 0 && swipeOptions.up.enabled && swipeOptions.up.gesture) ||
-      (diffY > 0 && swipeOptions.down.enabled && swipeOptions.down.gesture);
-
-    // Prevent default only for enabled swipe directions
-    let shouldPreventDefault = false;
-    if (state.touchMoveDirection === 'horizontal' && isHorizontalSwipeEnabled) {
-      shouldPreventDefault = true;
-    } else if (state.touchMoveDirection === 'vertical' && isVerticalSwipeEnabled) {
-      shouldPreventDefault = true;
-    }
-
-    if (shouldPreventDefault) {
-      e.stopPropagation();
-      e.preventDefault();
-    }
-
-    // Check if movement is significant
-    if (Math.abs(diffX) > 20 || Math.abs(diffY) > 20) {
-      state.hasMovedSignificantly = true;
-    }
-
-    // Update transform and direction text only if preventDefault was called
-    if (shouldPreventDefault) {
-      const isHorizontal = Math.abs(diffX) > Math.abs(diffY);
-      const rightEnabled = swipeOptions.right.enabled && swipeOptions.right.gesture;
-      const leftEnabled = swipeOptions.left.enabled && swipeOptions.left.gesture;
-      const upEnabled = swipeOptions.up.enabled && swipeOptions.up.gesture;
-      const downEnabled = swipeOptions.down.enabled && swipeOptions.down.gesture;
-
-      hideAllDirectionTexts();
-
-      if (isHorizontal) {
-        if ((diffX > 0 && rightEnabled) || (diffX < 0 && leftEnabled)) {
-          setTransform({
-            x: diffX,
-            y: 0,
-            rotate: diffX * 0.1,
-          });
-          if (diffX > 10 && rightEnabled) {
-            setDirectionTextOpacity(prev => ({
-              ...prev,
-              right: Math.min(diffX / 100, 1),
-            }));
-          } else if (diffX < -10 && leftEnabled) {
-            setDirectionTextOpacity(prev => ({
-              ...prev,
-              left: Math.min(-diffX / 100, 1),
-            }));
-          }
-        } else {
-          resetCardPosition();
-        }
-      } else {
-        if ((diffY < 0 && upEnabled) || (diffY > 0 && downEnabled)) {
-          setTransform({
-            x: 0,
-            y: diffY,
-            rotate: diffY * 0.05,
-          });
-          if (diffY < -10 && upEnabled) {
-            setDirectionTextOpacity(prev => ({
-              ...prev,
-              up: Math.min(-diffY / 100, 1),
-            }));
-          } else if (diffY > 10 && downEnabled) {
-            setDirectionTextOpacity(prev => ({
-              ...prev,
-              down: Math.min(diffY / 100, 1),
-            }));
-          }
-        } else {
-          resetCardPosition();
-        }
-      }
-    }
-  }, [isAnimating, getSwipeOptions, hideAllDirectionTexts, resetCardPosition]);
-
-  // Handle touch end (using native event listener)
-  const handleTouchEnd = useCallback((e: TouchEvent) => {
-    const state = touchStateRef.current;
-    if (!state.isDragging || isAnimating) return;
-    e.stopPropagation();
-
-    const diffX = state.currentX - state.startX;
-    const diffY = state.currentY - state.startY;
-    const isHorizontal = Math.abs(diffX) > Math.abs(diffY);
-    const SWIPE_THRESHOLD = 100;
-
-    // Only trigger swipe if there was significant movement in an enabled direction
-    if (state.hasMovedSignificantly && state.touchMoveDirection !== 'undetermined') {
-      const swipeOptions = getSwipeOptions();
-      const isHorizontalSwipeEnabled =
-        (diffX > 0 && swipeOptions.right.enabled && swipeOptions.right.gesture) ||
-        (diffX < 0 && swipeOptions.left.enabled && swipeOptions.left.gesture);
-      const isVerticalSwipeEnabled =
-        (diffY < 0 && swipeOptions.up.enabled && swipeOptions.up.gesture) ||
-        (diffY > 0 && swipeOptions.down.enabled && swipeOptions.down.gesture);
-
-      if (isHorizontal && isHorizontalSwipeEnabled) {
-        if (diffX > SWIPE_THRESHOLD && swipeOptions.right.enabled && swipeOptions.right.gesture) {
-          onSwipeRight?.();
-        } else if (diffX < -SWIPE_THRESHOLD && swipeOptions.left.enabled && swipeOptions.left.gesture) {
-          onSwipeLeft?.();
-        } else {
-          resetCardPosition();
-        }
-      } else if (!isHorizontal && isVerticalSwipeEnabled) {
-        if (diffY < -SWIPE_THRESHOLD && swipeOptions.up.enabled && swipeOptions.up.gesture) {
-          onSwipeUp?.();
-        } else if (diffY > SWIPE_THRESHOLD && swipeOptions.down.enabled && swipeOptions.down.gesture) {
-          onSwipeDown?.();
-        } else {
-          resetCardPosition();
-        }
-      } else {
-        resetCardPosition();
-      }
-    } else {
-      resetCardPosition();
-    }
-
-    // Reset touch state
-    state.isDragging = false;
-    state.hasMovedSignificantly = false;
-    state.touchMoveDirection = 'undetermined';
-  }, [isAnimating, getSwipeOptions, onSwipeLeft, onSwipeRight, onSwipeUp, onSwipeDown, resetCardPosition]);
-
-  // Set touch-action CSS and attach native event listeners
-  useEffect(() => {
-    const cardElement = cardRef.current;
-    if (!cardElement) return;
-
-    const swipeOptions = getSwipeOptions();
-    const verticalSwipeEnabled =
-      (swipeOptions.up.enabled && swipeOptions.up.gesture) ||
-      (swipeOptions.down.enabled && swipeOptions.down.gesture);
-    const horizontalSwipeEnabled =
-      (swipeOptions.left.enabled && swipeOptions.left.gesture) ||
-      (swipeOptions.right.enabled && swipeOptions.right.gesture);
-
-    let touchActionValue = 'manipulation';
-    if (verticalSwipeEnabled && horizontalSwipeEnabled) {
-      touchActionValue = 'none';
-    } else if (horizontalSwipeEnabled) {
-      touchActionValue = 'pan-y';
-    } else if (verticalSwipeEnabled) {
-      touchActionValue = 'pan-x';
-    }
-
-    cardElement.style.touchAction = touchActionValue;
-
-    // Attach native event listeners with passive: false to allow preventDefault
-    cardElement.addEventListener('touchstart', handleTouchStart, { passive: false });
-    cardElement.addEventListener('touchmove', handleTouchMove, { passive: false });
-    cardElement.addEventListener('touchend', handleTouchEnd, { passive: false });
-
-    return () => {
-      cardElement.removeEventListener('touchstart', handleTouchStart);
-      cardElement.removeEventListener('touchmove', handleTouchMove);
-      cardElement.removeEventListener('touchend', handleTouchEnd);
-    };
-  }, [getSwipeOptions, handleTouchStart, handleTouchMove, handleTouchEnd]);
 
   // Get direction labels from creation
   const getDirectionLabels = useCallback(() => {
@@ -323,22 +140,195 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = ({
     ? 'bottom'
     : innerGradient;
 
-  // Transform style
-  const transformStyle = transform.x !== 0 || transform.y !== 0
-    ? `translateX(${transform.x}px) translateY(${transform.y}px) rotate(${transform.rotate}deg)`
-    : undefined;
+  // Handle drag during swipe
+  const handleDrag = useCallback((_: any, info: any) => {
+    if (!isActive || isAnimating) return;
+
+    const { offset } = info;
+    
+    // Lock axis if not locked yet
+    if (!dragAxisRef.current) {
+      if (Math.abs(offset.x) > 5 || Math.abs(offset.y) > 5) {
+        dragAxisRef.current = Math.abs(offset.x) > Math.abs(offset.y) ? 'x' : 'y';
+      }
+    }
+
+    const swipeOptions = getSwipeOptions();
+    const deltaX = dragAxisRef.current === 'x' ? offset.x : 0;
+    const deltaY = dragAxisRef.current === 'y' ? offset.y : 0;
+
+    // Check if swipe direction is enabled
+    const isHorizontalEnabled =
+      (deltaX > 0 && swipeOptions.right.enabled && swipeOptions.right.gesture) ||
+      (deltaX < 0 && swipeOptions.left.enabled && swipeOptions.left.gesture);
+    const isVerticalEnabled =
+      (deltaY < 0 && swipeOptions.up.enabled && swipeOptions.up.gesture) ||
+      (deltaY > 0 && swipeOptions.down.enabled && swipeOptions.down.gesture);
+
+    // Only allow drag in enabled directions
+    if (dragAxisRef.current === 'x' && !isHorizontalEnabled) {
+      return;
+    }
+    if (dragAxisRef.current === 'y' && !isVerticalEnabled) {
+      return;
+    }
+
+    xMV.set(deltaX);
+    yMV.set(deltaY);
+
+    const distance = Math.sqrt(deltaX ** 2 + deltaY ** 2);
+    opacityMV.set(calculateSwipeOpacity(distance));
+
+    const direction = getSwipeDirection(deltaX, deltaY, true);
+    const headlineOpacity = Math.min(
+      (distance / SWIPE_CONFIG.THRESHOLD) * 3,
+      SWIPE_CONFIG.HEADLINE_OPACITY
+    );
+
+    if (direction !== lastDirectionRef.current || Math.abs(headlineOpacity - lastHeadlineOpacityRef.current) > 0.05) {
+      lastDirectionRef.current = direction;
+      lastHeadlineOpacityRef.current = headlineOpacity;
+      const directionLabels = getDirectionLabels();
+      const directionText = direction === 'Left' ? directionLabels.left :
+                           direction === 'Right' ? directionLabels.right :
+                           direction === 'Up' ? directionLabels.up :
+                           direction === 'Down' ? directionLabels.down : '';
+      setHeadlineState({
+        text: directionText,
+        opacity: headlineOpacity,
+      });
+    }
+  }, [isActive, isAnimating, getSwipeOptions, getDirectionLabels, xMV, yMV, opacityMV]);
+
+  // Handle drag end
+  const handleDragEnd = useCallback((_: any, info: any) => {
+    if (!isActive || isAnimating) return;
+
+    const { offset } = info;
+    const deltaX = dragAxisRef.current === 'x' ? offset.x : 0;
+    const deltaY = dragAxisRef.current === 'y' ? offset.y : 0;
+    
+    dragAxisRef.current = null;
+
+    const swipeOptions = getSwipeOptions();
+    const isHorizontalEnabled =
+      (deltaX > 0 && swipeOptions.right.enabled && swipeOptions.right.gesture) ||
+      (deltaX < 0 && swipeOptions.left.enabled && swipeOptions.left.gesture);
+    const isVerticalEnabled =
+      (deltaY < 0 && swipeOptions.up.enabled && swipeOptions.up.gesture) ||
+      (deltaY > 0 && swipeOptions.down.enabled && swipeOptions.down.gesture);
+
+    if (
+      (Math.abs(deltaX) > SWIPE_CONFIG.THRESHOLD && isHorizontalEnabled) ||
+      (Math.abs(deltaY) > SWIPE_CONFIG.THRESHOLD && isVerticalEnabled)
+    ) {
+      const direction = getSwipeDirection(deltaX, deltaY);
+      animate(opacityMV, SWIPE_CONFIG.OUT_OPACITY, { duration: SWIPE_CONFIG.OUT_DURATION, ease: 'easeOut' });
+      requestAnimationFrame(() => {
+        if (direction === 'right' && onSwipeRight) {
+          onSwipeRight();
+        } else if (direction === 'left' && onSwipeLeft) {
+          onSwipeLeft();
+        } else if (direction === 'up' && onSwipeUp) {
+          onSwipeUp();
+        } else if (direction === 'down' && onSwipeDown) {
+          onSwipeDown();
+        }
+      });
+    } else {
+      // Spring back to original position
+      animate(xMV, 0, { type: "spring", stiffness: 400, damping: 30, duration: 0.15 });
+      animate(yMV, 0, { type: "spring", stiffness: 400, damping: 30, duration: 0.15 });
+      animate(opacityMV, 1, { type: "spring", stiffness: 400, damping: 30, duration: 0.15 });
+    }
+    setHeadlineState({ text: '', opacity: 0 });
+    lastDirectionRef.current = null;
+    lastHeadlineOpacityRef.current = 0;
+  }, [isActive, isAnimating, getSwipeOptions, onSwipeLeft, onSwipeRight, onSwipeUp, onSwipeDown, xMV, yMV, opacityMV]);
+
+  // Track previous animateDirection to prevent re-triggering
+  const previousAnimateDirectionRef = useRef<typeof animateDirection>(null);
+
+  // Handle programmatic animation (from button clicks)
+  useEffect(() => {
+    // Only trigger if direction changed and card is active
+    if (animateDirection && animateDirection !== previousAnimateDirectionRef.current && isActive && cardRef.current) {
+      previousAnimateDirectionRef.current = animateDirection;
+      
+      // Get card dimensions
+      const cardRect = cardRef.current.getBoundingClientRect();
+      const cardWidth = cardRect.width;
+      const cardHeight = cardRect.height;
+
+      // Calculate target position based on direction (125% of card size, matching showfinder)
+      const targetX = animateDirection === 'left' ? -cardWidth * 1.25 : 
+                     animateDirection === 'right' ? cardWidth * 1.25 : 0;
+      const targetY = animateDirection === 'up' ? -cardHeight * 1.25 : 
+                     animateDirection === 'down' ? cardHeight * 1.25 : 0;
+
+      // Animate motion values
+      animate(xMV, targetX, { duration: SWIPE_CONFIG.ANIMATION_DURATION / 1000, ease: 'easeOut' });
+      animate(yMV, targetY, { duration: SWIPE_CONFIG.ANIMATION_DURATION / 1000, ease: 'easeOut' });
+      animate(opacityMV, SWIPE_CONFIG.OUT_OPACITY, { duration: SWIPE_CONFIG.OUT_DURATION, ease: 'easeOut' });
+    } else if (!animateDirection && previousAnimateDirectionRef.current) {
+      // Reset transform when animation direction is cleared
+      previousAnimateDirectionRef.current = null;
+      xMV.set(0);
+      yMV.set(0);
+      opacityMV.set(1);
+    }
+  }, [animateDirection, isActive, opacityMV, xMV, yMV]);
+
+  // Reset position when card becomes inactive
+  useEffect(() => {
+    if (!isActive) {
+      xMV.set(0);
+      yMV.set(0);
+      opacityMV.set(1);
+      setHeadlineState({ text: '', opacity: 0 });
+      dragAxisRef.current = null;
+    }
+  }, [isActive, xMV, yMV, opacityMV]);
+
+  // Expose methods for programmatic control
+  useImperativeHandle(ref, () => ({
+    fadeOut: () => {
+      animate(opacityMV, SWIPE_CONFIG.OUT_OPACITY, { duration: SWIPE_CONFIG.OUT_DURATION, ease: 'easeOut' });
+    },
+  }), [opacityMV]);
+
+  // Get drag constraints based on enabled swipe options
+  const swipeOptions = getSwipeOptions();
+  const horizontalEnabled = (swipeOptions.left.enabled && swipeOptions.left.gesture) || 
+                            (swipeOptions.right.enabled && swipeOptions.right.gesture);
+  const verticalEnabled = (swipeOptions.up.enabled && swipeOptions.up.gesture) || 
+                         (swipeOptions.down.enabled && swipeOptions.down.gesture);
 
   return (
-    <div
+    <motion.div
       ref={cardRef}
+      drag={isActive && !isAnimating && (horizontalEnabled || verticalEnabled)}
+      dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
+      dragElastic={1}
+      dragPropagation={false}
+      onDrag={handleDrag}
+      onDragEnd={handleDragEnd}
       className={`swipeable-card ${className}`.trim()}
       style={{
+        x: xMV,
+        y: yMV,
+        opacity: opacityMV,
         zIndex: zIndex,
-        transform: transformStyle,
-        transition: transformStyle ? 'none' : 'transform 0.5s ease, opacity 0.5s ease',
-        willChange: transformStyle ? 'transform' : undefined,
-        transformOrigin: '50% 50%',
+        willChange: 'transform, opacity',
+        backfaceVisibility: 'hidden',
+        WebkitBackfaceVisibility: 'hidden',
+        touchAction: 'none',
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+        cursor: isActive && !isAnimating && (horizontalEnabled || verticalEnabled) ? 'grab' : 'default',
+        pointerEvents: 'auto',
       }}
+      whileDrag={{ cursor: 'grabbing' }}
     >
       {isVideoCard ? (
         <VideoCard
@@ -347,8 +337,16 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = ({
           isActive={isActive}
           isMuted={isMuted}
           volume={volume}
-          onVideoReady={onMediaReady as (videoElement: HTMLVideoElement | null) => void}
-          onPlayRequested={onMediaReady as (videoElement: HTMLVideoElement | null) => void}
+          onVideoReady={(videoElement) => {
+            if (onVideoReady) {
+              onVideoReady(videoElement, card.id);
+            }
+          }}
+          onPlayRequested={(videoElement) => {
+            if (onPlayRequested) {
+              onPlayRequested(videoElement, card.id);
+            }
+          }}
           ready={ready}
           innerGradient={normalizedGradient as 'none' | 'top' | 'bottom' | 'top-and-bottom'}
           cardTitleSize={creation?.cardTitleSize}
@@ -358,7 +356,11 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = ({
       ) : (
         <ImageCard
           card={card}
-          onImageReady={onMediaReady as (imageElement: HTMLImageElement | null) => void}
+          onImageReady={(imageElement) => {
+            if (onImageReady) {
+              onImageReady(imageElement, card.id);
+            }
+          }}
           ready={ready}
           innerGradient={normalizedGradient as 'none' | 'top' | 'bottom' | 'top-and-bottom'}
           cardTitleSize={creation?.cardTitleSize}
@@ -367,19 +369,20 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = ({
         />
       )}
 
-      {/* Direction texts with opacity control */}
-      <div className="right-text" style={{ opacity: directionTextOpacity.right }}>
-        {getDirectionLabels().right}
-      </div>
-      <div className="left-text" style={{ opacity: directionTextOpacity.left }}>
-        {getDirectionLabels().left}
-      </div>
-      <div className="up-text" style={{ opacity: directionTextOpacity.up }}>
-        {getDirectionLabels().up}
-      </div>
-      <div className="down-text" style={{ opacity: directionTextOpacity.down }}>
-        {getDirectionLabels().down}
-      </div>
-    </div>
+      {/* Swipe headline */}
+      {headlineState.text && (
+        <div
+          className="swipe-headline"
+          style={{
+            opacity: headlineState.opacity,
+            transition: 'opacity 0.2s ease-out',
+          }}
+        >
+          {headlineState.text}
+        </div>
+      )}
+    </motion.div>
   );
-};
+});
+
+SwipeableCard.displayName = 'SwipeableCard';
