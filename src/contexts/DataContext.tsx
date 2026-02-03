@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 import { Card, Creation, Category } from '../lib/types';
+import { DataService } from '../services/DataService';
 
 interface DataContextType {
   // State
@@ -7,6 +8,8 @@ interface DataContextType {
   filteredCards: Card[];
   creation: Creation | null;
   categories: Category[];
+  loading: boolean;
+  error: string | null;
   
   // Actions
   setCards: (cards: Card[]) => void;
@@ -15,12 +18,15 @@ interface DataContextType {
   setCategories: (categories: Category[]) => void;
   filterCards: (categoryIds: string[]) => void;
   resetFilters: () => void;
+  loadCreative: () => Promise<void>;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
 interface DataProviderProps {
   children: ReactNode;
+  dataService: DataService;
+  creationId?: string | null;
   initialCards?: Card[];
   initialCreation?: Creation | null;
   initialCategories?: Category[];
@@ -28,6 +34,8 @@ interface DataProviderProps {
 
 export const DataProvider: React.FC<DataProviderProps> = ({ 
   children,
+  dataService,
+  creationId,
   initialCards = [],
   initialCreation = null,
   initialCategories = [],
@@ -36,6 +44,40 @@ export const DataProvider: React.FC<DataProviderProps> = ({
   const [filteredCards, setFilteredCards] = useState<Card[]>(initialCards);
   const [creation, setCreation] = useState<Creation | null>(initialCreation);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  /**
+   * Load creative from API or globals
+   */
+  const loadCreative = useCallback(async (): Promise<void> => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      if (creationId) {
+        // Load from API
+        const result = await dataService.loadCreativeFromApi(creationId);
+        setCreation(result.creative);
+        setCards(result.cards);
+        setFilteredCards(result.cards);
+        setCategories(result.categories);
+      } else {
+        // Load from globals
+        const result = dataService.loadCreativeFromGlobals();
+        setCreation(result.creative);
+        setCards(result.cards);
+        setFilteredCards(result.cards);
+        setCategories(result.categories);
+      }
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to load creative';
+      setError(errorMessage);
+      console.error('Error loading creative:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [dataService, creationId]);
 
   /**
    * Filters cards by category IDs
@@ -63,12 +105,15 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     filteredCards,
     creation,
     categories,
+    loading,
+    error,
     setCards,
     setFilteredCards,
     setCreation,
     setCategories,
     filterCards,
     resetFilters,
+    loadCreative,
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

@@ -4,6 +4,7 @@ import { AppStateProvider } from './AppStateContext';
 import { UIProvider } from './UIContext';
 import { MonitoringProvider } from './MonitoringContext';
 import { MonitorService } from '../services/MonitorService';
+import { DataService } from '../services/DataService';
 
 /**
  * AppProviders - Wraps all context providers in the correct order
@@ -12,9 +13,10 @@ import { MonitorService } from '../services/MonitorService';
 export interface AppProvidersProps {
   children: ReactNode;
   monitorService: MonitorService;
+  dataService: DataService;
 }
 
-export const AppProviders: React.FC<AppProvidersProps> = ({ children, monitorService }) => {
+export const AppProviders: React.FC<AppProvidersProps> = ({ children, monitorService, dataService }) => {
   // Get campaign metadata from URL params or window
   const getCampaignMetadata = (): {
     campaignId: string | null;
@@ -36,7 +38,7 @@ export const AppProviders: React.FC<AppProvidersProps> = ({ children, monitorSer
   const { campaignId, campaignCreativeSetId, creationId } = getCampaignMetadata();
 
   return (
-    <DataProvider>
+    <DataProvider dataService={dataService} creationId={creationId}>
       <AppStateProvider>
         <UIProvider>
           <MonitoringProvider 
