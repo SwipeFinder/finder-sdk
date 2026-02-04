@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
+import { motion, useAnimationControls } from 'motion/react';
 import { HorizontalCtaTooltip } from '../HorizontalCtaTooltip/HorizontalCtaTooltip';
 import './SideArrowsButtons.css';
 
@@ -37,6 +38,8 @@ export interface SideArrowsButtonsProps {
   containerClass?: string;
   /** Additional CSS class for labels */
   labelClass?: string;
+  /** Button size in pixels */
+  buttonSize?: number;
   /** Callback when a button is clicked */
   onButtonClick?: (action: 'like' | 'dislike' | 'maybe' | 'seen', buttonId: string) => void;
   /** Whether buttons are currently animating */
@@ -48,6 +51,148 @@ export interface SideArrowsButtonsProps {
   /** Container element ID */
   id?: string;
 }
+
+// Arrow component (same as SideEmojisButtons)
+const ArrowIcon: React.FC<{ direction: 'left' | 'right' | 'up' | 'down'; size?: number }> = ({ direction, size = 32 }) => {
+  const getArrowClass = () => {
+    switch (direction) {
+      case 'right':
+        return 'arrow-right';
+      case 'left':
+        return 'arrow-left';
+      case 'up':
+        return 'arrow-up';
+      case 'down':
+        return 'arrow-down';
+      default:
+        return 'arrow-right';
+    }
+  };
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={getArrowClass()}
+    >
+      <path d="M5 12h14M12 5l7 7-7 7" />
+    </svg>
+  );
+};
+
+const ArrowButton: React.FC<{
+  button: SideArrowsButton;
+  position: 'left' | 'right' | 'top' | 'bottom';
+  onButtonClick?: (action: 'like' | 'dislike' | 'maybe' | 'seen', buttonId: string) => void;
+  isAnimating?: boolean;
+  buttonClass?: string;
+  labelClass?: string;
+  currentAnimation?: number;
+  buttonSize?: number;
+}> = ({ button, position, onButtonClick, isAnimating, buttonClass, labelClass, currentAnimation = 0, buttonSize = 80 }) => {
+  const controls = useAnimationControls();
+
+  // Get arrow direction based on action
+  const getArrowDirection = (): 'left' | 'right' | 'up' | 'down' => {
+    switch (button.action) {
+      case 'like':
+        return 'right';
+      case 'dislike':
+        return 'left';
+      case 'maybe':
+        return 'up';
+      case 'seen':
+        return 'down';
+      default:
+        return 'right';
+    }
+  };
+
+  const arrowDirection = getArrowDirection();
+  
+  // Determine if this button is currently active based on animation cycle
+  // 0: right, 1: left, 2: up, 3: down
+  const directions = ['right', 'left', 'up', 'down'];
+  const currentDirection = directions[currentAnimation];
+  const isActive = currentDirection === arrowDirection;
+
+  // Calculate icon size (40% of button size)
+  const iconSize = buttonSize * 0.4;
+
+  const handleTap = async () => {
+    if (isAnimating) return;
+
+    // Animate scale on click
+    await controls.start({
+      scale: 1.2,
+      transition: {
+        type: 'spring',
+        stiffness: 400,
+        damping: 17,
+        duration: 0.15,
+      },
+    });
+    await controls.start({
+      scale: 1,
+      transition: {
+        type: 'spring',
+        stiffness: 400,
+        damping: 17,
+        duration: 0.15,
+      },
+    });
+
+    // Call the callback
+    if (onButtonClick) {
+      onButtonClick(button.action, button.id);
+    }
+  };
+
+  return (
+    <div className={`side-button-container side-button-${position}`}>
+      <motion.button
+        onClick={handleTap}
+        onContextMenu={(e) => e.preventDefault()}
+        className={`side-button ${button.action}-btn ${buttonClass || ''}`.trim()}
+        animate={controls}
+        whileHover={{
+          scale: 1.1,
+          transition: { duration: 0.2 },
+        }}
+        style={{
+          WebkitTouchCallout: 'none',
+          WebkitUserSelect: 'none',
+          touchAction: 'manipulation',
+          cursor: 'pointer',
+          pointerEvents: 'auto',
+          width: `${buttonSize}px`,
+          height: `${buttonSize}px`,
+        }}
+        aria-label={button.altText}
+      >
+        <div 
+          className="button-content"
+          style={{
+            width: `${iconSize}px`,
+            height: `${iconSize}px`,
+          }}
+        >
+          <ArrowIcon direction={arrowDirection} size={iconSize} />
+        </div>
+        {/* Label inside button */}
+        <span className={`button-label ${labelClass || ''}`.trim()}>
+          {button.label}
+        </span>
+      </motion.button>
+    </div>
+  );
+};
 
 export const SideArrowsButtons: React.FC<SideArrowsButtonsProps> = ({
   buttons,
@@ -63,14 +208,14 @@ export const SideArrowsButtons: React.FC<SideArrowsButtonsProps> = ({
   buttonClass,
   containerClass,
   labelClass,
+  buttonSize = 80,
   onButtonClick,
   isAnimating = false,
   visible = true,
   className = '',
   id = 'buttonsContainer',
 }) => {
-  const [animatingButtonId, setAnimatingButtonId] = useState<string | null>(null);
-  const animationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [currentAnimation, setCurrentAnimation] = useState(0); // 0: right, 1: left, 2: up, 3: down
 
   // Find enabled buttons
   const likeButton = buttons.find((btn) => btn.action === 'like' && btn.enabled);
@@ -78,58 +223,14 @@ export const SideArrowsButtons: React.FC<SideArrowsButtonsProps> = ({
   const maybeButton = buttons.find((btn) => btn.action === 'maybe' && btn.enabled);
   const seenButton = buttons.find((btn) => btn.action === 'seen' && btn.enabled);
 
-  // Get arrow direction for each action
-  const getArrowDirection = (action: 'like' | 'dislike' | 'maybe' | 'seen'): 'left' | 'right' | 'up' | 'down' => {
-    switch (action) {
-      case 'like':
-        return 'right';
-      case 'dislike':
-        return 'left';
-      case 'maybe':
-        return 'up';
-      case 'seen':
-        return 'down';
-      default:
-        return 'right';
-    }
-  };
-
-  // Handle button click animation
-  const handleButtonClick = (button: SideArrowsButton) => {
-    if (isAnimating) return;
-
-    // Set animating state
-    setAnimatingButtonId(button.id);
-
-    // Clear any existing timeout
-    if (animationTimeoutRef.current) {
-      clearTimeout(animationTimeoutRef.current);
-    }
-
-    // Remove animation after 300ms
-    animationTimeoutRef.current = setTimeout(() => {
-      setAnimatingButtonId(null);
-    }, 300);
-
-    // Call the callback
-    if (onButtonClick) {
-      onButtonClick(button.action, button.id);
-    }
-  };
-
-  // Cleanup timeout on unmount
+  // Continuous animation cycle
   useEffect(() => {
-    return () => {
-      if (animationTimeoutRef.current) {
-        clearTimeout(animationTimeoutRef.current);
-      }
-    };
-  }, []);
+    const interval = setInterval(() => {
+      setCurrentAnimation((prev) => (prev + 1) % 4);
+    }, 2000);
 
-  // Get animation class for button
-  const getAnimationClass = (action: 'like' | 'dislike' | 'maybe' | 'seen'): string => {
-    return `button-${action}-animation`;
-  };
+    return () => clearInterval(interval);
+  }, []);
 
   if (!visible) {
     return null;
@@ -144,73 +245,32 @@ export const SideArrowsButtons: React.FC<SideArrowsButtonsProps> = ({
       className={`side-buttons-container ${containerClass || ''} ${className}`.trim()}
     >
       <div className="side-buttons-wrapper">
-        {/* Maybe button - top center */}
+        {/* Maybe button on the top */}
         {maybeButton && (
-          <div
-            className="arrow-button"
-            style={{
-              gridColumn: '2',
-              gridRow: '1',
-              justifySelf: 'center',
-            }}
-          >
-            <div
-              className={`button side-button ${maybeButton.action}-btn round-button ${buttonClass || ''} ${
-                animatingButtonId === maybeButton.id ? getAnimationClass('maybe') : ''
-              }`.trim()}
-              onClick={() => handleButtonClick(maybeButton)}
-              style={{
-                cursor: 'pointer',
-                pointerEvents: 'auto',
-                position: 'relative',
-              }}
-            >
-              <div
-                className="arrow-icon arrow-up"
-                aria-label={maybeButton.altText}
-              />
-              <span
-                className={`button-label side-label ${labelClass || ''}`.trim()}
-              >
-                {maybeButton.label}
-              </span>
-            </div>
-          </div>
+          <ArrowButton
+            button={maybeButton}
+            position="top"
+            onButtonClick={onButtonClick}
+            isAnimating={isAnimating}
+            buttonClass={buttonClass}
+            labelClass={labelClass}
+            currentAnimation={currentAnimation}
+            buttonSize={buttonSize}
+          />
         )}
 
-        {/* Dislike button - left center */}
+        {/* Dislike button on the left */}
         {dislikeButton && (
-          <div
-            className="arrow-button"
-            style={{
-              gridColumn: '1',
-              gridRow: '2',
-              justifySelf: 'flex-start',
-              alignSelf: 'center',
-            }}
-          >
-            <div
-              className={`button side-button ${dislikeButton.action}-btn round-button ${buttonClass || ''} ${
-                animatingButtonId === dislikeButton.id ? getAnimationClass('dislike') : ''
-              }`.trim()}
-              onClick={() => handleButtonClick(dislikeButton)}
-              style={{
-                cursor: 'pointer',
-                pointerEvents: 'auto',
-                position: 'relative',
-              }}
-            >
-              <div
-                className="arrow-icon arrow-left"
-                aria-label={dislikeButton.altText}
-              />
-              <span
-                className={`button-label side-label ${labelClass || ''}`.trim()}
-              >
-                {dislikeButton.label}
-              </span>
-            </div>
-          </div>
+          <ArrowButton
+            button={dislikeButton}
+            position="left"
+            onButtonClick={onButtonClick}
+            isAnimating={isAnimating}
+            buttonClass={buttonClass}
+            labelClass={labelClass}
+            currentAnimation={currentAnimation}
+            buttonSize={buttonSize}
+          />
         )}
 
         {/* CTA Tooltip in center (demo mode) */}
@@ -237,73 +297,32 @@ export const SideArrowsButtons: React.FC<SideArrowsButtonsProps> = ({
           </div>
         )}
 
-        {/* Like button - right center */}
+        {/* Like button on the right */}
         {likeButton && (
-          <div
-            className="arrow-button"
-            style={{
-              gridColumn: '3',
-              gridRow: '2',
-              justifySelf: 'flex-end',
-              alignSelf: 'center',
-            }}
-          >
-            <div
-              className={`button side-button ${likeButton.action}-btn round-button ${buttonClass || ''} ${
-                animatingButtonId === likeButton.id ? getAnimationClass('like') : ''
-              }`.trim()}
-              onClick={() => handleButtonClick(likeButton)}
-              style={{
-                cursor: 'pointer',
-                pointerEvents: 'auto',
-                position: 'relative',
-              }}
-            >
-              <div
-                className="arrow-icon arrow-right"
-                aria-label={likeButton.altText}
-              />
-              <span
-                className={`button-label side-label ${labelClass || ''}`.trim()}
-              >
-                {likeButton.label}
-              </span>
-            </div>
-          </div>
+          <ArrowButton
+            button={likeButton}
+            position="right"
+            onButtonClick={onButtonClick}
+            isAnimating={isAnimating}
+            buttonClass={buttonClass}
+            labelClass={labelClass}
+            currentAnimation={currentAnimation}
+            buttonSize={buttonSize}
+          />
         )}
 
-        {/* Seen button - bottom center */}
+        {/* Seen button on the bottom */}
         {seenButton && (
-          <div
-            className="arrow-button"
-            style={{
-              gridColumn: '2',
-              gridRow: '3',
-              justifySelf: 'center',
-            }}
-          >
-            <div
-              className={`button side-button ${seenButton.action}-btn round-button ${buttonClass || ''} ${
-                animatingButtonId === seenButton.id ? getAnimationClass('seen') : ''
-              }`.trim()}
-              onClick={() => handleButtonClick(seenButton)}
-              style={{
-                cursor: 'pointer',
-                pointerEvents: 'auto',
-                position: 'relative',
-              }}
-            >
-              <div
-                className="arrow-icon arrow-down"
-                aria-label={seenButton.altText}
-              />
-              <span
-                className={`button-label side-label ${labelClass || ''}`.trim()}
-              >
-                {seenButton.label}
-              </span>
-            </div>
-          </div>
+          <ArrowButton
+            button={seenButton}
+            position="bottom"
+            onButtonClick={onButtonClick}
+            isAnimating={isAnimating}
+            buttonClass={buttonClass}
+            labelClass={labelClass}
+            currentAnimation={currentAnimation}
+            buttonSize={buttonSize}
+          />
         )}
       </div>
     </div>
