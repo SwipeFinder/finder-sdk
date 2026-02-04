@@ -7,11 +7,11 @@ export interface VolumeControlProps {
   /** Current mute state */
   isMuted: boolean;
   /** Current volume (0-1) */
-  volume?: number;
+  volume: number;
   /** Callback when mute state should be toggled */
   onToggleMute: () => void;
   /** Callback when volume changes */
-  onVolumeChange?: (volume: number) => void;
+  onVolumeChange: (volume: number) => void;
   /** Whether the control should be visible */
   visible?: boolean;
   /** Position of the control */
@@ -26,7 +26,7 @@ export interface VolumeControlProps {
 
 export const VolumeControl: React.FC<VolumeControlProps> = ({
   isMuted,
-  volume = 0.5,
+  volume,
   onToggleMute,
   onVolumeChange,
   visible = true,
@@ -53,14 +53,7 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newVolume = parseFloat(e.target.value);
     setLocalVolume(newVolume);
-    if (onVolumeChange) {
-      onVolumeChange(newVolume);
-    }
-    // Apply volume to all video elements
-    const allVideoElements = document.querySelectorAll('hls-video.card-video, video.card-video');
-    allVideoElements.forEach((video) => {
-      (video as HTMLVideoElement).volume = newVolume;
-    });
+    onVolumeChange(newVolume);
   };
 
   if (!visible) {

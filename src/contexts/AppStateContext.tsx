@@ -9,6 +9,8 @@ interface AppStateContextType {
   demoActive: boolean;
   noMoreCards: boolean;
   userHasInteracted: boolean;
+  isMuted: boolean;
+  volume: number;
   
   // Actions
   setCurrentCardIndex: (index: number) => void;
@@ -19,21 +21,32 @@ interface AppStateContextType {
   setNoMoreCards: (value: boolean) => void;
   setUserHasInteracted: (value: boolean) => void;
   getCardsByDirection: (direction: SwipeDirection) => Card[];
+  setIsMuted: (value: boolean) => void;
+  setVolume: (value: number) => void;
+  toggleMute: () => void;
 }
 
 const AppStateContext = createContext<AppStateContextType | undefined>(undefined);
 
 interface AppStateProviderProps {
   children: ReactNode;
+  initialMuted?: boolean;
+  initialVolume?: number;
 }
 
-export const AppStateProvider: React.FC<AppStateProviderProps> = ({ children }) => {
+export const AppStateProvider: React.FC<AppStateProviderProps> = ({ 
+  children,
+  initialMuted = true,
+  initialVolume = 0.5,
+}) => {
   const [currentCardIndex, setCurrentCardIndex] = useState<number>(0);
   const [swipeHistory, setSwipeHistory] = useState<SwipeHistoryEntry[]>([]);
   const [isAnimating, setIsAnimating] = useState<boolean>(false);
   const [demoActive, setDemoActive] = useState<boolean>(true);
   const [noMoreCards, setNoMoreCards] = useState<boolean>(false);
   const [userHasInteracted, setUserHasInteracted] = useState<boolean>(false);
+  const [isMuted, setIsMuted] = useState<boolean>(initialMuted);
+  const [volume, setVolume] = useState<number>(initialVolume);
 
   /**
    * Adds a swipe to history
@@ -78,6 +91,20 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({ children }) 
       .map(entry => entry.card);
   }, [swipeHistory]);
 
+  /**
+   * Toggle mute state
+   */
+  const toggleMute = useCallback((): void => {
+    setIsMuted(prev => !prev);
+  }, []);
+
+  /**
+   * Set volume
+   */
+  const handleVolumeChange = useCallback((newVolume: number): void => {
+    setVolume(newVolume);
+  }, []);
+
   const value: AppStateContextType = {
     currentCardIndex,
     swipeHistory,
@@ -85,6 +112,8 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({ children }) 
     demoActive,
     noMoreCards,
     userHasInteracted,
+    isMuted,
+    volume,
     setCurrentCardIndex,
     addSwipeToHistory,
     clearSwipeHistory,
@@ -93,6 +122,9 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({ children }) 
     setNoMoreCards,
     setUserHasInteracted,
     getCardsByDirection,
+    setIsMuted,
+    setVolume: handleVolumeChange,
+    toggleMute,
   };
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;

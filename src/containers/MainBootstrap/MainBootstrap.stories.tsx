@@ -1,0 +1,232 @@
+import type { Meta, StoryObj } from '@storybook/react';
+import { fn } from '@storybook/test';
+import React from 'react';
+import { MainBootstrap, MainBootstrapProps } from './MainBootstrap';
+import { Card, Creation, Mode } from '../../lib/types';
+import { DefaultMonitorService } from '../../services/MonitorService';
+import { DefaultDataService } from '../../services/DataService';
+
+const meta: Meta<typeof MainBootstrap> = {
+  title: 'Containers/MainBootstrap',
+  component: MainBootstrap,
+  parameters: {
+    layout: 'padded',
+  },
+  tags: ['autodocs'],
+};
+
+export default meta;
+type Story = StoryObj<typeof MainBootstrap>;
+
+// Sample cards
+const sampleCards: Card[] = [
+  {
+    id: '1',
+    type: 'image',
+    title: 'Card 1',
+    image: 'https://picsum.photos/300/600?random=1',
+    url: 'https://example.com/1',
+    position: 1,
+  },
+  {
+    id: '2',
+    type: 'image',
+    title: 'Card 2',
+    image: 'https://picsum.photos/300/600?random=2',
+    url: 'https://example.com/2',
+    position: 2,
+  },
+  {
+    id: '3',
+    type: 'video',
+    title: 'Card 3 - Video',
+    video: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+    videoThumbnail: 'https://image.mux.com/x36xhzz/thumbnail.jpg',
+    url: 'https://example.com/3',
+    position: 3,
+  },
+  {
+    id: '4',
+    type: 'image',
+    title: 'Card 4',
+    image: 'https://picsum.photos/300/600?random=4',
+    url: 'https://example.com/4',
+    position: 4,
+  },
+  {
+    id: '5',
+    type: 'video',
+    title: 'Card 5 - Video',
+    video: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+    videoThumbnail: 'https://image.mux.com/x36xhzz/thumbnail.jpg',
+    url: 'https://example.com/5',
+    position: 5,
+  },
+];
+
+// Default creation config
+const defaultCreation: Creation = {
+  _id: 'test-creation',
+  name: 'Test Creative',
+  type: 'default',
+  defaultMode: Mode.ACTIVE,
+  swipeOptions: {
+    right: { enabled: true, gesture: true, label: 'LIKE' },
+    left: { enabled: true, gesture: true, label: 'NOPE' },
+    up: { enabled: true, gesture: true, label: 'SAVE' },
+    down: { enabled: true, gesture: true, label: 'SKIP' },
+  },
+  enableFilters: false,
+  enableLocalHistory: true,
+  enableSmallEmoji: false,
+  enableSwiping: true,
+  swipedTooltipText: 'Swipe to continue',
+  activeModeStyle: 'side-arrows',
+  size: '300x600',
+  localHistoryButtonColor: '#415c77',
+  localHistoryButtonSize: 40,
+  localHistoryButtonPosition: 20,
+  localHistoryTooltipText: 'View your swipe history',
+  tooltipTextColor: '#000000',
+  innerGradient: 'bottom',
+  innerGradientColor: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.8) 100%)',
+  cardButtonPosition: 10,
+  cardButtonBackgroundColor: '#007bff',
+  cardButtonBackgroundColorTransition: 'background-color 0.3s ease',
+  cardButtonTextColor: '#ffffff',
+  summaryTabsBackgroundColor: '#f0f0f0',
+  summaryTabsBorderColor: '#ccc',
+  summaryCardItemBackgroundColor: '#ffffff',
+  summaryCardItemTextColor: '#333',
+  summaryContentBackgroundColor: '#f9f9f9',
+  cardTitleSize: 24,
+  cardTitlePosition: 30,
+  emojiButtonSize: 50,
+  emojiButtonsVerticalPosition: 100,
+  emojiButtonsHorizontalPosition: 10,
+  filtersPosition: 100,
+  cardButtonFontSize: 16,
+  enableCardsCounter: true,
+  cardsCounterPosition: 10,
+  cardsCounterText: 'Card',
+  endCardTitle: 'Summary',
+  endCardType: 'list',
+  texts: { _id: 'texts-1' },
+  createdAt: '2023-01-01T00:00:00Z',
+  updatedAt: '2023-01-01T00:00:00Z',
+  __v: 0,
+};
+
+const renderContainer = (args: MainBootstrapProps) => (
+  <div style={{ width: '300px', height: '600px', border: '1px solid #ccc', borderRadius: '8px', overflow: 'hidden', position: 'relative' }}>
+    <MainBootstrap {...args} />
+  </div>
+);
+
+export const Default: Story = {
+  render: renderContainer,
+  args: {
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    cards: sampleCards,
+    creation: defaultCreation,
+    buttonStyle: 'vertical-emojis',
+    maxVisibleCards: 2,
+    volumeControlEnabled: true,
+    volumeControlPosition: 'top-right',
+    historyEnabled: true,
+    historyButtonSize: 40,
+    historyButtonColor: '#415c77',
+    historyButtonBottomPosition: 20,
+    historyButtonLeftPosition: 50,
+    historyTooltipText: 'View your swipe history',
+    initialMuted: true,
+    onCardSwiped: fn(),
+    onAllCardsSwiped: fn(),
+    onOpenHistory: fn(),
+  },
+};
+
+export const WithCustomServices: Story = {
+  render: renderContainer,
+  args: {
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    campaignId: 'custom-campaign',
+    creationId: 'custom-creation',
+    cards: sampleCards,
+    creation: defaultCreation,
+    buttonStyle: 'vertical-emojis',
+    maxVisibleCards: 2,
+    volumeControlEnabled: true,
+    historyEnabled: true,
+    initialMuted: true,
+    onCardSwiped: fn(),
+    onAllCardsSwiped: fn(),
+    onOpenHistory: fn(),
+  },
+};
+
+export const AllFeatures: Story = {
+  render: renderContainer,
+  args: {
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    cards: sampleCards,
+    creation: defaultCreation,
+    buttonStyle: 'vertical-emojis',
+    maxVisibleCards: 2,
+    volumeControlEnabled: true,
+    volumeControlPosition: 'top-right',
+    historyEnabled: true,
+    historyButtonSize: 40,
+    historyButtonColor: '#415c77',
+    historyButtonBottomPosition: 20,
+    historyButtonLeftPosition: 50,
+    historyTooltipText: 'View your swipe history',
+    historyTooltipTextSize: 12,
+    historyTooltipTextColor: '#000000',
+    historyTooltipBackgroundColor: '#FFFFFF',
+    historyTooltipTimeout: 3000,
+    initialMuted: true,
+    onCardSwiped: fn(),
+    onAllCardsSwiped: fn(),
+    onOpenHistory: fn(),
+  },
+};
+
+export const SideEmojisButtons: Story = {
+  render: renderContainer,
+  args: {
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    cards: sampleCards,
+    creation: defaultCreation,
+    buttonStyle: 'side-emojis',
+    maxVisibleCards: 2,
+    volumeControlEnabled: true,
+    historyEnabled: true,
+    initialMuted: true,
+    onCardSwiped: fn(),
+    onAllCardsSwiped: fn(),
+    onOpenHistory: fn(),
+  },
+};
+
+export const SideArrowsButtons: Story = {
+  render: renderContainer,
+  args: {
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    cards: sampleCards,
+    creation: defaultCreation,
+    buttonStyle: 'side-arrows',
+    maxVisibleCards: 2,
+    volumeControlEnabled: true,
+    historyEnabled: true,
+    initialMuted: true,
+    onCardSwiped: fn(),
+    onAllCardsSwiped: fn(),
+    onOpenHistory: fn(),
+  },
+};

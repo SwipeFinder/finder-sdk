@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState, useEffect } from 'react';
+import React, { useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { SwipeableFeed, SwipeableFeedProps } from '../SwipeableFeed/SwipeableFeed';
 import { VolumeControl } from '../../components/VolumeControl/VolumeControl';
 import { HistoryButton } from '../../components/HistoryButton/HistoryButton';
@@ -7,7 +7,6 @@ import { FiltersButton } from '../../components/FiltersButton/FiltersButton';
 import { FiltersDrawer } from '../../components/FiltersDrawer/FiltersDrawer';
 import { CardsCounter } from '../../components/CardsCounter/CardsCounter';
 import { Positioned } from '../../components/Positioned/Positioned';
-import { useVolumeControl, useVideoCardsVisibility } from '../../components/VolumeControl/useVolumeControl';
 import { useAppState } from '../../contexts/AppStateContext';
 import { Card, Category, FilterChangeCallback } from '../../lib/types';
 import './InteractiveFeed.css';
@@ -139,9 +138,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   className = '',
   ...restProps
 }) => {
-  const { currentCardIndex, setCurrentCardIndex, swipeHistory, getCardsByDirection } = useAppState();
-  const { isMuted, volume, toggleMute, setVolume } = useVolumeControl(initialMuted, 0.5);
-  const volumeControlVisible = useVideoCardsVisibility(volumeControlEnabled);
+  const { currentCardIndex, setCurrentCardIndex, swipeHistory, getCardsByDirection, isMuted, volume, toggleMute, setVolume } = useAppState();
   
   // State for all cards (unfiltered) and filtered cards
   const [allCards, setAllCards] = useState<Card[]>(initialCards);
@@ -238,6 +235,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   }, [filtersCloseButtonText]);
 
   // Get categories from props (creation doesn't have categories property)
+  // Get effective categories from props
   const effectiveCategories = useMemo(() => {
     return categories;
   }, [categories]);
@@ -311,7 +309,6 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         volume={volume}
         onToggleMute={toggleMute}
         onVolumeChange={setVolume}
-        visible={volumeControlVisible}
         position={volumeControlPosition}
       />
 

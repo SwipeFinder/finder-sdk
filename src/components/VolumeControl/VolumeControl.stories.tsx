@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
+import { fn } from '@storybook/test';
+import React, { useState } from 'react';
 import { VolumeControl } from './VolumeControl';
-import { useVolumeControl, useVideoCardsVisibility } from './useVolumeControl';
 
 const meta: Meta<typeof VolumeControl> = {
   title: 'Components/VolumeControl',
@@ -37,10 +38,24 @@ const meta: Meta<typeof VolumeControl> = {
 export default meta;
 type Story = StoryObj<typeof VolumeControl>;
 
-// Wrapper component to use hooks in stories
+// Wrapper component for stories
 const VolumeControlWrapper = (args: any) => {
-  const { isMuted, toggleMute } = useVolumeControl(args.isMuted ?? true);
-  const visible = useVideoCardsVisibility(args.visible);
+  const [isMuted, setIsMuted] = useState(args.isMuted ?? true);
+  const [volume, setVolume] = useState(args.volume ?? 0.5);
+
+  const handleToggleMute = () => {
+    setIsMuted(!isMuted);
+    if (args.onToggleMute) {
+      args.onToggleMute();
+    }
+  };
+
+  const handleVolumeChange = (newVolume: number) => {
+    setVolume(newVolume);
+    if (args.onVolumeChange) {
+      args.onVolumeChange(newVolume);
+    }
+  };
 
   return (
     <div
@@ -56,8 +71,9 @@ const VolumeControlWrapper = (args: any) => {
       <VolumeControl
         {...args}
         isMuted={isMuted}
-        onToggleMute={toggleMute}
-        visible={visible}
+        volume={volume}
+        onToggleMute={handleToggleMute}
+        onVolumeChange={handleVolumeChange}
       />
     </div>
   );
@@ -67,8 +83,12 @@ export const Default: Story = {
   render: VolumeControlWrapper,
   args: {
     isMuted: true,
+    volume: 0.5,
     visible: true,
     position: 'top-right',
+    volumeControl: false,
+    onToggleMute: fn(),
+    onVolumeChange: fn(),
   },
 };
 

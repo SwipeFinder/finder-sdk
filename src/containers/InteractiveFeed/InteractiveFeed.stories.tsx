@@ -1,45 +1,22 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { fn } from '@storybook/test';
 import React from 'react';
-import { InteractiveFeed, InteractiveFeedProps } from './InteractiveFeed';
+import { MainBootstrap, MainBootstrapProps } from '../MainBootstrap/MainBootstrap';
 import { Card, Creation, Mode } from '../../lib/types';
-import { AppStateProvider } from '../../contexts/AppStateContext';
-import { MonitoringProvider } from '../../contexts/MonitoringContext';
-import { DataProvider } from '../../contexts/DataContext';
 import { DefaultMonitorService } from '../../services/MonitorService';
 import { DefaultDataService } from '../../services/DataService';
 
-const meta: Meta<typeof InteractiveFeed> = {
+const meta: Meta<typeof MainBootstrap> = {
   title: 'Containers/InteractiveFeed',
-  component: InteractiveFeed,
+  component: MainBootstrap,
   parameters: {
     layout: 'padded',
   },
   tags: ['autodocs'],
-  decorators: [
-    (Story) => {
-      const monitorService = new DefaultMonitorService();
-      const dataService = new DefaultDataService();
-
-      return (
-        <DataProvider dataService={dataService} creationId={null}>
-          <AppStateProvider>
-            <MonitoringProvider
-              monitorService={monitorService}
-              campaignId="test-campaign"
-              creationId="test-creation"
-            >
-              <Story />
-            </MonitoringProvider>
-          </AppStateProvider>
-        </DataProvider>
-      );
-    },
-  ],
 };
 
 export default meta;
-type Story = StoryObj<typeof InteractiveFeed>;
+type Story = StoryObj<typeof MainBootstrap>;
 
 // Sample cards
 const sampleCards: Card[] = [
@@ -163,17 +140,19 @@ const defaultCreation: Creation = {
   __v: 0,
 };
 
-const renderContainer = (args: InteractiveFeedProps) => (
+const renderContainer = (args: MainBootstrapProps) => (
   <div style={{ width: '300px', height: '600px', border: '1px solid #ccc', borderRadius: '8px', overflow: 'hidden', position: 'relative' }}>
-    <InteractiveFeed {...args} />
+    <MainBootstrap {...args} />
   </div>
 );
 
 export const Default: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards,
-    creation: defaultCreation,
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    initialCards: sampleCards,
+    initialCreation: defaultCreation,
     buttonStyle: 'vertical-emojis',
     maxVisibleCards: 2,
     volumeControlEnabled: true,
@@ -194,8 +173,10 @@ export const Default: Story = {
 export const WithVolumeControl: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards,
-    creation: defaultCreation,
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    initialCards: sampleCards,
+    initialCreation: defaultCreation,
     buttonStyle: 'vertical-emojis',
     maxVisibleCards: 2,
     volumeControlEnabled: true,
@@ -210,8 +191,10 @@ export const WithVolumeControl: Story = {
 export const WithHistoryButton: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards,
-    creation: defaultCreation,
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    initialCards: sampleCards,
+    initialCreation: defaultCreation,
     buttonStyle: 'vertical-emojis',
     maxVisibleCards: 2,
     volumeControlEnabled: false,
@@ -231,8 +214,10 @@ export const WithHistoryButton: Story = {
 export const AllFeatures: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards,
-    creation: defaultCreation,
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    initialCards: sampleCards,
+    initialCreation: defaultCreation,
     buttonStyle: 'vertical-emojis',
     maxVisibleCards: 2,
     volumeControlEnabled: true,
@@ -257,8 +242,10 @@ export const AllFeatures: Story = {
 export const VolumeControlTopLeft: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards,
-    creation: defaultCreation,
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    initialCards: sampleCards,
+    initialCreation: defaultCreation,
     buttonStyle: 'vertical-emojis',
     maxVisibleCards: 2,
     volumeControlEnabled: true,
@@ -274,8 +261,10 @@ export const VolumeControlTopLeft: Story = {
 export const VolumeControlBottomRight: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards,
-    creation: defaultCreation,
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    initialCards: sampleCards,
+    initialCreation: defaultCreation,
     buttonStyle: 'vertical-emojis',
     maxVisibleCards: 2,
     volumeControlEnabled: true,
@@ -291,8 +280,10 @@ export const VolumeControlBottomRight: Story = {
 export const CustomHistoryButton: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards,
-    creation: defaultCreation,
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    initialCards: sampleCards,
+    initialCreation: defaultCreation,
     buttonStyle: 'vertical-emojis',
     maxVisibleCards: 2,
     volumeControlEnabled: true,
@@ -316,8 +307,10 @@ export const CustomHistoryButton: Story = {
 export const SideEmojisButtons: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards,
-    creation: defaultCreation,
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    initialCards: sampleCards,
+    initialCreation: defaultCreation,
     buttonStyle: 'side-emojis',
     maxVisibleCards: 2,
     volumeControlEnabled: true,
@@ -332,8 +325,10 @@ export const SideEmojisButtons: Story = {
 export const SideArrowsButtons: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards,
-    creation: defaultCreation,
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    initialCards: sampleCards,
+    initialCreation: defaultCreation,
     buttonStyle: 'side-arrows',
     maxVisibleCards: 2,
     volumeControlEnabled: true,
@@ -348,8 +343,10 @@ export const SideArrowsButtons: Story = {
 export const ImageCardsOnly: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards.filter(card => card.type === 'image'),
-    creation: defaultCreation,
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    initialCards: sampleCards.filter(card => card.type === 'image'),
+    initialCreation: defaultCreation,
     buttonStyle: 'vertical-emojis',
     maxVisibleCards: 2,
     volumeControlEnabled: true,
@@ -364,8 +361,10 @@ export const ImageCardsOnly: Story = {
 export const VideoCardsOnly: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards.filter(card => card.type === 'video'),
-    creation: defaultCreation,
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    initialCards: sampleCards.filter(card => card.type === 'video'),
+    initialCreation: defaultCreation,
     buttonStyle: 'vertical-emojis',
     maxVisibleCards: 2,
     volumeControlEnabled: true,
@@ -380,8 +379,10 @@ export const VideoCardsOnly: Story = {
 export const NoVolumeControl: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards,
-    creation: defaultCreation,
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    initialCards: sampleCards,
+    initialCreation: defaultCreation,
     buttonStyle: 'vertical-emojis',
     maxVisibleCards: 2,
     volumeControlEnabled: false,
@@ -396,8 +397,10 @@ export const NoVolumeControl: Story = {
 export const NoHistory: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards,
-    creation: defaultCreation,
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    initialCards: sampleCards,
+    initialCreation: defaultCreation,
     buttonStyle: 'vertical-emojis',
     maxVisibleCards: 2,
     volumeControlEnabled: true,
@@ -411,8 +414,10 @@ export const NoHistory: Story = {
 export const Minimal: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards,
-    creation: defaultCreation,
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    initialCards: sampleCards,
+    initialCreation: defaultCreation,
     buttonStyle: 'vertical-emojis',
     maxVisibleCards: 2,
     volumeControlEnabled: false,
@@ -426,8 +431,10 @@ export const Minimal: Story = {
 export const FiftyVideoCards: Story = {
   render: renderContainer,
   args: {
-    cards: fiftyVideoCards,
-    creation: defaultCreation,
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    initialCards: fiftyVideoCards,
+    initialCreation: defaultCreation,
     buttonStyle: 'vertical-emojis',
     maxVisibleCards: 2,
     volumeControlEnabled: true,
