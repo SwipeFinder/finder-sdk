@@ -1,0 +1,257 @@
+import React, { useCallback, useMemo, useState, useEffect } from 'react';
+import { SwipeableFeed, SwipeableFeedProps } from '../SwipeableFeed/SwipeableFeed';
+import { VolumeControl } from '../../components/VolumeControl/VolumeControl';
+import { HistoryButton } from '../../components/HistoryButton/HistoryButton';
+import { FiltersButton } from '../../components/FiltersButton/FiltersButton';
+import { useVolumeControl, useVideoCardsVisibility } from '../../components/VolumeControl/useVolumeControl';
+import { useAppState } from '../../contexts/AppStateContext';
+import { Card, Category, FilterChangeCallback } from '../../lib/types';
+import './InteractiveFeed.css';
+
+export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted' | 'volume' | 'cards'> {
+  /** Cards to display */
+  cards: Card[];
+  /** Available categories for filtering */
+  categories?: Category[];
+  /** Whether volume control is enabled */
+  volumeControlEnabled?: boolean;
+  /** Volume control position */
+  volumeControlPosition?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+  /** Whether history button is enabled */
+  historyEnabled?: boolean;
+  /** History button size in pixels */
+  historyButtonSize?: number;
+  /** History button color */
+  historyButtonColor?: string;
+  /** History button position from bottom in pixels */
+  historyButtonBottomPosition?: number;
+  /** History button position from left in pixels */
+  historyButtonLeftPosition?: number;
+  /** History button tooltip text */
+  historyTooltipText?: string;
+  /** History button tooltip text size in pixels */
+  historyTooltipTextSize?: number;
+  /** History button tooltip text color */
+  historyTooltipTextColor?: string;
+  /** History button tooltip background color */
+  historyTooltipBackgroundColor?: string;
+  /** History button tooltip timeout in milliseconds */
+  historyTooltipTimeout?: number;
+  /** Callback when history button is clicked */
+  onOpenHistory?: () => void;
+  /** Whether filters are enabled */
+  filtersEnabled?: boolean;
+  /** Filters button side position */
+  filtersButtonSide?: 'left' | 'middle' | 'right';
+  /** Filters button text */
+  filtersButtonText?: string;
+  /** Categories title text */
+  filtersCategoriesTitle?: string;
+  /** Filters button background color */
+  filtersButtonColor?: string;
+  /** Filters button position from bottom in pixels */
+  filtersButtonPosition?: number;
+  /** Filters drawer close button text */
+  filtersCloseButtonText?: string;
+  /** Callback when filter selection changes */
+  onFilterChange?: FilterChangeCallback;
+  /** Initial mute state */
+  initialMuted?: boolean;
+  /** Additional CSS class name */
+  className?: string;
+}
+
+/**
+ * InteractiveFeed - Wrapper container that combines SwipeableFeed, VolumeControl, HistoryButton, and FiltersButton
+ * Manages state coordination between all components
+ */
+export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
+  cards: initialCards,
+  categories = [],
+  creation,
+  buttonStyle = 'vertical-emojis',
+  maxVisibleCards = 2,
+  volumeControlEnabled = true,
+  volumeControlPosition = 'top-right',
+  historyEnabled = true,
+  historyButtonSize = 40,
+  historyButtonColor = '#415c77',
+  historyButtonBottomPosition = 20,
+  historyButtonLeftPosition = 50,
+  historyTooltipText,
+  historyTooltipTextSize = 12,
+  historyTooltipTextColor = '#000000',
+  historyTooltipBackgroundColor = '#FFFFFF',
+  historyTooltipTimeout = 3000,
+  onOpenHistory,
+  filtersEnabled = true,
+  filtersButtonSide = 'left',
+  filtersButtonText,
+  filtersCategoriesTitle,
+  filtersButtonColor,
+  filtersButtonPosition,
+  filtersCloseButtonText,
+  onFilterChange,
+  onAllCardsSwiped,
+  onCardSwiped,
+  initialMuted = true,
+  className = '',
+  ...restProps
+}) => {
+  const { currentCardIndex, setCurrentCardIndex } = useAppState();
+  const { isMuted, volume, toggleMute, setVolume } = useVolumeControl(initialMuted, 0.5);
+  const volumeControlVisible = useVideoCardsVisibility(volumeControlEnabled);
+  
+  // State for all cards (unfiltered) and filtered cards
+  const [allCards, setAllCards] = useState<Card[]>(initialCards);
+  const [filteredCards, setFilteredCards] = useState<Card[]>(initialCards);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+
+  // Update filtered cards when initial cards change
+  useEffect(() => {
+    setAllCards(initialCards);
+    setFilteredCards(initialCards);
+    setSelectedCategories([]); // Reset selected categories when cards change
+  }, [initialCards]);
+
+  // Handle filter changes
+  const handleFilterChange = useCallback<FilterChangeCallback>((selectedCategoryIds: string[]) => {
+    setSelectedCategories(selectedCategoryIds);
+    
+    // Filter cards based on selected categories
+    let newFilteredCards: Card[];
+    if (selectedCategoryIds.length === 0) {
+      // If no categories selected, show all cards
+      newFilteredCards = [...allCards];
+    } else {
+      // Filter cards by selected categories
+      newFilteredCards = allCards.filter(card => {
+        return card.categoryId && selectedCategoryIds.includes(card.categoryId);
+      });
+    }
+    
+    setFilteredCards(newFilteredCards);
+    
+    // Reset current card index when filters change
+    setCurrentCardIndex(0);
+    
+    // Call external callback if provided
+    if (onFilterChange) {
+      onFilterChange(selectedCategoryIds);
+    }
+  }, [allCards, setCurrentCardIndex, onFilterChange]);
+
+  // Show history button after first swipe (when currentCardIndex > 0)
+  const shouldShowHistoryButton = useMemo(() => {
+    return historyEnabled && currentCardIndex > 0;
+  }, [historyEnabled, currentCardIndex]);
+
+  // Get history tooltip text from creation if not provided
+  const effectiveHistoryTooltipText = useMemo(() => {
+    if (historyTooltipText !== undefined) {
+      return historyTooltipText;
+    }
+    return creation?.localHistoryTooltipText || '';
+  }, [historyTooltipText, creation]);
+
+  // Get filters configuration from creation if not provided
+  const effectiveFiltersEnabled = useMemo(() => {
+    if (filtersEnabled !== undefined) {
+      return filtersEnabled && (creation?.enableFilters ?? false);
+    }
+    return creation?.enableFilters ?? false;
+  }, [filtersEnabled, creation]);
+
+  const effectiveFiltersButtonText = useMemo(() => {
+    return filtersButtonText || 'Filters';
+  }, [filtersButtonText]);
+
+  const effectiveFiltersCategoriesTitle = useMemo(() => {
+    return filtersCategoriesTitle || 'Categories';
+  }, [filtersCategoriesTitle]);
+
+  const effectiveFiltersButtonColor = useMemo(() => {
+    return filtersButtonColor || creation?.filtersButtonColor || '#007bff';
+  }, [filtersButtonColor, creation]);
+
+  const effectiveFiltersButtonPosition = useMemo(() => {
+    return filtersButtonPosition !== undefined 
+      ? filtersButtonPosition 
+      : (creation?.filtersPosition ?? 100);
+  }, [filtersButtonPosition, creation]);
+
+  const effectiveFiltersButtonSide = useMemo(() => {
+    return creation?.filtersButtonSide || filtersButtonSide;
+  }, [filtersButtonSide, creation]);
+
+  const effectiveFiltersCloseButtonText = useMemo(() => {
+    return filtersCloseButtonText || 'Close';
+  }, [filtersCloseButtonText]);
+
+  // Get categories from creation if not provided
+  const effectiveCategories = useMemo(() => {
+    return categories.length > 0 ? categories : (creation?.categories ?? []);
+  }, [categories, creation]);
+
+  // Handle history button click
+  const handleOpenHistory = useCallback(() => {
+    if (onOpenHistory) {
+      onOpenHistory();
+    }
+  }, [onOpenHistory]);
+
+  return (
+    <div className={`interactive-feed ${className}`.trim()}>
+      <SwipeableFeed
+        cards={filteredCards}
+        creation={creation}
+        buttonStyle={buttonStyle}
+        maxVisibleCards={maxVisibleCards}
+        isMuted={isMuted}
+        volume={volume}
+        onAllCardsSwiped={onAllCardsSwiped}
+        onCardSwiped={onCardSwiped}
+        {...restProps}
+      />
+      
+      <VolumeControl
+        volumeControl={volumeControlEnabled}
+        size={30}
+        isMuted={isMuted}
+        volume={volume}
+        onToggleMute={toggleMute}
+        onVolumeChange={setVolume}
+        visible={volumeControlVisible}
+        position={volumeControlPosition}
+      />
+
+      <HistoryButton
+        enabled={historyEnabled}
+        show={shouldShowHistoryButton}
+        buttonSize={historyButtonSize}
+        buttonColor={historyButtonColor}
+        buttonBottomPosition={historyButtonBottomPosition}
+        buttonLeftPosition={historyButtonLeftPosition}
+        tooltipText={effectiveHistoryTooltipText}
+        tooltipTextSize={historyTooltipTextSize}
+        tooltipTextColor={historyTooltipTextColor}
+        tooltipBackgroundColor={historyTooltipBackgroundColor}
+        tooltipTimeout={historyTooltipTimeout}
+        onOpenHistory={handleOpenHistory}
+      />
+
+      <FiltersButton
+        enabled={effectiveFiltersEnabled}
+        buttonSide={effectiveFiltersButtonSide}
+        buttonText={effectiveFiltersButtonText}
+        categoriesTitle={effectiveFiltersCategoriesTitle}
+        buttonColor={effectiveFiltersButtonColor}
+        buttonPosition={effectiveFiltersButtonPosition}
+        closeButtonText={effectiveFiltersCloseButtonText}
+        categories={effectiveCategories}
+        selectedCategories={selectedCategories}
+        onFilterChange={handleFilterChange}
+      />
+    </div>
+  );
+};

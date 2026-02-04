@@ -46,11 +46,12 @@ export const hasVideoCards = (): boolean => {
 
 /**
  * Hook to manage volume control state
- * This hook provides the mute state and toggle function, and automatically
- * syncs with global mute state changes via events
+ * This hook provides the mute state, volume, toggle function, and volume change handler
+ * Automatically syncs with global mute state changes via events
  */
-export const useVolumeControl = (initialMuted: boolean = true) => {
+export const useVolumeControl = (initialMuted: boolean = true, initialVolume: number = 0.5) => {
   const [isMuted, setIsMuted] = useState(initialMuted);
+  const [volume, setVolume] = useState(initialVolume);
 
   useEffect(() => {
     const handleMuteStateChanged = (event: Event) => {
@@ -70,9 +71,20 @@ export const useVolumeControl = (initialMuted: boolean = true) => {
     setIsMuted(!isMuted);
   };
 
+  const handleVolumeChange = (newVolume: number) => {
+    setVolume(newVolume);
+    // Apply volume to all video elements
+    const allVideoElements = document.querySelectorAll('hls-video.card-video, video.card-video');
+    allVideoElements.forEach((video) => {
+      (video as HTMLVideoElement).volume = newVolume;
+    });
+  };
+
   return {
     isMuted,
+    volume,
     toggleMute,
+    setVolume: handleVolumeChange,
   };
 };
 

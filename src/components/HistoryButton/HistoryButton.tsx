@@ -11,8 +11,10 @@ export interface HistoryButtonProps {
   buttonSize?: number;
   /** Button color */
   buttonColor?: string;
-  /** Button position from top in pixels */
-  buttonPosition?: number;
+  /** Button position from bottom in % */
+  buttonBottomPosition?: number;
+  /** Button position from left in % */
+  buttonLeftPosition?: number;
   /** Tooltip text */
   tooltipText?: string;
   /** Tooltip text size in pixels */
@@ -34,7 +36,8 @@ export const HistoryButton: React.FC<HistoryButtonProps> = ({
   show = false,
   buttonSize = 40,
   buttonColor = '#415c77',
-  buttonPosition = 20,
+  buttonBottomPosition = 10,
+  buttonLeftPosition = 50,
   tooltipText,
   tooltipTextSize = 12,
   tooltipTextColor = '#000000',
@@ -107,7 +110,8 @@ export const HistoryButton: React.FC<HistoryButtonProps> = ({
         width: `${buttonSize}px`,
         height: `${buttonSize}px`,
         backgroundColor: buttonColor,
-        bottom: `${buttonPosition}px`,
+        bottom: `${buttonBottomPosition}%`,
+        left: `${buttonLeftPosition}%`,
       }}
     >
       <img 
@@ -122,12 +126,41 @@ export const HistoryButton: React.FC<HistoryButtonProps> = ({
         <span 
           className="history-button-tooltip"
           style={{
+            display: 'flex',
+            zIndex: 110,
             fontSize: `${tooltipTextSize}px`,
-            color: tooltipTextColor,
+            lineHeight: 1.2,
+            padding: '10px 14px',
+            position: 'absolute',
+            top: 0,
+            borderRadius: '8px',
+            fontWeight: 800,
+            textAlign: 'center',
+            width: 'max-content',
+            transition: 'opacity 0.3s ease',
+            boxShadow: '0 0 16px 1px rgba(0, 0, 0, 1)',
             backgroundColor: tooltipBackgroundColor,
+            color: tooltipTextColor,
+            left: '50%',
+            whiteSpace: 'pre-line',
+            transform: 'translateX(-50%) translateY(calc(-100% - 16px - 0px))',
+            animation: 'historyButtonTooltipBounce 2s infinite',
           }}
         >
           {getCTAText()}
+          {/* Tooltip arrow */}
+          <span
+            style={{
+              position: 'absolute',
+              bottom: '-8px',
+              left: '50%',
+              width: '16px',
+              height: '16px',
+              backgroundColor: tooltipBackgroundColor,
+              transform: 'translateX(-50%) rotate(45deg)',
+              zIndex: 0,
+            }}
+          />
         </span>
       )}
     </button>
