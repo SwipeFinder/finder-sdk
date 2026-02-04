@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Drawer } from '../Drawer/Drawer';
-import { CardList } from '../CardList/CardList';
-import { SwipeHistoryEntry, SwipeDirection } from '../../lib/types';
+import { Summary } from '../Summary/Summary';
+import { SwipeHistoryEntry, SwipeDirection, Creation, SwipeOptionConfig } from '../../lib/types';
 import './HistoryDrawer.css';
 
 export interface HistoryDrawerProps {
@@ -11,8 +11,10 @@ export interface HistoryDrawerProps {
   onClose: () => void;
   /** Swipe history entries to display */
   swipeHistory: SwipeHistoryEntry[];
-  /** Whether to group by direction */
-  groupByDirection?: boolean;
+  /** Function to get cards by direction */
+  getCardsByDirection: (direction: SwipeDirection) => any[];
+  /** Swipe options configuration (for labels) */
+  swipeOptions?: Creation['swipeOptions'];
   /** Drawer height */
   height?: string;
   /** Drawer max height */
@@ -25,10 +27,20 @@ export interface HistoryDrawerProps {
     cardUrl: string | undefined,
     cardPosition: number | undefined
   ) => void;
-  /** Card item background color */
-  cardItemBackgroundColor?: string;
-  /** Card item text color */
-  cardItemTextColor?: string;
+  /** Summary layout type */
+  summaryEndCardType?: 'list' | 'grid';
+  /** Summary tabs background color */
+  summaryTabsBackgroundColor?: string;
+  /** Summary tabs border color */
+  summaryTabsBorderColor?: string;
+  /** Summary card item background color */
+  summaryCardItemBackgroundColor?: string;
+  /** Summary card item text color */
+  summaryCardItemTextColor?: string;
+  /** Summary content background color */
+  summaryContentBackgroundColor?: string;
+  /** Whether to show explanation text in summary */
+  summaryExplanationVisible?: boolean;
   /** Additional CSS class name */
   className?: string;
   /** Whether drawer should be scoped to parent container */
@@ -37,62 +49,73 @@ export interface HistoryDrawerProps {
 
 /**
  * HistoryDrawer - Dumb component that displays swipe history in a drawer
- * Uses CardList component to display cards
+ * Uses Summary component to display cards divided by reaction types
  */
 export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
   isOpen,
   onClose,
   swipeHistory,
-  groupByDirection = false,
+  getCardsByDirection,
+  swipeOptions,
   height = '70%',
   maxHeight = '90%',
   closeButtonText = 'Close',
   onCardClick,
-  cardItemBackgroundColor,
-  cardItemTextColor,
+  summaryEndCardType = 'list',
+  summaryTabsBackgroundColor,
+  summaryTabsBorderColor,
+  summaryCardItemBackgroundColor,
+  summaryCardItemTextColor,
+  summaryContentBackgroundColor,
+  summaryExplanationVisible = false,
   className = '',
   scoped = false,
 }) => {
-  // Group history by direction if requested
-  const groupedHistory = useMemo(() => {
-    if (!groupByDirection) {
-      // Return all cards in chronological order (newest first)
+  // Get cards grouped by direction
+  const cardsByDirection = useMemo(() => {
+    return {
+      right: getCardsByDirection('right'),
+      left: getCardsByDirection('left'),
+      up: getCardsByDirection('up'),
+      down: getCardsByDirection('down'),
+    };
+  }, [getCardsByDirection, swipeHistory]);
+
+  // Get swipe options from props or use defaults
+  const effectiveSwipeOptions = useMemo(() => {
+    if (swipeOptions) {
       return {
-        all: swipeHistory
-          .slice()
-          .reverse()
-          .map(entry => entry.card),
+        right: {
+          enabled: swipeOptions.right?.enabled ?? true,
+          label: swipeOptions.right?.label || 'Like',
+          gesture: swipeOptions.right?.gesture ?? true,
+        },
+        left: {
+          enabled: swipeOptions.left?.enabled ?? true,
+          label: swipeOptions.left?.label || 'Dislike',
+          gesture: swipeOptions.left?.gesture ?? true,
+        },
+        up: {
+          enabled: swipeOptions.up?.enabled ?? true,
+          label: swipeOptions.up?.label || 'Maybe',
+          gesture: swipeOptions.up?.gesture ?? true,
+        },
+        down: {
+          enabled: swipeOptions.down?.enabled ?? true,
+          label: swipeOptions.down?.label || 'Seen',
+          gesture: swipeOptions.down?.gesture ?? true,
+        },
       };
     }
 
-    // Group by direction
-    const groups: Record<SwipeDirection, SwipeHistoryEntry[]> = {
-      right: [],
-      left: [],
-      up: [],
-      down: [],
-    };
-
-    swipeHistory.forEach(entry => {
-      groups[entry.direction].push(entry);
-    });
-
-    // Reverse each group to show newest first
+    // Default swipe options
     return {
-      right: groups.right.reverse().map(entry => entry.card),
-      left: groups.left.reverse().map(entry => entry.card),
-      up: groups.up.reverse().map(entry => entry.card),
-      down: groups.down.reverse().map(entry => entry.card),
+      right: { enabled: true, label: 'Like', gesture: true },
+      left: { enabled: true, label: 'Dislike', gesture: true },
+      up: { enabled: true, label: 'Maybe', gesture: true },
+      down: { enabled: true, label: 'Seen', gesture: true },
     };
-  }, [swipeHistory, groupByDirection]);
-
-  // Get direction labels
-  const directionLabels: Record<SwipeDirection, string> = {
-    right: 'Liked',
-    left: 'Disliked',
-    up: 'Maybe',
-    down: 'Seen',
-  };
+  }, [swipeOptions]);
 
   const hasHistory = swipeHistory.length > 0;
 
@@ -116,45 +139,20 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
               Swipe some cards to see them here
             </p>
           </div>
-        ) : groupByDirection ? (
-          <div className="history-drawer-grouped">
-            {(Object.keys(groupedHistory) as SwipeDirection[]).map(direction => {
-              const cards = groupedHistory[direction];
-              if (cards.length === 0) return null;
-
-              return (
-                <div key={direction} className="history-drawer-group">
-                  <h3 className="history-drawer-group-title">
-                    {directionLabels[direction]} ({cards.length})
-                  </h3>
-                  <CardList
-                    cards={cards}
-                    clickable={!!onCardClick}
-                    padding="0"
-                    layout="list"
-                    onCardClick={onCardClick}
-                    cardItemBackgroundColor={cardItemBackgroundColor}
-                    cardItemTextColor={cardItemTextColor}
-                  />
-                </div>
-              );
-            })}
-          </div>
         ) : (
-          <div className="history-drawer-list">
-            <h3 className="history-drawer-title">
-              Swipe History ({swipeHistory.length})
-            </h3>
-            <CardList
-              cards={groupedHistory.all}
-              clickable={!!onCardClick}
-              padding="0"
-              layout="list"
-              onCardClick={onCardClick}
-              cardItemBackgroundColor={cardItemBackgroundColor}
-              cardItemTextColor={cardItemTextColor}
-            />
-          </div>
+          <Summary
+            cardsByDirection={cardsByDirection}
+            swipeOptions={effectiveSwipeOptions}
+            endCardType={summaryEndCardType}
+            tabsBackgroundColor={summaryTabsBackgroundColor}
+            tabsBorderColor={summaryTabsBorderColor}
+            cardItemBackgroundColor={summaryCardItemBackgroundColor}
+            cardItemTextColor={summaryCardItemTextColor}
+            contentBackgroundColor={summaryContentBackgroundColor}
+            explanationVisible={summaryExplanationVisible}
+            onCardClick={onCardClick}
+            visible={true}
+          />
         )}
       </div>
     </Drawer>

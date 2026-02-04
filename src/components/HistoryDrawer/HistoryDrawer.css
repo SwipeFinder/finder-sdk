@@ -5,6 +5,13 @@
   overflow: hidden;
 }
 
+.history-drawer-content .summary-container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .history-drawer-empty {
   display: flex;
   flex-direction: column;
@@ -75,4 +82,14 @@
 
 .history-drawer-group .card-list-container {
   padding-top: 0;
+}
+
+.history-drawer .drawer-content {
+  padding: 20px 0;
+}
+.history-drawer .drawer-content .summary-tabs {
+  background-color: transparent !important;
+}
+.history-drawer .drawer-content .summary-content {
+  background-color: transparent !important;
 }

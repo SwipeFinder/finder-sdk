@@ -42,34 +42,14 @@
   object-fit: cover;
 }
 
-/* Grid Placeholder (when no image) */
+/* Grid Placeholder (when no image) - styles now in component */
 .grid-item__placeholder {
-  width: 100%;
-  height: 100%;
-  background: var(--summary-card-item-background-color, #F2F2F2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  color: var(--summary-card-item-text-color, #181818);
+  /* Styles moved to inline in component */
 }
 
-/* Card Item Base Styles */
+/* Card Item Base Styles - styles now in component */
 .summary-card-item {
-  display: flex;
-  gap: 8px;
-  /* Zmniejszony gap z 12px na 8px */
-  padding: 12px;
-  border-radius: 8px;
-  background: var(--summary-card-item-background-color, #F2F2F2);
-  color: var(--summary-card-item-text-color, #181818);
-  margin-bottom: 8px;
-  align-items: center;
-  /* Wyśrodkowanie w pionie */
-}
-
-.summary-card-item.clickable {
-  cursor: pointer;
+  /* Styles moved to inline in component */
 }
 
 /* Card Image */

@@ -40,7 +40,7 @@ export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted'
   historyTooltipTimeout?: number;
   /** Callback when history button is clicked */
   onOpenHistory?: () => void;
-  /** Whether to group history by direction */
+  /** Whether to group history by direction (deprecated - now always uses Summary) */
   historyGroupByDirection?: boolean;
   /** History drawer height */
   historyDrawerHeight?: string;
@@ -124,7 +124,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   className = '',
   ...restProps
 }) => {
-  const { currentCardIndex, setCurrentCardIndex, swipeHistory } = useAppState();
+  const { currentCardIndex, setCurrentCardIndex, swipeHistory, getCardsByDirection } = useAppState();
   const { isMuted, volume, toggleMute, setVolume } = useVolumeControl(initialMuted, 0.5);
   const volumeControlVisible = useVideoCardsVisibility(volumeControlEnabled);
   
@@ -292,13 +292,18 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         isOpen={isHistoryDrawerOpen}
         onClose={handleCloseHistoryDrawer}
         swipeHistory={swipeHistory}
-        groupByDirection={historyGroupByDirection}
+        getCardsByDirection={getCardsByDirection}
+        swipeOptions={creation?.swipeOptions}
         height={historyDrawerHeight}
         maxHeight={historyDrawerMaxHeight}
         closeButtonText={historyDrawerCloseButtonText}
         onCardClick={onHistoryCardClick}
-        cardItemBackgroundColor={historyCardItemBackgroundColor}
-        cardItemTextColor={historyCardItemTextColor}
+        summaryCardItemBackgroundColor={historyCardItemBackgroundColor}
+        summaryCardItemTextColor={historyCardItemTextColor}
+        summaryTabsBackgroundColor={creation?.summaryTabsBackgroundColor}
+        summaryTabsBorderColor={creation?.summaryTabsBorderColor}
+        summaryContentBackgroundColor={creation?.summaryContentBackgroundColor}
+        summaryEndCardType={creation?.endCardType === 'grid' ? 'grid' : 'list'}
         scoped={true}
       />
     </div>

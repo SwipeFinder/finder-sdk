@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { fn } from '@storybook/test';
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { HistoryDrawer } from './HistoryDrawer';
-import { SwipeHistoryEntry, Card } from '../../lib/types';
+import { SwipeHistoryEntry, Card, SwipeDirection, Creation } from '../../lib/types';
 
 const meta: Meta<typeof HistoryDrawer> = {
   title: 'Components/HistoryDrawer',
@@ -90,9 +90,26 @@ const sampleHistory: SwipeHistoryEntry[] = [
   },
 ];
 
+// Default swipe options
+const defaultSwipeOptions: Creation['swipeOptions'] = {
+  right: { enabled: true, gesture: true, label: 'LIKE' },
+  left: { enabled: true, gesture: true, label: 'NOPE' },
+  up: { enabled: true, gesture: true, label: 'SAVE' },
+  down: { enabled: true, gesture: true, label: 'SKIP' },
+};
+
 // Wrapper component to manage drawer state
 const HistoryDrawerWrapper = (args: any) => {
   const [isOpen, setIsOpen] = useState(args.isOpen ?? false);
+  
+  // Create getCardsByDirection function from swipe history
+  const getCardsByDirection = useMemo(() => {
+    return (direction: SwipeDirection): Card[] => {
+      return (args.swipeHistory || [])
+        .filter((entry: SwipeHistoryEntry) => entry.direction === direction)
+        .map((entry: SwipeHistoryEntry) => entry.card);
+    };
+  }, [args.swipeHistory]);
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100vh', backgroundColor: '#f5f5f5' }}>
@@ -119,6 +136,8 @@ const HistoryDrawerWrapper = (args: any) => {
         {...args}
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
+        getCardsByDirection={getCardsByDirection}
+        swipeOptions={args.swipeOptions || defaultSwipeOptions}
       />
     </div>
   );
@@ -128,7 +147,7 @@ export const Default: Story = {
   render: HistoryDrawerWrapper,
   args: {
     swipeHistory: sampleHistory,
-    groupByDirection: false,
+    swipeOptions: defaultSwipeOptions,
     height: '70%',
     maxHeight: '90%',
     closeButtonText: 'Close',
@@ -136,11 +155,12 @@ export const Default: Story = {
   },
 };
 
-export const GroupedByDirection: Story = {
+export const GridLayout: Story = {
   render: HistoryDrawerWrapper,
   args: {
     swipeHistory: sampleHistory,
-    groupByDirection: true,
+    swipeOptions: defaultSwipeOptions,
+    summaryEndCardType: 'grid',
     height: '70%',
     maxHeight: '90%',
     closeButtonText: 'Close',
@@ -152,7 +172,7 @@ export const Empty: Story = {
   render: HistoryDrawerWrapper,
   args: {
     swipeHistory: [],
-    groupByDirection: false,
+    swipeOptions: defaultSwipeOptions,
     height: '70%',
     maxHeight: '90%',
     closeButtonText: 'Close',
@@ -164,12 +184,15 @@ export const WithCustomColors: Story = {
   render: HistoryDrawerWrapper,
   args: {
     swipeHistory: sampleHistory,
-    groupByDirection: false,
+    swipeOptions: defaultSwipeOptions,
     height: '70%',
     maxHeight: '90%',
     closeButtonText: 'Close',
-    cardItemBackgroundColor: '#e3f2fd',
-    cardItemTextColor: '#1976d2',
+    summaryCardItemBackgroundColor: '#e3f2fd',
+    summaryCardItemTextColor: '#1976d2',
+    summaryTabsBackgroundColor: '#f0f0f0',
+    summaryTabsBorderColor: '#ccc',
+    summaryContentBackgroundColor: '#ffffff',
     onCardClick: fn(),
   },
 };
@@ -217,7 +240,7 @@ export const LargeHistory: Story = {
         timestamp: Date.now() - 700,
       },
     ],
-    groupByDirection: true,
+    swipeOptions: defaultSwipeOptions,
     height: '80%',
     maxHeight: '90%',
     closeButtonText: 'Close',
