@@ -1,165 +1,106 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Category, FilterChangeCallback } from '../../lib/types';
-import { Drawer } from '../Drawer/Drawer';
+import React from 'react';
 import './FiltersButton.css';
 
 export interface FiltersButtonProps {
   /** Whether filters are enabled */
   enabled?: boolean;
-  /** Button side position */
-  buttonSide?: 'left' | 'middle' | 'right';
   /** Button text */
   buttonText?: string;
-  /** Categories title text */
-  categoriesTitle?: string;
+  /** Whether to show filter icon */
+  showIcon?: boolean;
+  /** Icon size in pixels */
+  iconSize?: number;
   /** Button background color */
   buttonColor?: string;
-  /** Button position from bottom in pixels */
-  buttonPosition?: number;
-  /** Close button text for drawer */
-  closeButtonText?: string;
-  /** Available categories */
-  categories?: Category[];
-  /** Currently selected category IDs */
-  selectedCategories?: string[];
-  /** Callback when filter selection changes */
-  onFilterChange?: FilterChangeCallback;
+  /** Text and icon color */
+  textColor?: string;
+  /** Callback when button is clicked */
+  onClick?: () => void;
   /** Additional CSS class name */
   className?: string;
 }
 
 export const FiltersButton: React.FC<FiltersButtonProps> = ({
   enabled = true,
-  buttonSide = 'left',
   buttonText = 'Filters',
-  categoriesTitle = 'Categories',
+  showIcon = true,
+  iconSize = 16,
   buttonColor = '#007bff',
-  buttonPosition = 100,
-  closeButtonText = 'Close',
-  categories = [],
-  selectedCategories: externalSelectedCategories = [],
-  onFilterChange,
+  textColor = 'white',
+  onClick,
   className = '',
 }) => {
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [selectedCategories, setSelectedCategories] = useState<Set<string>>(
-    new Set(externalSelectedCategories)
-  );
-  const prevExternalCategoriesRef = useRef<string>('');
-
-  // Create a stable string representation for comparison
-  const externalCategoriesKey = useMemo(
-    () => JSON.stringify([...externalSelectedCategories].sort()),
-    [externalSelectedCategories]
-  );
-
-  // Sync with external selectedCategories prop
-  useEffect(() => {
-    // Only update if the actual values changed, not just the reference
-    if (prevExternalCategoriesRef.current !== externalCategoriesKey) {
-      setSelectedCategories(new Set(externalSelectedCategories));
-      prevExternalCategoriesRef.current = externalCategoriesKey;
-    }
-  }, [externalCategoriesKey, externalSelectedCategories]);
-
   // Don't render if filters are disabled
   if (!enabled) {
     return null;
   }
 
   const handleButtonClick = () => {
-    setIsDrawerOpen(true);
-  };
-
-  const handleDrawerClose = () => {
-    setIsDrawerOpen(false);
-  };
-
-  const toggleCategorySelection = (categoryId: string) => {
-    const newSelected = new Set(selectedCategories);
-
-    if (categoryId === 'all') {
-      // Clicking "All" - clear all selected categories
-      newSelected.clear();
-    } else {
-      // Clicking a specific category
-      if (newSelected.has(categoryId)) {
-        // Remove category from selected
-        newSelected.delete(categoryId);
-      } else {
-        // Add category to selected
-        newSelected.add(categoryId);
-      }
-    }
-
-    setSelectedCategories(newSelected);
-    applyFilters(Array.from(newSelected));
-  };
-
-  const applyFilters = (selectedCategoriesArray: string[]) => {
-    if (onFilterChange) {
-      onFilterChange(selectedCategoriesArray);
+    if (onClick) {
+      onClick();
     }
   };
 
   const buttonStyle: React.CSSProperties = {
-    backgroundColor: buttonColor,
-    bottom: `${buttonPosition}px`,
+    minWidth: '80px',
+    height: '40px',
+    padding: '8px 16px',
+    borderRadius: '20px',
+    border: 'none',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: showIcon && buttonText ? '8px' : '0',
+    zIndex: 1000,
+    background: buttonColor,
+    backgroundImage: 'linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(0, 0, 0, 0.1) 100%)',
+    outline: 'none',
+    WebkitTapHighlightColor: 'transparent',
+    WebkitAppearance: 'none',
+    appearance: 'none',
+    color: textColor,
+    fontSize: '14px',
+    fontWeight: 500,
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    textAlign: 'center',
+    whiteSpace: 'pre-wrap',
   };
 
-  const buttonClasses = `filters-button filters-${buttonSide} ${className}`.trim();
-
-  const FiltersContent = () => (
-    <div className="filters-content">
-      <h3 className="filters-title">{categoriesTitle}</h3>
-      <div className="filters-categories">
-        {categories.length === 0 ? (
-          <div className="filters-no-categories">No categories available</div>
-        ) : (
-          <>
-            <div
-              className={`filters-pill ${selectedCategories.size === 0 ? 'active' : ''}`}
-              onClick={() => toggleCategorySelection('all')}
-            >
-              All
-            </div>
-            {categories.map((category) => (
-              <div
-                key={category._id}
-                className={`filters-pill ${selectedCategories.has(category._id) ? 'active' : ''}`}
-                onClick={() => toggleCategorySelection(category._id)}
-              >
-                {category.name}
-              </div>
-            ))}
-          </>
-        )}
-      </div>
-    </div>
-  );
+  const iconStyle: React.CSSProperties = {
+    width: `${iconSize}px`,
+    height: `${iconSize}px`,
+    pointerEvents: 'none',
+    flexShrink: 0,
+    color: textColor,
+  };
 
   return (
-    <>
-      <button
-        className={buttonClasses}
-        style={buttonStyle}
-        onClick={handleButtonClick}
-        aria-label="Open filters"
-      >
-        {buttonText}
-      </button>
-      <Drawer
-        isOpen={isDrawerOpen}
-        onClose={handleDrawerClose}
-        height="auto"
-        maxHeight="70%"
-        className="drawer-filters"
-        showHandle={true}
-        showCloseButton={true}
-        closeButtonText={closeButtonText}
-      >
-        <FiltersContent />
-      </Drawer>
-    </>
+    <button
+      className={`filters-button ${className}`.trim()}
+      style={buttonStyle}
+      onClick={handleButtonClick}
+      onFocus={(e) => e.currentTarget.blur()}
+      aria-label="Open filters"
+    >
+      {showIcon && (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width={iconSize}
+          height={iconSize}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={textColor}
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={iconStyle}
+          aria-hidden="true"
+        >
+          <polygon points="22,3 2,3 10,12.46 10,19 14,21 14,12.46"></polygon>
+        </svg>
+      )}
+      {buttonText && <span>{buttonText}</span>}
+    </button>
   );
 };

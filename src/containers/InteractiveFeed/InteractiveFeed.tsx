@@ -4,6 +4,7 @@ import { VolumeControl } from '../../components/VolumeControl/VolumeControl';
 import { HistoryButton } from '../../components/HistoryButton/HistoryButton';
 import { HistoryDrawer } from '../../components/HistoryDrawer/HistoryDrawer';
 import { FiltersButton } from '../../components/FiltersButton/FiltersButton';
+import { FiltersDrawer } from '../../components/FiltersDrawer/FiltersDrawer';
 import { CardsCounter } from '../../components/CardsCounter/CardsCounter';
 import { Positioned } from '../../components/Positioned/Positioned';
 import { useVolumeControl, useVideoCardsVisibility } from '../../components/VolumeControl/useVolumeControl';
@@ -62,16 +63,16 @@ export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted'
   historyCardItemTextColor?: string;
   /** Whether filters are enabled */
   filtersEnabled?: boolean;
-  /** Filters button side position */
-  filtersButtonSide?: 'left' | 'middle' | 'right';
+  /** Filters button position from left in percentage */
+  filtersButtonLeftPosition?: number;
+  /** Filters button position from bottom in percentage */
+  filtersButtonBottomPosition?: number;
   /** Filters button text */
   filtersButtonText?: string;
   /** Categories title text */
   filtersCategoriesTitle?: string;
   /** Filters button background color */
   filtersButtonColor?: string;
-  /** Filters button position from bottom in pixels */
-  filtersButtonPosition?: number;
   /** Filters drawer close button text */
   filtersCloseButtonText?: string;
   /** Callback when filter selection changes */
@@ -121,11 +122,11 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   historyCardItemBackgroundColor,
   historyCardItemTextColor,
   filtersEnabled = true,
-  filtersButtonSide = 'left',
+  filtersButtonLeftPosition,
+  filtersButtonBottomPosition,
   filtersButtonText,
   filtersCategoriesTitle,
   filtersButtonColor,
-  filtersButtonPosition,
   filtersCloseButtonText,
   onFilterChange,
   onAllCardsSwiped,
@@ -149,6 +150,9 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   
   // State for history drawer
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
+  
+  // State for filters drawer
+  const [isFiltersDrawerOpen, setIsFiltersDrawerOpen] = useState(false);
 
   // Update filtered cards when initial cards change
   useEffect(() => {
@@ -217,15 +221,17 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
     return filtersButtonColor || creation?.filtersButtonColor || '#007bff';
   }, [filtersButtonColor, creation]);
 
-  const effectiveFiltersButtonPosition = useMemo(() => {
-    return filtersButtonPosition !== undefined 
-      ? filtersButtonPosition 
-      : (creation?.filtersPosition ?? 100);
-  }, [filtersButtonPosition, creation]);
+  const effectiveFiltersButtonBottomPosition = useMemo(() => {
+    return filtersButtonBottomPosition !== undefined
+      ? filtersButtonBottomPosition
+      : 10; // Default to 10% from bottom
+  }, [filtersButtonBottomPosition]);
 
-  const effectiveFiltersButtonSide = useMemo(() => {
-    return creation?.filtersButtonSide || filtersButtonSide;
-  }, [filtersButtonSide, creation]);
+  const effectiveFiltersButtonLeftPosition = useMemo(() => {
+    return filtersButtonLeftPosition !== undefined
+      ? filtersButtonLeftPosition
+      : 0; // Default to 0% (left)
+  }, [filtersButtonLeftPosition]);
 
   const effectiveFiltersCloseButtonText = useMemo(() => {
     return filtersCloseButtonText || 'Close';
@@ -272,6 +278,16 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   // Handle history drawer close
   const handleCloseHistoryDrawer = useCallback(() => {
     setIsHistoryDrawerOpen(false);
+  }, []);
+
+  // Handle filters button click
+  const handleOpenFilters = useCallback(() => {
+    setIsFiltersDrawerOpen(true);
+  }, []);
+
+  // Handle filters drawer close
+  const handleCloseFiltersDrawer = useCallback(() => {
+    setIsFiltersDrawerOpen(false);
   }, []);
 
   return (
@@ -321,17 +337,31 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         </Positioned>
       )}
 
-      <FiltersButton
-        enabled={effectiveFiltersEnabled}
-        buttonSide={effectiveFiltersButtonSide}
-        buttonText={effectiveFiltersButtonText}
+      {effectiveFiltersEnabled && (
+        <Positioned
+          x={`${effectiveFiltersButtonLeftPosition}%`}
+          y={`${100 - effectiveFiltersButtonBottomPosition}%`}
+          centered={effectiveFiltersButtonLeftPosition === 50}
+          zIndex={1000}
+        >
+          <FiltersButton
+            enabled={effectiveFiltersEnabled}
+            buttonText={effectiveFiltersButtonText}
+            buttonColor={effectiveFiltersButtonColor}
+            onClick={handleOpenFilters}
+          />
+        </Positioned>
+      )}
+
+      <FiltersDrawer
+        isOpen={isFiltersDrawerOpen}
+        onClose={handleCloseFiltersDrawer}
         categoriesTitle={effectiveFiltersCategoriesTitle}
-        buttonColor={effectiveFiltersButtonColor}
-        buttonPosition={effectiveFiltersButtonPosition}
-        closeButtonText={effectiveFiltersCloseButtonText}
         categories={effectiveCategories}
         selectedCategories={selectedCategories}
         onFilterChange={handleFilterChange}
+        closeButtonText={effectiveFiltersCloseButtonText}
+        scoped={true}
       />
 
       <HistoryDrawer
