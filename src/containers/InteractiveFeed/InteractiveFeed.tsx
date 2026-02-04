@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState, useEffect } from 'react';
 import { SwipeableFeed, SwipeableFeedProps } from '../SwipeableFeed/SwipeableFeed';
 import { VolumeControl } from '../../components/VolumeControl/VolumeControl';
 import { HistoryButton } from '../../components/HistoryButton/HistoryButton';
+import { HistoryDrawer } from '../../components/HistoryDrawer/HistoryDrawer';
 import { FiltersButton } from '../../components/FiltersButton/FiltersButton';
 import { useVolumeControl, useVideoCardsVisibility } from '../../components/VolumeControl/useVolumeControl';
 import { useAppState } from '../../contexts/AppStateContext';
@@ -39,6 +40,24 @@ export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted'
   historyTooltipTimeout?: number;
   /** Callback when history button is clicked */
   onOpenHistory?: () => void;
+  /** Whether to group history by direction */
+  historyGroupByDirection?: boolean;
+  /** History drawer height */
+  historyDrawerHeight?: string;
+  /** History drawer max height */
+  historyDrawerMaxHeight?: string;
+  /** History drawer close button text */
+  historyDrawerCloseButtonText?: string;
+  /** Callback when a card in history is clicked */
+  onHistoryCardClick?: (
+    cardId: string | undefined,
+    cardUrl: string | undefined,
+    cardPosition: number | undefined
+  ) => void;
+  /** History card item background color */
+  historyCardItemBackgroundColor?: string;
+  /** History card item text color */
+  historyCardItemTextColor?: string;
   /** Whether filters are enabled */
   filtersEnabled?: boolean;
   /** Filters button side position */
@@ -84,6 +103,13 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   historyTooltipBackgroundColor = '#FFFFFF',
   historyTooltipTimeout = 3000,
   onOpenHistory,
+  historyGroupByDirection = false,
+  historyDrawerHeight = '70%',
+  historyDrawerMaxHeight = '90%',
+  historyDrawerCloseButtonText,
+  onHistoryCardClick,
+  historyCardItemBackgroundColor,
+  historyCardItemTextColor,
   filtersEnabled = true,
   filtersButtonSide = 'left',
   filtersButtonText,
@@ -98,7 +124,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   className = '',
   ...restProps
 }) => {
-  const { currentCardIndex, setCurrentCardIndex } = useAppState();
+  const { currentCardIndex, setCurrentCardIndex, swipeHistory } = useAppState();
   const { isMuted, volume, toggleMute, setVolume } = useVolumeControl(initialMuted, 0.5);
   const volumeControlVisible = useVideoCardsVisibility(volumeControlEnabled);
   
@@ -106,6 +132,9 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   const [allCards, setAllCards] = useState<Card[]>(initialCards);
   const [filteredCards, setFilteredCards] = useState<Card[]>(initialCards);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  
+  // State for history drawer
+  const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
 
   // Update filtered cards when initial cards change
   useEffect(() => {
@@ -188,17 +217,23 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
     return filtersCloseButtonText || 'Close';
   }, [filtersCloseButtonText]);
 
-  // Get categories from creation if not provided
+  // Get categories from props (creation doesn't have categories property)
   const effectiveCategories = useMemo(() => {
-    return categories.length > 0 ? categories : (creation?.categories ?? []);
-  }, [categories, creation]);
+    return categories;
+  }, [categories]);
 
   // Handle history button click
   const handleOpenHistory = useCallback(() => {
+    setIsHistoryDrawerOpen(true);
     if (onOpenHistory) {
       onOpenHistory();
     }
   }, [onOpenHistory]);
+
+  // Handle history drawer close
+  const handleCloseHistoryDrawer = useCallback(() => {
+    setIsHistoryDrawerOpen(false);
+  }, []);
 
   return (
     <div className={`interactive-feed ${className}`.trim()}>
@@ -251,6 +286,20 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         categories={effectiveCategories}
         selectedCategories={selectedCategories}
         onFilterChange={handleFilterChange}
+      />
+
+      <HistoryDrawer
+        isOpen={isHistoryDrawerOpen}
+        onClose={handleCloseHistoryDrawer}
+        swipeHistory={swipeHistory}
+        groupByDirection={historyGroupByDirection}
+        height={historyDrawerHeight}
+        maxHeight={historyDrawerMaxHeight}
+        closeButtonText={historyDrawerCloseButtonText}
+        onCardClick={onHistoryCardClick}
+        cardItemBackgroundColor={historyCardItemBackgroundColor}
+        cardItemTextColor={historyCardItemTextColor}
+        scoped={true}
       />
     </div>
   );

@@ -12,6 +12,15 @@
   transition: opacity 0.5s ease, visibility 0.5s ease;
 }
 
+/* Scoped overlay - positioned relative to parent container */
+.drawer-overlay-scoped {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
 .drawer-overlay-visible {
   opacity: 1;
   visibility: visible;
@@ -33,6 +42,14 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+/* Scoped drawer - positioned relative to parent container */
+.drawer-scoped {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
 }
 
 .drawer-open {

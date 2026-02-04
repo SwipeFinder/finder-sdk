@@ -15,6 +15,8 @@ export interface DrawerProps {
   handleEscKey?: boolean;
   /** Whether to lock body scroll when drawer is open (default: true) */
   lockBodyScroll?: boolean;
+  /** Whether drawer should be positioned relative to parent container (default: false, uses fixed positioning) */
+  scoped?: boolean;
   children?: ReactNode;
 }
 
@@ -29,6 +31,7 @@ export const Drawer: React.FC<DrawerProps> = ({
   closeButtonText = 'Close',
   handleEscKey = true,
   lockBodyScroll = true,
+  scoped = false,
   children,
 }) => {
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -96,7 +99,8 @@ export const Drawer: React.FC<DrawerProps> = ({
 
   // Handle ESC key press and scroll lock
   useEffect(() => {
-    if (!lockBodyScroll) {
+    // Don't lock body scroll when drawer is scoped to a container
+    if (!lockBodyScroll || scoped) {
       return;
     }
 
@@ -166,8 +170,8 @@ export const Drawer: React.FC<DrawerProps> = ({
     ...(maxHeight && { maxHeight }),
   };
 
-  const drawerClasses = `drawer ${className} ${isAnimating ? 'drawer-open' : ''}`.trim();
-  const overlayClasses = `drawer-overlay ${isAnimating ? 'drawer-overlay-visible' : ''}`.trim();
+  const drawerClasses = `drawer ${scoped ? 'drawer-scoped' : ''} ${className} ${isAnimating ? 'drawer-open' : ''}`.trim();
+  const overlayClasses = `drawer-overlay ${scoped ? 'drawer-overlay-scoped' : ''} ${isAnimating ? 'drawer-overlay-visible' : ''}`.trim();
 
   // Don't render anything when drawer is closed
   if (!isOpen) {
