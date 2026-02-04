@@ -21,7 +21,7 @@ export interface VideoCardProps {
   innerGradient?: 'none' | 'top' | 'bottom' | 'top-and-bottom';
   /** Card title font size in pixels */
   cardTitleSize?: number;
-  /** Card title position from bottom in pixels */
+  /** Card title position from bottom in percentage */
   cardTitlePosition?: number;
   /** Direction text labels */
   directionLabels?: {
@@ -175,7 +175,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
           className="card-name"
           style={{
             fontSize: `${cardTitleSize}px`,
-            bottom: `${cardTitlePosition}px`,
+            bottom: `${cardTitlePosition}%`,
           }}
         >
           {card.title || ''}

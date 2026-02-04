@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState, useEffect } from 'react';
 import { HistoryButton } from './HistoryButton';
+import { Positioned } from '../Positioned/Positioned';
 
 const meta: Meta<typeof HistoryButton> = {
   title: 'Components/HistoryButton',
@@ -17,6 +18,8 @@ type Story = StoryObj<typeof HistoryButton>;
 // Wrapper component for interactive stories
 const HistoryButtonWrapper = (args: any) => {
   const [show, setShow] = useState(args.show ?? false);
+  const buttonBottomPosition = args.buttonBottomPosition ?? 20;
+  const buttonLeftPosition = args.buttonLeftPosition ?? 50;
 
   // Sync show state with args when Storybook controls change
   useEffect(() => {
@@ -27,6 +30,9 @@ const HistoryButtonWrapper = (args: any) => {
     console.log('History button clicked!');
     alert('History drawer would open here');
   };
+
+  // Extract only HistoryButton props (exclude positioning props)
+  const { buttonBottomPosition: _, buttonLeftPosition: __, ...historyButtonProps } = args;
 
   return (
     <div
@@ -41,11 +47,20 @@ const HistoryButtonWrapper = (args: any) => {
         overflow: 'hidden',
       }}
     >
-      <HistoryButton
-        {...args}
-        show={show}
-        onOpenHistory={handleOpenHistory}
-      />
+      {args.enabled && show && (
+        <Positioned
+          x={`${buttonLeftPosition}%`}
+          y={`${100 - buttonBottomPosition}%`}
+          centered
+          zIndex={1000}
+        >
+          <HistoryButton
+            {...historyButtonProps}
+            show={show}
+            onOpenHistory={handleOpenHistory}
+          />
+        </Positioned>
+      )}
     </div>
   );
 };
@@ -64,7 +79,7 @@ export const Default: Story = {
     tooltipTextColor: '#000000',
     tooltipBackgroundColor: '#FFFFFF',
     tooltipTimeout: 3000,
-  },
+  } as any,
 };
 
 export const WithTooltip: Story = {
@@ -81,7 +96,7 @@ export const WithTooltip: Story = {
     tooltipTextColor: '#000000',
     tooltipBackgroundColor: '#FFFFFF',
     tooltipTimeout: 5000,
-  },
+  } as any,
 };
 
 export const CustomTooltipText: Story = {
@@ -98,7 +113,7 @@ export const CustomTooltipText: Story = {
     tooltipTextColor: '#000000',
     tooltipBackgroundColor: '#FFFFFF',
     tooltipTimeout: 4000,
-  },
+  } as any,
 };
 
 export const CustomSize: Story = {
@@ -115,7 +130,7 @@ export const CustomSize: Story = {
     tooltipTextColor: '#000000',
     tooltipBackgroundColor: '#FFFFFF',
     tooltipTimeout: 3000,
-  },
+  } as any,
 };
 
 export const CustomColor: Story = {
@@ -132,7 +147,7 @@ export const CustomColor: Story = {
     tooltipTextColor: '#000000',
     tooltipBackgroundColor: '#FFFFFF',
     tooltipTimeout: 3000,
-  },
+  } as any,
 };
 
 export const CustomPosition: Story = {
@@ -149,7 +164,7 @@ export const CustomPosition: Story = {
     tooltipTextColor: '#000000',
     tooltipBackgroundColor: '#FFFFFF',
     tooltipTimeout: 3000,
-  },
+  } as any,
 };
 
 export const CustomTooltipStyle: Story = {
@@ -166,7 +181,7 @@ export const CustomTooltipStyle: Story = {
     tooltipTextColor: '#ffffff',
     tooltipBackgroundColor: '#333333',
     tooltipTimeout: 3000,
-  },
+  } as any,
 };
 
 export const LongTooltipText: Story = {
@@ -183,38 +198,53 @@ export const LongTooltipText: Story = {
     tooltipTextColor: '#000000',
     tooltipBackgroundColor: '#FFFFFF',
     tooltipTimeout: 5000,
-  },
+  } as any,
 };
 
 export const Hidden: Story = {
-  render: (args) => (
-    <div
-      style={{
-        position: 'relative',
-        width: '100%',
-        height: '600px',
-        backgroundColor: '#1a1a1a',
-        backgroundImage:
-          'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        borderRadius: '8px',
-        overflow: 'hidden',
-      }}
-    >
-      <HistoryButton {...args} />
+  render: (args: any) => {
+    const buttonBottomPosition = args.buttonBottomPosition ?? 20;
+    const buttonLeftPosition = args.buttonLeftPosition ?? 50;
+    const { buttonBottomPosition: _, buttonLeftPosition: __, ...historyButtonProps } = args;
+
+    return (
       <div
         style={{
-          position: 'absolute',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          textAlign: 'center',
-          color: 'white',
+          position: 'relative',
+          width: '100%',
+          height: '600px',
+          backgroundColor: '#1a1a1a',
+          backgroundImage:
+            'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+          borderRadius: '8px',
+          overflow: 'hidden',
         }}
       >
-        <p>Button is hidden (show: false)</p>
+        {args.enabled && args.show && (
+          <Positioned
+            x={`${buttonLeftPosition}%`}
+            y={`${100 - buttonBottomPosition}%`}
+            centered
+            zIndex={1000}
+          >
+            <HistoryButton {...historyButtonProps} />
+          </Positioned>
+        )}
+        <div
+          style={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            textAlign: 'center',
+            color: 'white',
+          }}
+        >
+          <p>Button is hidden (show: false)</p>
+        </div>
       </div>
-    </div>
-  ),
+    );
+  },
   args: {
     enabled: true,
     show: false,
@@ -227,38 +257,53 @@ export const Hidden: Story = {
     tooltipTextColor: '#000000',
     tooltipBackgroundColor: '#FFFFFF',
     tooltipTimeout: 3000,
-  },
+  } as any,
 };
 
 export const Disabled: Story = {
-  render: (args) => (
-    <div
-      style={{
-        position: 'relative',
-        width: '100%',
-        height: '600px',
-        backgroundColor: '#1a1a1a',
-        backgroundImage:
-          'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        borderRadius: '8px',
-        overflow: 'hidden',
-      }}
-    >
-      <HistoryButton {...args} />
+  render: (args: any) => {
+    const buttonBottomPosition = args.buttonBottomPosition ?? 20;
+    const buttonLeftPosition = args.buttonLeftPosition ?? 50;
+    const { buttonBottomPosition: _, buttonLeftPosition: __, ...historyButtonProps } = args;
+
+    return (
       <div
         style={{
-          position: 'absolute',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          textAlign: 'center',
-          color: 'white',
+          position: 'relative',
+          width: '100%',
+          height: '600px',
+          backgroundColor: '#1a1a1a',
+          backgroundImage:
+            'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+          borderRadius: '8px',
+          overflow: 'hidden',
         }}
       >
-        <p>History button is disabled (enabled: false)</p>
+        {args.enabled && args.show && (
+          <Positioned
+            x={`${buttonLeftPosition}%`}
+            y={`${100 - buttonBottomPosition}%`}
+            centered
+            zIndex={1000}
+          >
+            <HistoryButton {...historyButtonProps} />
+          </Positioned>
+        )}
+        <div
+          style={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            textAlign: 'center',
+            color: 'white',
+          }}
+        >
+          <p>History button is disabled (enabled: false)</p>
+        </div>
       </div>
-    </div>
-  ),
+    );
+  },
   args: {
     enabled: false,
     show: true,
@@ -271,5 +316,5 @@ export const Disabled: Story = {
     tooltipTextColor: '#000000',
     tooltipBackgroundColor: '#FFFFFF',
     tooltipTimeout: 3000,
-  },
+  } as any,
 };

@@ -11,10 +11,6 @@ export interface HistoryButtonProps {
   buttonSize?: number;
   /** Button color */
   buttonColor?: string;
-  /** Button position from bottom in % */
-  buttonBottomPosition?: number;
-  /** Button position from left in % */
-  buttonLeftPosition?: number;
   /** Tooltip text */
   tooltipText?: string;
   /** Tooltip text size in pixels */
@@ -36,8 +32,6 @@ export const HistoryButton: React.FC<HistoryButtonProps> = ({
   show = false,
   buttonSize = 40,
   buttonColor = '#415c77',
-  buttonBottomPosition = 10,
-  buttonLeftPosition = 50,
   tooltipText,
   tooltipTextSize = 12,
   tooltipTextColor = '#000000',
@@ -110,8 +104,6 @@ export const HistoryButton: React.FC<HistoryButtonProps> = ({
         width: `${buttonSize}px`,
         height: `${buttonSize}px`,
         backgroundColor: buttonColor,
-        bottom: `${buttonBottomPosition}%`,
-        left: `${buttonLeftPosition}%`,
       }}
     >
       <img 

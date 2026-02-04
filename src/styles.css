@@ -79,6 +79,8 @@ body {
   width: 100%;
   height: 120px;
   color: white;
+  height: 100%;
+  width: 100%;
 }
 
 /* Gradient na dole kreacji */
@@ -590,24 +592,6 @@ body {
   100% {
     transform: scale(1);
   }
-}
-
-/* Style dla licznika kart */
-.cards-counter {
-  display: var(--enable-cards-counter, none);
-  bottom: var(--cards-counter-position, 10px);
-  position: absolute;
-  left: 0;
-  width: 100%;
-  text-align: left;
-  font-size: 14px;
-  font-weight: bold;
-  color: white;
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
-  padding: 5px 5px 5px 21px;
-  z-index: 100;
-  pointer-events: none;
-  white-space: pre-wrap;
 }
 
 /* =================== Styles for Summary View =================== */

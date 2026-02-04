@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { CardsCounter } from './CardsCounter';
+import { Positioned } from '../Positioned/Positioned';
 
 const meta: Meta<typeof CardsCounter> = {
   title: 'Components/CardsCounter',
@@ -19,6 +20,11 @@ type Story = StoryObj<typeof CardsCounter>;
 const CardsCounterWrapper = (args: any) => {
   const [currentIndex, setCurrentIndex] = useState(args.currentCardIndex ?? 0);
   const totalCards = args.totalCards ?? 10;
+  const cardsCounterPosition = args.cardsCounterPosition ?? 10;
+  const cardsCounterLeftPosition = args.cardsCounterLeftPosition ?? 10;
+
+  // Extract only CardsCounter props (exclude positioning props)
+  const { cardsCounterPosition: _, cardsCounterLeftPosition: __, ...cardsCounterProps } = args;
 
   return (
     <div
@@ -33,11 +39,20 @@ const CardsCounterWrapper = (args: any) => {
         overflow: 'hidden',
       }}
     >
-      <CardsCounter
-        {...args}
-        currentCardIndex={currentIndex}
-        totalCards={totalCards}
-      />
+      {args.enableCardsCounter && (
+        <Positioned
+          x={`${cardsCounterLeftPosition}%`}
+          y={`${100 - cardsCounterPosition}%`}
+          centered
+          zIndex={100}
+        >
+          <CardsCounter
+            {...cardsCounterProps}
+            currentCardIndex={currentIndex}
+            totalCards={totalCards}
+          />
+        </Positioned>
+      )}
       <div
         style={{
           position: 'absolute',
@@ -87,77 +102,84 @@ export const Default: Story = {
   render: (args) => <CardsCounterWrapper {...args} />,
   args: {
     enableCardsCounter: true,
-    cardsCounterPosition: 20,
+    cardsCounterPosition: 10,
+    cardsCounterLeftPosition: 10,
     cardsCounterText: 'Card',
     currentCardIndex: 0,
     totalCards: 10,
-  },
+  } as any,
 };
 
 export const WithTemplate: Story = {
   render: (args) => <CardsCounterWrapper {...args} />,
   args: {
     enableCardsCounter: true,
-    cardsCounterPosition: 20,
+    cardsCounterPosition: 10,
+    cardsCounterLeftPosition: 10,
     cardsCounterText: '{current} of {total}',
     currentCardIndex: 3,
     totalCards: 10,
-  },
+  } as any,
 };
 
 export const CustomText: Story = {
   render: (args) => <CardsCounterWrapper {...args} />,
   args: {
     enableCardsCounter: true,
-    cardsCounterPosition: 20,
+    cardsCounterPosition: 10,
+    cardsCounterLeftPosition: 10,
     cardsCounterText: 'Progress:',
     currentCardIndex: 5,
     totalCards: 20,
-  },
+  } as any,
 };
 
 export const FirstCard: Story = {
   render: (args) => <CardsCounterWrapper {...args} />,
   args: {
     enableCardsCounter: true,
-    cardsCounterPosition: 20,
+    cardsCounterPosition: 10,
+    cardsCounterLeftPosition: 10,
     cardsCounterText: 'Card',
     currentCardIndex: 0,
     totalCards: 10,
-  },
+  } as any,
 };
 
 export const LastCard: Story = {
   render: (args) => <CardsCounterWrapper {...args} />,
   args: {
     enableCardsCounter: true,
-    cardsCounterPosition: 20,
+    cardsCounterPosition: 10,
+    cardsCounterLeftPosition: 10,
     cardsCounterText: 'Card',
     currentCardIndex: 9,
     totalCards: 10,
-  },
+  } as any,
 };
 
 export const MiddleCard: Story = {
   render: (args) => <CardsCounterWrapper {...args} />,
   args: {
     enableCardsCounter: true,
-    cardsCounterPosition: 20,
+    cardsCounterPosition: 10,
+    cardsCounterLeftPosition: 10,
     cardsCounterText: 'Card',
     currentCardIndex: 5,
     totalCards: 10,
-  },
+  } as any,
 };
 
 export const CustomPosition: Story = {
   render: (args) => <CardsCounterWrapper {...args} />,
   args: {
     enableCardsCounter: true,
-    cardsCounterPosition: 50,
+    cardsCounterPosition: 20,
+    cardsCounterLeftPosition: 50,
     cardsCounterText: 'Card',
     currentCardIndex: 3,
     totalCards: 10,
-  },
+  } as any,
 };
 
 export const Disabled: Story = {
@@ -174,7 +196,9 @@ export const Disabled: Story = {
         overflow: 'hidden',
       }}
     >
-      <CardsCounter {...args} />
+      <Positioned x="0%" y="90%" centered zIndex={100}>
+        <CardsCounter {...args} />
+      </Positioned>
       <div
         style={{
           position: 'absolute',
@@ -191,7 +215,6 @@ export const Disabled: Story = {
   ),
   args: {
     enableCardsCounter: false,
-    cardsCounterPosition: 20,
     cardsCounterText: 'Card',
     currentCardIndex: 3,
     totalCards: 10,

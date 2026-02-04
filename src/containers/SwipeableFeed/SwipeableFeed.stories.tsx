@@ -126,7 +126,7 @@ const defaultCreation: Creation = {
   cardButtonFontSize: 16,
   enableCardsCounter: true,
   cardsCounterPosition: 10,
-  cardsCounterText: 'Cards left: {count}',
+  cardsCounterText: 'Card',
   endCardTitle: 'Summary',
   endCardType: 'list',
   texts: { _id: 'texts-1' },

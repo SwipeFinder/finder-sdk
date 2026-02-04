@@ -4,6 +4,8 @@ import { VolumeControl } from '../../components/VolumeControl/VolumeControl';
 import { HistoryButton } from '../../components/HistoryButton/HistoryButton';
 import { HistoryDrawer } from '../../components/HistoryDrawer/HistoryDrawer';
 import { FiltersButton } from '../../components/FiltersButton/FiltersButton';
+import { CardsCounter } from '../../components/CardsCounter/CardsCounter';
+import { Positioned } from '../../components/Positioned/Positioned';
 import { useVolumeControl, useVideoCardsVisibility } from '../../components/VolumeControl/useVolumeControl';
 import { useAppState } from '../../contexts/AppStateContext';
 import { Card, Category, FilterChangeCallback } from '../../lib/types';
@@ -76,6 +78,14 @@ export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted'
   onFilterChange?: FilterChangeCallback;
   /** Initial mute state */
   initialMuted?: boolean;
+  /** Whether cards counter is enabled */
+  cardsCounterEnabled?: boolean;
+  /** Cards counter position from bottom in percentage */
+  cardsCounterPosition?: number;
+  /** Cards counter position from left in percentage */
+  cardsCounterLeftPosition?: number;
+  /** Cards counter text template (supports {current} and {total} placeholders) */
+  cardsCounterText?: string;
   /** Additional CSS class name */
   className?: string;
 }
@@ -121,6 +131,10 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   onAllCardsSwiped,
   onCardSwiped,
   initialMuted = true,
+  cardsCounterEnabled,
+  cardsCounterPosition,
+  cardsCounterLeftPosition,
+  cardsCounterText,
   className = '',
   ...restProps
 }) => {
@@ -222,6 +236,31 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
     return categories;
   }, [categories]);
 
+  // Get cards counter configuration from creation if not provided
+  const effectiveCardsCounterEnabled = useMemo(() => {
+    if (cardsCounterEnabled !== undefined) {
+      return cardsCounterEnabled && (creation?.enableCardsCounter ?? false);
+    }
+    return creation?.enableCardsCounter ?? false;
+  }, [cardsCounterEnabled, creation]);
+
+  const effectiveCardsCounterPosition = useMemo(() => {
+    return cardsCounterPosition !== undefined 
+      ? cardsCounterPosition 
+      : (creation?.cardsCounterPosition ?? 10);
+  }, [cardsCounterPosition, creation]);
+
+  const effectiveCardsCounterLeftPosition = useMemo(() => {
+    return cardsCounterLeftPosition !== undefined 
+      ? cardsCounterLeftPosition 
+      : 0; // Default to 0% (left edge)
+  }, [cardsCounterLeftPosition]);
+
+  const effectiveCardsCounterText = useMemo(() => {
+    const text = cardsCounterText || creation?.cardsCounterText || 'Card';
+    return text;
+  }, [cardsCounterText, creation, filteredCards.length, currentCardIndex]);
+
   // Handle history button click
   const handleOpenHistory = useCallback(() => {
     setIsHistoryDrawerOpen(true);
@@ -260,20 +299,27 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         position={volumeControlPosition}
       />
 
-      <HistoryButton
-        enabled={historyEnabled}
-        show={shouldShowHistoryButton}
-        buttonSize={historyButtonSize}
-        buttonColor={historyButtonColor}
-        buttonBottomPosition={historyButtonBottomPosition}
-        buttonLeftPosition={historyButtonLeftPosition}
-        tooltipText={effectiveHistoryTooltipText}
-        tooltipTextSize={historyTooltipTextSize}
-        tooltipTextColor={historyTooltipTextColor}
-        tooltipBackgroundColor={historyTooltipBackgroundColor}
-        tooltipTimeout={historyTooltipTimeout}
-        onOpenHistory={handleOpenHistory}
-      />
+      {shouldShowHistoryButton && (
+        <Positioned
+          x={`${historyButtonLeftPosition}%`}
+          y={`${100 - historyButtonBottomPosition}%`}
+          centered
+          zIndex={1000}
+        >
+          <HistoryButton
+            enabled={historyEnabled}
+            show={shouldShowHistoryButton}
+            buttonSize={historyButtonSize}
+            buttonColor={historyButtonColor}
+            tooltipText={effectiveHistoryTooltipText}
+            tooltipTextSize={historyTooltipTextSize}
+            tooltipTextColor={historyTooltipTextColor}
+            tooltipBackgroundColor={historyTooltipBackgroundColor}
+            tooltipTimeout={historyTooltipTimeout}
+            onOpenHistory={handleOpenHistory}
+          />
+        </Positioned>
+      )}
 
       <FiltersButton
         enabled={effectiveFiltersEnabled}
@@ -306,6 +352,21 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         summaryEndCardType={creation?.endCardType === 'grid' ? 'grid' : 'list'}
         scoped={true}
       />
+
+      {effectiveCardsCounterEnabled && (
+        <Positioned
+          x={`${effectiveCardsCounterLeftPosition}%`}
+          y={`${100 - effectiveCardsCounterPosition}%`}
+          zIndex={100}
+        >
+          <CardsCounter
+            enableCardsCounter={effectiveCardsCounterEnabled}
+            cardsCounterText={effectiveCardsCounterText}
+            currentCardIndex={currentCardIndex}
+            totalCards={filteredCards.length}
+          />
+        </Positioned>
+      )}
     </div>
   );
 };

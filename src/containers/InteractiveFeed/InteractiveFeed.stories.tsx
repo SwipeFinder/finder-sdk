@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { fn } from '@storybook/test';
 import React from 'react';
 import { InteractiveFeed, InteractiveFeedProps } from './InteractiveFeed';
-import { Card, Creation } from '../../lib/types';
+import { Card, Creation, Mode } from '../../lib/types';
 import { AppStateProvider } from '../../contexts/AppStateContext';
 import { MonitoringProvider } from '../../contexts/MonitoringContext';
 import { DataProvider } from '../../contexts/DataContext';
@@ -92,7 +92,7 @@ const defaultCreation: Creation = {
   _id: 'test-creation',
   name: 'Test Creative',
   type: 'default',
-  defaultMode: 'active',
+  defaultMode: Mode.ACTIVE,
   swipeOptions: {
     right: { enabled: true, gesture: true, label: 'LIKE' },
     left: { enabled: true, gesture: true, label: 'NOPE' },
@@ -102,11 +102,14 @@ const defaultCreation: Creation = {
   enableFilters: false,
   enableLocalHistory: true,
   enableSmallEmoji: false,
+  enableSwiping: true,
+  swipedTooltipText: 'Swipe to continue',
+  activeModeStyle: 'side-arrows',
   size: '300x600',
   localHistoryButtonColor: '#415c77',
   localHistoryButtonSize: 40,
   localHistoryButtonPosition: 20,
-  localHistoryCTAText: 'View your swipe history',
+  localHistoryTooltipText: 'View your swipe history',
   tooltipTextColor: '#000000',
   innerGradient: 'bottom',
   innerGradientColor: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.8) 100%)',
@@ -120,7 +123,7 @@ const defaultCreation: Creation = {
   summaryCardItemTextColor: '#333',
   summaryContentBackgroundColor: '#f9f9f9',
   cardTitleSize: 24,
-  cardTitlePosition: 20,
+  cardTitlePosition: 30,
   emojiButtonSize: 50,
   emojiButtonsVerticalPosition: 100,
   emojiButtonsHorizontalPosition: 10,
@@ -128,7 +131,7 @@ const defaultCreation: Creation = {
   cardButtonFontSize: 16,
   enableCardsCounter: true,
   cardsCounterPosition: 10,
-  cardsCounterText: 'Cards left: {count}',
+  cardsCounterText: 'Card',
   endCardTitle: 'Summary',
   endCardType: 'list',
   texts: { _id: 'texts-1' },
