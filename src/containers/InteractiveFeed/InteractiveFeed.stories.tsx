@@ -87,6 +87,29 @@ const sampleCards: Card[] = [
   },
 ];
 
+// Generate 50 video cards
+const generateVideoCards = (): Card[] => {
+  const videoCards: Card[] = [];
+  const videoUrl = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
+  const videoThumbnail = 'https://image.mux.com/x36xhzz/thumbnail.jpg';
+  
+  for (let i = 1; i <= 50; i++) {
+    videoCards.push({
+      id: `video-${i}`,
+      type: 'video',
+      title: `Video Card ${i}`,
+      video: videoUrl,
+      videoThumbnail: videoThumbnail,
+      url: `https://example.com/video-${i}`,
+      position: i,
+    });
+  }
+  
+  return videoCards;
+};
+
+const fiftyVideoCards = generateVideoCards();
+
 // Default creation config
 const defaultCreation: Creation = {
   _id: 'test-creation',
@@ -397,5 +420,27 @@ export const Minimal: Story = {
     initialMuted: true,
     onCardSwiped: fn(),
     onAllCardsSwiped: fn(),
+  },
+};
+
+export const FiftyVideoCards: Story = {
+  render: renderContainer,
+  args: {
+    cards: fiftyVideoCards,
+    creation: defaultCreation,
+    buttonStyle: 'vertical-emojis',
+    maxVisibleCards: 2,
+    volumeControlEnabled: true,
+    volumeControlPosition: 'top-right',
+    historyEnabled: true,
+    historyButtonSize: 40,
+    historyButtonColor: '#415c77',
+    historyButtonBottomPosition: 20,
+    historyButtonLeftPosition: 50,
+    historyTooltipText: 'View your swipe history',
+    initialMuted: true,
+    onCardSwiped: fn(),
+    onAllCardsSwiped: fn(),
+    onOpenHistory: fn(),
   },
 };
