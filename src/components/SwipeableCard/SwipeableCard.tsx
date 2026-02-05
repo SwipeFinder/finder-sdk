@@ -145,7 +145,7 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
     if (!isActive || isAnimating) return;
 
     const { offset } = info;
-    
+
     // Lock axis if not locked yet
     if (!dragAxisRef.current) {
       if (Math.abs(offset.x) > 5 || Math.abs(offset.y) > 5) {
@@ -190,9 +190,9 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
       lastHeadlineOpacityRef.current = headlineOpacity;
       const directionLabels = getDirectionLabels();
       const directionText = direction === 'Left' ? directionLabels.left :
-                           direction === 'Right' ? directionLabels.right :
-                           direction === 'Up' ? directionLabels.up :
-                           direction === 'Down' ? directionLabels.down : '';
+        direction === 'Right' ? directionLabels.right :
+          direction === 'Up' ? directionLabels.up :
+            direction === 'Down' ? directionLabels.down : '';
       setHeadlineState({
         text: directionText,
         opacity: headlineOpacity,
@@ -207,7 +207,7 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
     const { offset } = info;
     const deltaX = dragAxisRef.current === 'x' ? offset.x : 0;
     const deltaY = dragAxisRef.current === 'y' ? offset.y : 0;
-    
+
     dragAxisRef.current = null;
 
     const swipeOptions = getSwipeOptions();
@@ -227,12 +227,16 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
       requestAnimationFrame(() => {
         if (direction === 'right' && onSwipeRight) {
           onSwipeRight();
+          setHeadlineState({ text: '', opacity: 0 });
         } else if (direction === 'left' && onSwipeLeft) {
           onSwipeLeft();
+          setHeadlineState({ text: '', opacity: 0 });
         } else if (direction === 'up' && onSwipeUp) {
           onSwipeUp();
+          setHeadlineState({ text: '', opacity: 0 });
         } else if (direction === 'down' && onSwipeDown) {
           onSwipeDown();
+          setHeadlineState({ text: '', opacity: 0 });
         }
       });
     } else {
@@ -241,7 +245,6 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
       animate(yMV, 0, { type: "spring", stiffness: 400, damping: 30, duration: 0.15 });
       animate(opacityMV, 1, { type: "spring", stiffness: 400, damping: 30, duration: 0.15 });
     }
-    setHeadlineState({ text: '', opacity: 0 });
     lastDirectionRef.current = null;
     lastHeadlineOpacityRef.current = 0;
   }, [isActive, isAnimating, getSwipeOptions, onSwipeLeft, onSwipeRight, onSwipeUp, onSwipeDown, xMV, yMV, opacityMV]);
@@ -254,17 +257,17 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
     // Only trigger if direction changed and card is active
     if (animateDirection && animateDirection !== previousAnimateDirectionRef.current && isActive && cardRef.current) {
       previousAnimateDirectionRef.current = animateDirection;
-      
+
       // Get card dimensions
       const cardRect = cardRef.current.getBoundingClientRect();
       const cardWidth = cardRect.width;
       const cardHeight = cardRect.height;
 
       // Calculate target position based on direction (125% of card size, matching showfinder)
-      const targetX = animateDirection === 'left' ? -cardWidth * 1.25 : 
-                     animateDirection === 'right' ? cardWidth * 1.25 : 0;
-      const targetY = animateDirection === 'up' ? -cardHeight * 1.25 : 
-                     animateDirection === 'down' ? cardHeight * 1.25 : 0;
+      const targetX = animateDirection === 'left' ? -cardWidth * 1.25 :
+        animateDirection === 'right' ? cardWidth * 1.25 : 0;
+      const targetY = animateDirection === 'up' ? -cardHeight * 1.25 :
+        animateDirection === 'down' ? cardHeight * 1.25 : 0;
 
       // Animate motion values
       animate(xMV, targetX, { duration: SWIPE_CONFIG.ANIMATION_DURATION / 1000, ease: 'easeOut' });
@@ -299,10 +302,10 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
 
   // Get drag constraints based on enabled swipe options
   const swipeOptions = getSwipeOptions();
-  const horizontalEnabled = (swipeOptions.left.enabled && swipeOptions.left.gesture) || 
-                            (swipeOptions.right.enabled && swipeOptions.right.gesture);
-  const verticalEnabled = (swipeOptions.up.enabled && swipeOptions.up.gesture) || 
-                         (swipeOptions.down.enabled && swipeOptions.down.gesture);
+  const horizontalEnabled = (swipeOptions.left.enabled && swipeOptions.left.gesture) ||
+    (swipeOptions.right.enabled && swipeOptions.right.gesture);
+  const verticalEnabled = (swipeOptions.up.enabled && swipeOptions.up.gesture) ||
+    (swipeOptions.down.enabled && swipeOptions.down.gesture);
 
   return (
     <motion.div
@@ -351,7 +354,6 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
           innerGradient={normalizedGradient as 'none' | 'top' | 'bottom' | 'top-and-bottom'}
           cardTitleSize={creation?.cardTitleSize}
           cardTitlePosition={creation?.cardTitlePosition}
-          directionLabels={getDirectionLabels()}
         />
       ) : (
         <ImageCard
@@ -365,22 +367,16 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
           innerGradient={normalizedGradient as 'none' | 'top' | 'bottom' | 'top-and-bottom'}
           cardTitleSize={creation?.cardTitleSize}
           cardTitlePosition={creation?.cardTitlePosition}
-          directionLabels={getDirectionLabels()}
         />
       )}
 
       {/* Swipe headline */}
-      {headlineState.text && (
-        <div
-          className="swipe-headline"
-          style={{
-            opacity: headlineState.opacity,
-            transition: 'opacity 0.2s ease-out',
-          }}
-        >
-          {headlineState.text}
-        </div>
-      )}
+      <div
+        className="swipe-headline"
+        style={{ opacity: headlineState.opacity }}
+      >
+        {headlineState.text}
+      </div>
     </motion.div>
   );
 });

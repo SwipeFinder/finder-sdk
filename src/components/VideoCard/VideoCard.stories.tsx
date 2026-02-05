@@ -10,6 +10,23 @@ const meta: Meta<typeof VideoCard> = {
     layout: 'padded',
   },
   tags: ['autodocs'],
+  argTypes: {
+    volume: {
+      control: { type: 'range', min: 0, max: 1, step: 0.01 },
+      defaultValue: 0.5,
+      description: 'Volume level (0-1)',
+    },
+    cardTitlePosition: {
+      control: { type: 'range', min: 0, max: 100, step: 1 },
+      defaultValue: 20,
+      description: 'Card title position from bottom in percentage',
+    },
+    cardTitleSize: {
+      control: { type: 'range', min: 0, max: 100, step: 1 },
+      defaultValue: 20,
+      description: 'Card title size in pixels',
+    },
+  },
 };
 
 export default meta;
@@ -71,7 +88,7 @@ const sampleCard: Card = {
   id: '1',
   title: 'Sample Video Card',
   video: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
-  videoThumbnail: 'https://image.mux.com/x36xhzz/thumbnail.jpg',
+  videoThumbnail: 'https://picsum.photos/300/600?random=1',
   type: 'video',
 };
 
@@ -96,12 +113,6 @@ const VideoCardWrapper = (args: any) => {
   const innerGradient = args.innerGradient || (args.creation?.innerGradient === 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.8) 100%)' ? 'bottom' : args.creation?.innerGradient || 'bottom');
   const cardTitleSize = args.cardTitleSize ?? args.creation?.cardTitleSize ?? 24;
   const cardTitlePosition = args.cardTitlePosition ?? args.creation?.cardTitlePosition ?? 20;
-  const directionLabels = args.directionLabels || {
-    right: args.creation?.swipeOptions?.right?.label || 'Like',
-    left: args.creation?.swipeOptions?.left?.label || 'Dislike',
-    up: args.creation?.swipeOptions?.up?.label || 'Maybe',
-    down: args.creation?.swipeOptions?.down?.label || 'Seen',
-  };
 
   return (
     <div
@@ -127,7 +138,6 @@ const VideoCardWrapper = (args: any) => {
         innerGradient={innerGradient}
         cardTitleSize={cardTitleSize}
         cardTitlePosition={cardTitlePosition}
-        directionLabels={directionLabels}
         className={args.className}
       />
     </div>
@@ -181,39 +191,6 @@ export const CustomTitleSize: Story = {
   },
 };
 
-export const CustomTitlePosition: Story = {
-  render: VideoCardWrapper,
-  args: {
-    card: sampleCard,
-    cardIndex: 0,
-    cardTitlePosition: 40,
-    isActive: true,
-    isMuted: true,
-  },
-};
-
-export const GradientBottom: Story = {
-  render: VideoCardWrapper,
-  args: {
-    card: sampleCard,
-    cardIndex: 0,
-    innerGradient: 'bottom',
-    isActive: true,
-    isMuted: true,
-  },
-};
-
-export const GradientTop: Story = {
-  render: VideoCardWrapper,
-  args: {
-    card: sampleCard,
-    cardIndex: 0,
-    innerGradient: 'top',
-    isActive: true,
-    isMuted: true,
-  },
-};
-
 export const GradientTopAndBottom: Story = {
   render: VideoCardWrapper,
   args: {
@@ -225,39 +202,12 @@ export const GradientTopAndBottom: Story = {
   },
 };
 
-export const NoGradient: Story = {
-  render: VideoCardWrapper,
-  args: {
-    card: sampleCard,
-    cardIndex: 0,
-    innerGradient: 'none',
-    isActive: true,
-    isMuted: true,
-  },
-};
-
-export const CustomDirectionLabels: Story = {
-  render: VideoCardWrapper,
-  args: {
-    card: sampleCard,
-    cardIndex: 0,
-    isMuted: true,
-    directionLabels: {
-      right: 'LIKE',
-      left: 'DISLIKE',
-      up: 'MAYBE',
-      down: 'SEEN',
-    },
-    isActive: true,
-  },
-};
-
 export const WithThumbnail: Story = {
   render: VideoCardWrapper,
   args: {
     card: {
       ...sampleCard,
-      videoThumbnail: 'https://image.mux.com/x36xhzz/thumbnail.jpg',
+      videoThumbnail: 'https://picsum.photos/300/600?random=1',
     },
     cardIndex: 0,
     isMuted: true,
@@ -283,101 +233,5 @@ export const InactiveCard: Story = {
     cardIndex: 1,
     isMuted: true,
     isActive: false,
-  },
-};
-
-export const ReadyState: Story = {
-  render: (args) => {
-    const [ready, setReady] = useState(false);
-
-    const handleVideoReady = useCallback((videoElement: HTMLVideoElement | null) => {
-      if (videoElement) {
-        // Video is ready, can perform any actions needed
-      }
-    }, []);
-
-    const handlePlayRequested = useCallback((videoElement: HTMLVideoElement | null) => {
-      if (videoElement) {
-        setupVideoPlayback(videoElement);
-      }
-    }, []);
-
-    // Extract props from creation object if provided, otherwise use direct props
-    const innerGradient = args.innerGradient || (args.creation?.innerGradient === 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.8) 100%)' ? 'bottom' : args.creation?.innerGradient || 'bottom');
-    const cardTitleSize = args.cardTitleSize ?? args.creation?.cardTitleSize ?? 24;
-    const cardTitlePosition = args.cardTitlePosition ?? args.creation?.cardTitlePosition ?? 20;
-    const directionLabels = args.directionLabels || {
-      right: args.creation?.swipeOptions?.right?.label || 'Like',
-      left: args.creation?.swipeOptions?.left?.label || 'Dislike',
-      up: args.creation?.swipeOptions?.up?.label || 'Maybe',
-      down: args.creation?.swipeOptions?.down?.label || 'Seen',
-    };
-
-    return (
-      <div>
-        <div
-          style={{
-            position: 'relative',
-            width: '300px',
-            height: '600px',
-            margin: '0 auto',
-            border: '1px solid #ccc',
-            borderRadius: '8px',
-            overflow: 'hidden',
-          }}
-        >
-          <VideoCard
-            card={args.card}
-            cardIndex={args.cardIndex ?? 0}
-            isActive={args.isActive ?? true}
-            isMuted={args.isMuted ?? true}
-            volume={args.volume ?? 0.5}
-            onVideoReady={handleVideoReady}
-            onPlayRequested={handlePlayRequested}
-            ready={ready}
-            innerGradient={innerGradient}
-            cardTitleSize={cardTitleSize}
-            cardTitlePosition={cardTitlePosition}
-            directionLabels={directionLabels}
-            className={args.className}
-          />
-        </div>
-        <div
-          style={{
-            marginTop: '20px',
-            textAlign: 'center',
-            padding: '16px',
-            backgroundColor: 'rgba(255, 255, 255, 0.9)',
-            borderRadius: '8px',
-          }}
-        >
-          <p style={{ margin: '0 0 8px 0', color: '#666', fontSize: '14px' }}>
-            Ready state: <strong>{ready ? 'Ready' : 'Not Ready'}</strong>
-          </p>
-          <p style={{ margin: '0 0 12px 0', color: '#666', fontSize: '12px' }}>
-            {ready ? 'Video will load when ready is true' : 'Video will not load until ready is set to true'}
-          </p>
-          <button
-            onClick={() => setReady(!ready)}
-            style={{
-              padding: '8px 16px',
-              backgroundColor: ready ? '#28a745' : '#dc3545',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontWeight: '600',
-            }}
-          >
-            {ready ? 'Set Not Ready' : 'Set Ready'}
-          </button>
-        </div>
-      </div>
-    );
-  },
-  args: {
-    card: sampleCard,
-    isActive: true,
-    isMuted: true,
   },
 };

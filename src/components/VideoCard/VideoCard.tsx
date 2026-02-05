@@ -19,13 +19,6 @@ export interface VideoCardProps {
   cardTitleSize?: number;
   /** Card title position from bottom in percentage */
   cardTitlePosition?: number;
-  /** Direction text labels */
-  directionLabels?: {
-    right?: string;
-    left?: string;
-    up?: string;
-    down?: string;
-  };
   /** Additional CSS class name */
   className?: string;
   /** Callback when video is ready to play */
@@ -51,7 +44,6 @@ export const VideoCard: React.FC<VideoCardProps> = ({
   innerGradient,
   cardTitleSize = 22,
   cardTitlePosition = 10,
-  directionLabels = {},
   className = '',
 }) => {
   const videoRef = useRef<any>(null);
@@ -119,26 +111,6 @@ export const VideoCard: React.FC<VideoCardProps> = ({
 
   const gradients = getGradientClasses();
 
-  // Get direction text labels
-  const directionTexts = [
-    {
-      className: 'right-text',
-      label: directionLabels.right || 'RIGHT',
-    },
-    {
-      className: 'left-text',
-      label: directionLabels.left || 'LEFT',
-    },
-    {
-      className: 'up-text',
-      label: directionLabels.up || 'UP',
-    },
-    {
-      className: 'down-text',
-      label: directionLabels.down || 'DOWN',
-    },
-  ];
-
   // Determine preload strategy
   const preload = cardIndex === 0 || cardIndex === 1 ? 'none' : 'auto';
 
@@ -180,19 +152,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
         >
           {card.title || ''}
         </div>
-        <div className="card-bio"></div>
       </div>
-
-      {/* Direction Texts */}
-      {directionTexts.map((item) => (
-        <div
-          key={item.className}
-          className={item.className}
-          style={{ opacity: 0 }}
-        >
-          {item.label}
-        </div>
-      ))}
     </div>
   );
 };

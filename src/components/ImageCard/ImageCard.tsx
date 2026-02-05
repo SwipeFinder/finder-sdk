@@ -16,13 +16,6 @@ export interface ImageCardProps {
   cardTitleSize?: number;
   /** Card title position from bottom in percentage */
   cardTitlePosition?: number;
-  /** Direction text labels */
-  directionLabels?: {
-    right?: string;
-    left?: string;
-    up?: string;
-    down?: string;
-  };
   /** Additional CSS class name */
   className?: string;
 }
@@ -39,7 +32,6 @@ export const ImageCard: React.FC<ImageCardProps> = ({
   innerGradient,
   cardTitleSize = 22,
   cardTitlePosition = 10,
-  directionLabels = {},
   className = '',
 }) => {
   const imageRef = useRef<HTMLImageElement>(null);
@@ -79,26 +71,6 @@ export const ImageCard: React.FC<ImageCardProps> = ({
 
   const gradients = getGradientClasses();
 
-  // Get direction text labels
-  const directionTexts = [
-    {
-      className: 'right-text',
-      label: directionLabels.right || 'RIGHT',
-    },
-    {
-      className: 'left-text',
-      label: directionLabels.left || 'LEFT',
-    },
-    {
-      className: 'up-text',
-      label: directionLabels.up || 'UP',
-    },
-    {
-      className: 'down-text',
-      label: directionLabels.down || 'DOWN',
-    },
-  ];
-
   return (
     <div
       id={card.id || undefined}
@@ -128,19 +100,7 @@ export const ImageCard: React.FC<ImageCardProps> = ({
         >
           {card.title || ''}
         </div>
-        <div className="card-bio"></div>
       </div>
-
-      {/* Direction Texts */}
-      {directionTexts.map((item) => (
-        <div
-          key={item.className}
-          className={item.className}
-          style={{ opacity: 0 }}
-        >
-          {item.label}
-        </div>
-      ))}
     </div>
   );
 };
