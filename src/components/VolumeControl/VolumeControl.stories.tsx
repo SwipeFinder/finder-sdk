@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { fn } from '@storybook/test';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { VolumeControl } from './VolumeControl';
 
 const meta: Meta<typeof VolumeControl> = {
@@ -15,13 +15,23 @@ const meta: Meta<typeof VolumeControl> = {
       control: 'boolean',
       description: 'Current mute state',
     },
-    onToggleMute: {
-      action: 'toggleMute',
-      description: 'Callback when mute should be toggled',
-    },
     visible: {
       control: 'boolean',
       description: 'Whether the control is visible',
+    },
+    size: {
+      control: { type: 'range', min: 0, max: 100, step: 1 },
+      defaultValue: 30,
+      description: 'Size of the volume control in pixels',
+    },
+    volumeControl: {
+      control: 'boolean',
+      description: 'Whether the volume control is enabled',
+    },
+    volume: {
+      control: { type: 'range', min: 0, max: 1, step: 0.01 },
+      defaultValue: 0.5,
+      description: 'Volume level (0-1)',
     },
     position: {
       control: 'select',
@@ -31,6 +41,14 @@ const meta: Meta<typeof VolumeControl> = {
     className: {
       control: 'text',
       description: 'Additional CSS class name',
+    },
+    onToggleMute: {
+      action: 'toggleMute',
+      description: 'Callback when mute should be toggled',
+    },
+    onVolumeChange: {
+      action: 'volumeChange',
+      description: 'Callback when volume should be changed',
     },
   },
 };
@@ -42,6 +60,11 @@ type Story = StoryObj<typeof VolumeControl>;
 const VolumeControlWrapper = (args: any) => {
   const [isMuted, setIsMuted] = useState(args.isMuted ?? true);
   const [volume, setVolume] = useState(args.volume ?? 0.5);
+
+  useEffect(() => {
+    setIsMuted(args.isMuted ?? true);
+    setVolume(args.volume ?? 0.5);
+  }, [args.isMuted, args.volume]);
 
   const handleToggleMute = () => {
     setIsMuted(!isMuted);
@@ -86,7 +109,7 @@ export const Default: Story = {
     volume: 0.5,
     visible: true,
     position: 'top-right',
-    volumeControl: false,
+    volumeControl: true,
     onToggleMute: fn(),
     onVolumeChange: fn(),
   },

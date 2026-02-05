@@ -8,10 +8,6 @@ export interface VolumeControlProps {
   isMuted: boolean;
   /** Current volume (0-1) */
   volume: number;
-  /** Callback when mute state should be toggled */
-  onToggleMute: () => void;
-  /** Callback when volume changes */
-  onVolumeChange: (volume: number) => void;
   /** Whether the control should be visible */
   visible?: boolean;
   /** Position of the control */
@@ -22,21 +18,26 @@ export interface VolumeControlProps {
   volumeControl: boolean;
   /** Additional CSS class name */
   className?: string;
+  /** Callback when mute state should be toggled */
+  onToggleMute: () => void;
+  /** Callback when volume changes */
+  onVolumeChange: (volume: number) => void;
 }
 
 export const VolumeControl: React.FC<VolumeControlProps> = ({
   isMuted,
   volume,
-  onToggleMute,
-  onVolumeChange,
   visible = true,
   position = 'top-right',
   size = 30,
   volumeControl = false,
   className = '',
+  onToggleMute,
+  onVolumeChange,
 }) => {
   const [localVolume, setLocalVolume] = useState(volume);
 
+  console.log('volume', volume);
   // Sync local volume with prop
   useEffect(() => {
     setLocalVolume(volume);
@@ -52,6 +53,9 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
 
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newVolume = parseFloat(e.target.value);
+    if (isMuted) {
+      onToggleMute();
+    }
     setLocalVolume(newVolume);
     onVolumeChange(newVolume);
   };

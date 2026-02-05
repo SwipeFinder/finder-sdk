@@ -6,8 +6,10 @@ import { HistoryDrawer } from '../../components/HistoryDrawer/HistoryDrawer';
 import { FiltersButton } from '../../components/FiltersButton/FiltersButton';
 import { FiltersDrawer } from '../../components/FiltersDrawer/FiltersDrawer';
 import { CardsCounter } from '../../components/CardsCounter/CardsCounter';
+import { Logo } from '../../components/Logo/Logo';
 import { Positioned } from '../../components/Positioned/Positioned';
 import { useAppState } from '../../contexts/AppStateContext';
+import { useData } from '../../contexts/DataContext';
 import { Card, Category, FilterChangeCallback } from '../../lib/types';
 import './InteractiveFeed.css';
 
@@ -86,6 +88,18 @@ export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted'
   cardsCounterLeftPosition?: number;
   /** Cards counter text template (supports {current} and {total} placeholders) */
   cardsCounterText?: string;
+  /** Logo auto-hide timeout in milliseconds (0 or undefined = no auto-hide) */
+  logoAutoHideTimeout?: number;
+  /** Logo visibility state */
+  logoVisible?: boolean;
+  /** Logo position X in percentage */
+  logoPositionX?: number;
+  /** Logo position Y in percentage */
+  logoPositionY?: number;
+  /** Logo size in pixels */
+  logoSize?: number;
+  /** Logo URL */
+  logoUrl?: string;
   /** Additional CSS class name */
   className?: string;
 }
@@ -135,11 +149,22 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   cardsCounterPosition,
   cardsCounterLeftPosition,
   cardsCounterText,
+  logoPositionX = 15,
+  logoPositionY = 15,
+  logoSize = 100,
+  logoUrl,
+  logoAutoHideTimeout,
   className = '',
   ...restProps
 }) => {
-  const { currentCardIndex, setCurrentCardIndex, swipeHistory, getCardsByDirection, isMuted, volume, toggleMute, setVolume } = useAppState();
+  const { currentCardIndex, setCurrentCardIndex, swipeHistory, getCardsByDirection, isMuted, volume, toggleMute, setVolume, showLogo, logoVisible } = useAppState();
   
+  useEffect(() => {
+    if (logoUrl && logoAutoHideTimeout !== undefined && logoAutoHideTimeout > 0) {
+        console.log('showLogo', logoAutoHideTimeout);
+      showLogo(logoAutoHideTimeout);
+    }
+  }, [logoUrl, logoAutoHideTimeout, showLogo]);
   // State for all cards (unfiltered) and filtered cards
   const [allCards, setAllCards] = useState<Card[]>(initialCards);
   const [filteredCards, setFilteredCards] = useState<Card[]>(initialCards);
@@ -391,6 +416,21 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
             cardsCounterText={effectiveCardsCounterText}
             currentCardIndex={currentCardIndex}
             totalCards={filteredCards.length}
+          />
+        </Positioned>
+      )}
+
+      {logoUrl && (
+        <Positioned
+          x={`${logoPositionX}%`}
+          y={`${logoPositionY}%`}
+          centered
+          zIndex={100}
+        >
+          <Logo
+            logoUrl={logoUrl}
+            logoSize={logoSize}
+            visible={logoVisible}
           />
         </Positioned>
       )}

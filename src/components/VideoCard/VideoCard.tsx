@@ -11,10 +11,6 @@ export interface VideoCardProps {
   isMuted: boolean;
   /** Video volume (0-1) */
   volume?: number;
-  /** Callback when video is ready to play */
-  onVideoReady?: (videoElement: HTMLVideoElement | null) => void;
-  /** Callback when video should start playing */
-  onPlayRequested?: (videoElement: HTMLVideoElement | null) => void;
   /** Whether the video should start loading */
   ready?: boolean;
   /** Inner gradient configuration */
@@ -32,6 +28,10 @@ export interface VideoCardProps {
   };
   /** Additional CSS class name */
   className?: string;
+  /** Callback when video is ready to play */
+  onVideoReady?: (videoElement: HTMLVideoElement | null) => void;
+  /** Callback when video should start playing */
+  onPlayRequested?: (videoElement: HTMLVideoElement | null) => void;
 }
 
 /**

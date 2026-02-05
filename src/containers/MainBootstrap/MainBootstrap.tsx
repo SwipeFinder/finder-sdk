@@ -1,5 +1,5 @@
 import React from 'react';
-import { InteractiveFeed, InteractiveFeedProps } from '../InteractiveFeed/InteractiveFeed';
+import { SwippingJourney, SwippingJourneyProps } from '../SwippingJourney/SwippingJourney';
 import { AppStateProvider } from '../../contexts/AppStateContext';
 import { MonitoringProvider } from '../../contexts/MonitoringContext';
 import { DataProvider, useData } from '../../contexts/DataContext';
@@ -9,7 +9,7 @@ import { DataService } from '../../services/DataService';
 import { Card, Creation, Category } from '../../lib/types';
 import './MainBootstrap.css';
 
-export interface MainBootstrapProps extends Omit<InteractiveFeedProps, 'cards' | 'creation' | 'categories'> {
+export interface MainBootstrapProps extends Omit<SwippingJourneyProps, 'cards' | 'creation' | 'categories'> {
   /** Monitor service instance */
   monitorService: MonitorService;
   /** Data service instance */
@@ -31,14 +31,13 @@ export interface MainBootstrapProps extends Omit<InteractiveFeedProps, 'cards' |
 }
 
 /**
- * Inner component that reads from contexts and passes props to InteractiveFeed
+ * Inner component that reads from contexts and passes props to SwippingJourney
  */
-const InteractiveFeedWithContext: React.FC<Omit<InteractiveFeedProps, 'cards' | 'creation' | 'categories'>> = (props) => {
+const SwippingJourneyWithContext: React.FC<Omit<SwippingJourneyProps, 'cards' | 'creation' | 'categories'>> = (props) => {
   const { filteredCards, creation, categories } = useData();
-  const { swipeHistory, getCardsByDirection } = useAppState();
 
   return (
-    <InteractiveFeed
+    <SwippingJourney
       {...props}
       cards={filteredCards}
       creation={creation}
@@ -48,7 +47,7 @@ const InteractiveFeedWithContext: React.FC<Omit<InteractiveFeedProps, 'cards' | 
 };
 
 /**
- * MainBootstrap - Main container component that sets up all contexts and renders InteractiveFeed
+ * MainBootstrap - Main container component that sets up all contexts and renders SwippingJourney
  * This is the main entry point for the application that handles all provider setup
  */
 export const MainBootstrap: React.FC<MainBootstrapProps> = ({
@@ -61,7 +60,7 @@ export const MainBootstrap: React.FC<MainBootstrapProps> = ({
   campaignCreativeSetId: providedCampaignCreativeSetId,
   creationId: providedCreationId,
   className = '',
-  ...interactiveFeedProps
+  ...swippingJourneyProps
 }) => {
   // Get campaign metadata from URL params or window if not provided
   const getCampaignMetadata = (): {
@@ -109,7 +108,7 @@ export const MainBootstrap: React.FC<MainBootstrapProps> = ({
         initialCategories={initialCategories}
       >
         <AppStateProvider
-          initialMuted={interactiveFeedProps.initialMuted}
+          initialMuted={swippingJourneyProps.initialMuted}
           initialVolume={0.5}
         >
           <MonitoringProvider
@@ -118,7 +117,7 @@ export const MainBootstrap: React.FC<MainBootstrapProps> = ({
             campaignCreativeSetId={campaignCreativeSetId}
             creationId={creationId}
           >
-            <InteractiveFeedWithContext {...interactiveFeedProps} />
+            <SwippingJourneyWithContext {...swippingJourneyProps} />
           </MonitoringProvider>
         </AppStateProvider>
       </DataProvider>

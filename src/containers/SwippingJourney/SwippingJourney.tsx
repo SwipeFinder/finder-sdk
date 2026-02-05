@@ -216,6 +216,7 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
     );
   }
 
+  console.log('restProps', restProps);
   // Show interactive feed while swiping
   return (
     <div className={`swipping-journey ${className}`.trim()}>

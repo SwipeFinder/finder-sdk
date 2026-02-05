@@ -13,6 +13,24 @@ const meta: Meta<typeof MainBootstrap> = {
     layout: 'padded',
   },
   tags: ['autodocs'],
+  argTypes: {
+    logoVisible: {
+      control: 'boolean',
+      description: 'Logo visibility state',
+    },
+    logoAutoHideTimeout: {
+      control: 'number',
+      description: 'Logo auto-hide timeout in milliseconds (0 or undefined = no auto-hide)',
+    },
+    logoPositionX: {
+      control: { type: 'range', min: 0, max: 100, step: 1 },
+      description: 'Horizontal position as percentage (0-100)',
+    },
+    logoPositionY: {
+      control: { type: 'range', min: 0, max: 100, step: 1 },
+      description: 'Vertical position as percentage (0-100)',
+    },
+  },
 };
 
 export default meta;
@@ -134,6 +152,10 @@ const defaultCreation: Creation = {
   cardsCounterText: 'Card',
   endCardTitle: 'Summary',
   endCardType: 'list',
+  logoUrl: 'https://picsum.photos/100/100?random=logo',
+  logoSize: 100,
+  logoPositionX: 15,
+  logoPositionY: 15,
   texts: { _id: 'texts-1' },
   createdAt: '2023-01-01T00:00:00Z',
   updatedAt: '2023-01-01T00:00:00Z',
@@ -233,6 +255,79 @@ export const AllFeatures: Story = {
     historyTooltipBackgroundColor: '#FFFFFF',
     historyTooltipTimeout: 3000,
     initialMuted: true,
+    logoVisible: true,
+    logoUrl: 'https://picsum.photos/100/100?random=logo6',
+    logoSize: 100,
+    logoPositionX: 50,
+    logoPositionY: 10,
+    onCardSwiped: fn(),
+    onAllCardsSwiped: fn(),
+    onOpenHistory: fn(),
+  },
+};
+
+export const WithLogo: Story = {
+  render: renderContainer,
+  args: {
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    initialCards: sampleCards,
+    buttonStyle: 'vertical-emojis',
+    maxVisibleCards: 2,
+    volumeControlEnabled: true,
+    volumeControlPosition: 'top-right',
+    historyEnabled: true,
+    logoVisible: true,
+    initialMuted: true,
+    logoUrl: 'https://picsum.photos/100/100?random=logo6',
+    logoSize: 100,
+    logoPositionX: 50,
+    logoPositionY: 10,
+    onCardSwiped: fn(),
+    onAllCardsSwiped: fn(),
+    onOpenHistory: fn(),
+  },
+};
+
+export const WithLogoAutoHide: Story = {
+  render: renderContainer,
+  args: {
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    initialCards: sampleCards,
+    buttonStyle: 'vertical-emojis',
+    maxVisibleCards: 2,
+    volumeControlEnabled: true,
+    historyEnabled: true,
+    logoAutoHideTimeout: 3000,
+    logoVisible: true,
+    initialMuted: true,
+    logoUrl: 'https://picsum.photos/100/100?random=logo6',
+    logoSize: 100,
+    logoPositionX: 50,
+    logoPositionY: 10,
+    onCardSwiped: fn(),
+    onAllCardsSwiped: fn(),
+    onOpenHistory: fn(),
+  },
+};
+
+export const WithLogoHidden: Story = {
+  render: renderContainer,
+  args: {
+    monitorService: new DefaultMonitorService(),
+    dataService: new DefaultDataService(),
+    initialCards: sampleCards,
+    buttonStyle: 'vertical-emojis',
+    maxVisibleCards: 2,
+    volumeControlEnabled: true,
+    historyEnabled: true,
+    logoVisible: false,
+    initialMuted: true,
+    logoUrl: 'https://picsum.photos/100/100?random=logo6',
+    logoSize: 100,
+    logoPositionX: 15,
+    logoPositionY: 15,
     onCardSwiped: fn(),
     onAllCardsSwiped: fn(),
     onOpenHistory: fn(),
