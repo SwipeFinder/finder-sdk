@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import volumeOffSrc from '../../assets/icons/volume-off.svg';
 import volumeOnSrc from '../../assets/icons/volume-on.svg';
 import './VolumeControl.css';
@@ -35,15 +35,6 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
   onToggleMute,
   onVolumeChange,
 }) => {
-  const [localVolume, setLocalVolume] = useState(volume);
-
-  console.log('volume', volume);
-  // Sync local volume with prop
-  useEffect(() => {
-    setLocalVolume(volume);
-  }, [volume]);
-
-  // Determine slider position based on control position
   const sliderPosition = position === 'top-left' || position === 'bottom-left' ? 'right' : 'left';
 
   const handleClick = (e: React.MouseEvent) => {
@@ -52,11 +43,8 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
   };
 
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newVolume = parseFloat(e.target.value);
-    if (isMuted) {
-      onToggleMute();
-    }
-    setLocalVolume(newVolume);
+    const newVolume = parseFloat(e.target.value) || 1;
+    if (isMuted) onToggleMute();
     onVolumeChange(newVolume);
   };
 
@@ -64,7 +52,7 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
     return null;
   }
 
-  const positionStyles = (() => {
+  const positionStyles = useMemo(() => {
     switch (position) {
       case 'top-left':
         return { top: '10px', left: '10px' };
@@ -77,7 +65,7 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
       default:
         return { top: '10px', right: '10px' };
     }
-  })();
+  }, [position]);
 
   return (
     <div
@@ -115,7 +103,7 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
             min="0"
             max="1"
             step="0.01"
-            value={localVolume}
+            value={volume}
             onChange={handleVolumeChange}
             className="volume-slider-input"
             onClick={(e) => e.stopPropagation()}

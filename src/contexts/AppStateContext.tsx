@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useRef, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 import { Card, SwipeDirection, SwipeHistoryEntry } from '../lib/types';
 
 interface AppStateContextType {
@@ -11,7 +11,6 @@ interface AppStateContextType {
   userHasInteracted: boolean;
   isMuted: boolean;
   volume: number;
-  logoVisible: boolean;
   
   // Actions
   setCurrentCardIndex: (index: number) => void;
@@ -25,8 +24,6 @@ interface AppStateContextType {
   setIsMuted: (value: boolean) => void;
   setVolume: (value: number) => void;
   toggleMute: () => void;
-  setLogoVisible: (value: boolean) => void;
-  showLogo: (autoHideTimeout?: number) => void;
 }
 
 const AppStateContext = createContext<AppStateContextType | undefined>(undefined);
@@ -50,8 +47,6 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
   const [userHasInteracted, setUserHasInteracted] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(initialMuted);
   const [volume, setVolume] = useState<number>(initialVolume);
-  const [logoVisible, setLogoVisible] = useState<boolean>(true);
-  const logoTimeoutRef = useRef<number | null>(null);
 
   /**
    * Adds a swipe to history
@@ -110,36 +105,6 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
     setVolume(newVolume);
   }, []);
 
-  /**
-   * Show logo with optional auto-hide timeout
-   */
-  const showLogo = useCallback((autoHideTimeout?: number): void => {
-    // Clear any existing timeout
-    if (logoTimeoutRef.current !== null) {
-      clearTimeout(logoTimeoutRef.current);
-      logoTimeoutRef.current = null;
-    }
-
-    setLogoVisible(true);
-
-    // Set auto-hide timeout if provided
-    if (autoHideTimeout !== undefined && autoHideTimeout > 0) {
-      logoTimeoutRef.current = window.setTimeout(() => {
-        setLogoVisible(false);
-        logoTimeoutRef.current = null;
-      }, autoHideTimeout);
-    }
-  }, []);
-
-  // Cleanup timeout on unmount
-  useEffect(() => {
-    return () => {
-      if (logoTimeoutRef.current !== null) {
-        clearTimeout(logoTimeoutRef.current);
-      }
-    };
-  }, []);
-
   const value: AppStateContextType = {
     currentCardIndex,
     swipeHistory,
@@ -149,7 +114,6 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
     userHasInteracted,
     isMuted,
     volume,
-    logoVisible,
     setCurrentCardIndex,
     addSwipeToHistory,
     clearSwipeHistory,
@@ -161,8 +125,6 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
     setIsMuted,
     setVolume: handleVolumeChange,
     toggleMute,
-    setLogoVisible,
-    showLogo,
   };
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;

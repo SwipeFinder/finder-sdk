@@ -107,6 +107,7 @@ export const Default: Story = {
   args: {
     isMuted: true,
     volume: 0.5,
+    size: 30,
     visible: true,
     position: 'top-right',
     volumeControl: true,

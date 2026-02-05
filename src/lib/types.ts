@@ -121,8 +121,7 @@ export interface Creation {
   updatedAt: string;
   __v: number;
   hideLogoInActiveMode?: boolean;
-  logoPositionX?: number; // Horizontal position as percentage (0-100)
-  logoPositionY?: number; // Vertical position as percentage (0-100)
+  logoPosition?: string;
   logoSize?: number;
   logoUrl?: string;
 }
