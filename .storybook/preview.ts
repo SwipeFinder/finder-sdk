@@ -1,5 +1,5 @@
 import type { Preview } from '@storybook/react';
-import '../src/styles.css';
+import '../src/global.css';
 
 // Load hls-video-element for VideoCard component
 if (typeof window !== 'undefined' && !customElements.get('hls-video')) {

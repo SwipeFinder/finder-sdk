@@ -1,6 +1,38 @@
 .filters-button {
+  position: absolute;
+  bottom: var(--filters-bottom, 20px);
+  z-index: 1000;
+  padding: 8px 16px;
+  background-color: #007bff;
+  color: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 16px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: pre-wrap;
   transition: all 0.3s ease;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* Positioning classes */
+.filters-button.filters-left {
+  left: 20px;
+  right: auto;
+}
+
+.filters-button.filters-middle {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+
+.filters-button.filters-right {
+  left: auto;
+  right: 20px;
 }
 
 .filters-button:hover {
