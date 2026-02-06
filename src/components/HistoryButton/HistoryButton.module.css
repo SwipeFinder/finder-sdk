@@ -1,4 +1,4 @@
-.history-button {
+.historyButton {
   border-radius: 50%;
   border: none;
   cursor: pointer;
@@ -14,24 +14,24 @@
   appearance: none;
 }
 
-.history-cards-content {
+.historyCardsContent {
   margin: 12px 0;
 }
 
-.history-button:focus {
+.historyButton:focus {
   outline: none;
 }
 
-.history-button:active {
+.historyButton:active {
   outline: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-.history-button:focus-visible {
+.historyButton:focus-visible {
   outline: none;
 }
 
-.history-button img {
+.historyButton img {
   pointer-events: none;
 }
 

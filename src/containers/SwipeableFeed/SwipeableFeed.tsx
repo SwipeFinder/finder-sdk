@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
-import { Card, Creation, SwipeDirection } from '../../lib/types';
+import { Card } from '../../types/card';
 import { SwipeableCard } from '../../components/SwipeableCard/SwipeableCard';
 import { VerticalEmojisButtons, VerticalEmojisButton } from '../../components/VerticalEmojisButtons/VerticalEmojisButtons';
 import { SideEmojisButtons, SideEmojisButton } from '../../components/SideEmojisButtons/SideEmojisButtons';
@@ -11,6 +11,7 @@ import noEmojiSrc from '../../assets/emoji/regular/no.svg';
 import maybeEmojiSrc from '../../assets/emoji/regular/maybe.svg';
 import seenEmojiSrc from '../../assets/emoji/regular/seen.svg';
 import './SwipeableFeed.css';
+import { SwipeDirection } from '../../types/swipe';
 
 export type ButtonStyle = 'vertical-emojis' | 'side-emojis' | 'side-arrows';
 
@@ -18,7 +19,7 @@ export interface SwipeableFeedProps {
   /** Cards to display */
   cards: Card[];
   /** Creation configuration */
-  creation?: Creation | null;
+  creation?: any | null;
   /** Button style to use */
   buttonStyle?: ButtonStyle;
   /** Maximum number of visible cards in the stack */
@@ -203,7 +204,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
           sendImpressionEvent(nextCard.id);
           
           // Setup video playback for next card if it's a video
-          if (nextCard.type === 'video' && nextCard.video) {
+          if (nextCard.type === 'video' && nextCard.videoUrl) {
             // Find the video element for the next card
             setTimeout(() => {
               const nextCardElement = containerRef.current?.querySelector(`[id="${nextCard.id}"]`);

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import volumeOffSrc from '../../assets/icons/volume-off.svg';
 import volumeOnSrc from '../../assets/icons/volume-on.svg';
-import './VolumeControl.css';
+import styles from './VolumeControl.module.css';
 
 export interface VolumeControlProps {
   /** Current mute state */
@@ -67,9 +67,17 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
     }
   }, [position]);
 
+  // Get position-specific class
+  const positionClass = useMemo(() => {
+    if (position === 'top-right' || position === 'bottom-right') {
+      return styles.volumeControlTopRight || styles.volumeControlBottomRight;
+    }
+    return '';
+  }, [position]);
+
   return (
     <div
-      className={`volume-control volume-control-${position} ${className}`.trim()}
+      className={`${styles.volumeControl} ${positionClass} ${className}`.trim()}
       style={{
         ...positionStyles,
         position: 'absolute',
@@ -77,7 +85,7 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
       }}
     >
       <div
-        className="volume-control-button"
+        className={styles.volumeControlButton}
         onClick={handleClick}
         style={{
           height: size
@@ -91,7 +99,7 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
 
       {volumeControl && (
         <div
-          className={`volume-slider volume-slider-${sliderPosition}`}
+          className={`${styles.volumeSlider} ${sliderPosition === 'left' ? styles.volumeSliderLeft : styles.volumeSliderRight}`}
           onClick={(e) => e.stopPropagation()}
           style={{
             height: size,
@@ -105,7 +113,7 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
             step="0.01"
             value={volume}
             onChange={handleVolumeChange}
-            className="volume-slider-input"
+            className={styles.volumeSliderInput}
             onClick={(e) => e.stopPropagation()}
           />
         </div>

@@ -2,7 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { fn } from '@storybook/test';
 import React, { useState, useMemo } from 'react';
 import { HistoryDrawer } from './HistoryDrawer';
-import { SwipeHistoryEntry, Card, SwipeDirection, Creation } from '../../lib/types';
+import { SwipeHistoryEntry, SwipeDirection, SwipeOptionConfig } from '../../types/swipe';
+import { Card } from '../../types/card';
+
 
 const meta: Meta<typeof HistoryDrawer> = {
   title: 'Components/HistoryDrawer',
@@ -22,7 +24,7 @@ const sampleCards: Card[] = [
     id: '1',
     type: 'image',
     title: 'Card 1 - Liked',
-    image: 'https://picsum.photos/300/600?random=1',
+    imageUrl: 'https://picsum.photos/300/600?random=1',
     url: 'https://example.com/1',
     position: 1,
   },
@@ -30,7 +32,7 @@ const sampleCards: Card[] = [
     id: '2',
     type: 'image',
     title: 'Card 2 - Disliked',
-    image: 'https://picsum.photos/300/600?random=2',
+    imageUrl: 'https://picsum.photos/300/600?random=2',
     url: 'https://example.com/2',
     position: 2,
   },
@@ -38,8 +40,9 @@ const sampleCards: Card[] = [
     id: '3',
     type: 'video',
     title: 'Card 3 - Maybe',
-    video: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
-    videoThumbnail: 'https://image.mux.com/x36xhzz/thumbnail.jpg',
+    videoUrl: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+    videoThumbnail: 'https://picsum.photos/300/600?random=3',
+    summaryImage: 'https://picsum.photos/300/600?random=3',
     url: 'https://example.com/3',
     position: 3,
   },
@@ -47,7 +50,7 @@ const sampleCards: Card[] = [
     id: '4',
     type: 'image',
     title: 'Card 4 - Seen',
-    image: 'https://picsum.photos/300/600?random=4',
+    imageUrl: 'https://picsum.photos/300/600?random=4',
     url: 'https://example.com/4',
     position: 4,
   },
@@ -55,7 +58,7 @@ const sampleCards: Card[] = [
     id: '5',
     type: 'image',
     title: 'Card 5 - Liked',
-    image: 'https://picsum.photos/300/600?random=5',
+    imageUrl: 'https://picsum.photos/300/600?random=5',
     url: 'https://example.com/5',
     position: 5,
   },
@@ -91,7 +94,12 @@ const sampleHistory: SwipeHistoryEntry[] = [
 ];
 
 // Default swipe options
-const defaultSwipeOptions: Creation['swipeOptions'] = {
+const defaultSwipeOptions: {
+  right: SwipeOptionConfig;
+  left: SwipeOptionConfig;
+  up: SwipeOptionConfig;
+  down: SwipeOptionConfig;
+} = {
   right: { enabled: true, gesture: true, label: 'LIKE' },
   left: { enabled: true, gesture: true, label: 'NOPE' },
   up: { enabled: true, gesture: true, label: 'SAVE' },
@@ -208,7 +216,7 @@ export const LargeHistory: Story = {
           id: '6',
           type: 'image',
           title: 'Card 6',
-          image: 'https://picsum.photos/300/600?random=6',
+          imageUrl: 'https://picsum.photos/300/600?random=6',
           url: 'https://example.com/6',
           position: 6,
         },
@@ -220,7 +228,7 @@ export const LargeHistory: Story = {
           id: '7',
           type: 'image',
           title: 'Card 7',
-          image: 'https://picsum.photos/300/600?random=7',
+          imageUrl: 'https://picsum.photos/300/600?random=7',
           url: 'https://example.com/7',
           position: 7,
         },
@@ -232,7 +240,7 @@ export const LargeHistory: Story = {
           id: '8',
           type: 'video',
           title: 'Card 8 - Video',
-          video: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+          videoUrl: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
           videoThumbnail: 'https://image.mux.com/x36xhzz/thumbnail.jpg',
           url: 'https://example.com/8',
           position: 8,

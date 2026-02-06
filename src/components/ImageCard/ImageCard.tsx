@@ -1,9 +1,9 @@
 import React, { useEffect, useRef } from 'react';
-import { Card } from '../../lib/types';
-import './ImageCard.css';
+import { ImageCard as ImageCardType } from '../../types/card';
+import styles from './ImageCard.module.css';
 
 export interface ImageCardProps {
-  card: Card;
+  card: ImageCardType;
   /** Callback when image is loaded */
   onImageReady?: (imageElement: HTMLImageElement | null) => void;
   /** Whether the image should start loading */
@@ -74,25 +74,25 @@ export const ImageCard: React.FC<ImageCardProps> = ({
   return (
     <div
       id={card.id || undefined}
-      className={`card ${className}`.trim()}
+      className={`${styles.card} ${className}`.trim()}
     >
-      {card.image && ready && (
+      {card.imageUrl && ready && (
         <img
           ref={imageRef}
-          src={card.image}
+          src={card.imageUrl}
           alt={card.title || ''}
           loading={lazyLoad ? 'lazy' : 'eager'}
         />
       )}
 
       {/* Gradients */}
-      {gradients.showBottom && <div className="gradient-bottom" />}
-      {gradients.showTop && <div className="gradient-top" />}
+      {gradients.showBottom && <div className={styles.gradientBottom} />}
+      {gradients.showTop && <div className={styles.gradientTop} />}
 
       {/* Card Content */}
-      <div className="card-content">
+      <div className={styles.cardContent}>
         <div
-          className="card-name"
+          className={styles.cardName}
           style={{
             fontSize: `${cardTitleSize}px`,
             bottom: `${cardTitlePosition}%`,

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Category, FilterChangeCallback } from '../../lib/types';
+import { Category } from '../../types/category';
 import { Drawer } from '../Drawer/Drawer';
 
 export interface FiltersDrawerProps {
@@ -14,7 +14,7 @@ export interface FiltersDrawerProps {
   /** Currently selected category IDs */
   selectedCategories?: string[];
   /** Callback when filter selection changes */
-  onFilterChange?: FilterChangeCallback;
+  onFilterChange?: (selectedCategories: string[]) => void;
   /** Close button text for drawer */
   closeButtonText?: string;
   /** Whether drawer should be scoped to parent container */
@@ -148,11 +148,11 @@ export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
               </div>
               {categories.map((category) => (
                 <div
-                  key={category._id}
-                  style={getPillStyle(category._id, selectedCategoriesSet.has(category._id))}
-                  onMouseEnter={() => setHoveredPillId(category._id)}
+                  key={category.id}
+                  style={getPillStyle(category.id, selectedCategoriesSet.has(category.id))}
+                  onMouseEnter={() => setHoveredPillId(category.id)}
                   onMouseLeave={() => setHoveredPillId(null)}
-                  onClick={() => toggleCategorySelection(category._id)}
+                  onClick={() => toggleCategorySelection(category.id)}
                 >
                   {category.name}
                 </div>

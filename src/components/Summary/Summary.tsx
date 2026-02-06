@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Card, SwipeDirection } from '../../lib/types';
+import { Card } from '../../types/card';
+import { SwipeDirection, SwipeOptionConfig } from '../../types/swipe';
 import { CardList } from '../CardList/CardList';
-import './Summary.css';
+import styles from './Summary.module.css';
 
 // Import emoji SVG assets
 import yesEmojiSrc from '../../assets/emoji/regular/yes.svg';
@@ -9,11 +10,6 @@ import noEmojiSrc from '../../assets/emoji/regular/no.svg';
 import maybeEmojiSrc from '../../assets/emoji/regular/maybe.svg';
 import seenEmojiSrc from '../../assets/emoji/regular/seen.svg';
 
-export interface SwipeOptionConfig {
-  enabled: boolean;
-  label: string;
-  gesture?: boolean;
-}
 
 export interface SummaryProps {
   /** Cards grouped by swipe direction */
@@ -104,6 +100,15 @@ export const Summary: React.FC<SummaryProps> = ({
       down: 'seen',
     };
     return actionMap[direction];
+  };
+
+  // Get emoji button class based on action and active state
+  const getEmojiButtonClass = (actionName: string, isActive: boolean): string => {
+    const baseClass = styles.summaryEmojiButton;
+    const actionClass = styles[`summaryEmoji${actionName.charAt(0).toUpperCase() + actionName.slice(1)}` as keyof typeof styles] || '';
+    const activeClass = isActive ? styles.summaryEmojiButtonActive : '';
+    const actionActiveClass = isActive ? (styles[`summaryEmoji${actionName.charAt(0).toUpperCase() + actionName.slice(1)}Active` as keyof typeof styles] || '') : '';
+    return `${baseClass} ${actionClass} ${activeClass} ${actionActiveClass}`.trim();
   };
 
   // Get available swipe options (enabled ones)
@@ -210,31 +215,30 @@ export const Summary: React.FC<SummaryProps> = ({
   };
 
   return (
-    <div className={`summary-container ${className}`.trim()} style={containerStyle}>
+    <div className={`${styles.summaryContainer} ${className}`.trim()} style={containerStyle}>
       {/* Tabs */}
-      <div className="summary-tabs" style={tabsStyle}>
+      <div className={styles.summaryTabs} style={tabsStyle}>
         {availableOptions.map((option) => {
           const isActive = activeTab === option.key;
+          const actionName = getActionName(option.key);
           return (
             <div
               key={option.key}
-              className={`summary-tab ${isActive ? 'active' : ''}`}
+              className={`${styles.summaryTab} ${isActive ? styles.summaryTabActive : ''}`}
               style={{ width: `${tabWidth}%`, boxSizing: 'border-box' }}
               onClick={() => setActiveTab(option.key)}
             >
-              <div className={`summary-emoji-item ${isActive ? 'active' : ''}`}>
+              <div className={`${styles.summaryEmojiItem} ${isActive ? styles.summaryEmojiItemActive : ''}`}>
                 <div
-                  className={`summary-emoji-button summary-emoji-${getActionName(option.key)} ${
-                    isActive ? 'active' : ''
-                  }`.trim()}
+                  className={getEmojiButtonClass(actionName, isActive)}
                 >
                   <img
                     src={emojiCache[option.key]}
                     alt={option.config.label}
-                    className="summary-emoji-icon"
+                    className={styles.summaryEmojiIcon}
                   />
                 </div>
-                <span className="summary-emoji-label">{option.config.label}</span>
+                <span className={styles.summaryEmojiLabel}>{option.config.label}</span>
               </div>
             </div>
           );
@@ -242,7 +246,7 @@ export const Summary: React.FC<SummaryProps> = ({
       </div>
 
       {/* Content */}
-      <div className="summary-content" style={contentStyle}>
+      <div className={styles.summaryContent} style={contentStyle}>
         {availableOptions.map((option) => {
           const isActive = activeTab === option.key;
           const cards = getCardsForDirection(option.key);
@@ -251,21 +255,21 @@ export const Summary: React.FC<SummaryProps> = ({
           return (
             <div
               key={option.key}
-              className={`summary-panel ${isActive ? 'active' : ''}`}
+              className={`${styles.summaryPanel} ${isActive ? styles.summaryPanelActive : ''}`}
               data-panel={option.key}
               style={{
                 minHeight: 0, // Important for flex children to respect overflow
               }}
             >
               {cards.length === 0 ? (
-                <div className="summary-empty-state" style={{ color: cardItemTextColor }}>
-                  <h3 className="summary-empty-state-text">No cards</h3>
+                <div className={styles.summaryEmptyState} style={{ color: cardItemTextColor }}>
+                  <h3 className={styles.summaryEmptyStateText}>No cards</h3>
                 </div>
               ) : (
                 <>
                   {explanationText && (
                     <div
-                      className={`summary-explaination summary-explaination-${option.key}`}
+                      className={`${styles.summaryExplaination} ${styles[`summaryExplaination${option.key.charAt(0).toUpperCase() + option.key.slice(1)}` as keyof typeof styles] || ''}`}
                       style={explanationStyle}
                     >
                       {explanationText}
@@ -290,7 +294,7 @@ export const Summary: React.FC<SummaryProps> = ({
       {/* Share Button */}
       {onShareClick && (
         <button
-          className="summary-share-button-fixed"
+          className={styles.summaryShareButtonFixed}
           onClick={handleShareClick}
           aria-label="Share"
         >

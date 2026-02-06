@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, ReactNode } from 'react';
 import closeIcon from '../../assets/icons/close.svg';
-import './Drawer.css';
+import styles from './Drawer.module.css';
 
 export interface DrawerProps {
   isOpen: boolean;
@@ -170,8 +170,8 @@ export const Drawer: React.FC<DrawerProps> = ({
     ...(maxHeight && { maxHeight }),
   };
 
-  const drawerClasses = `drawer ${scoped ? 'drawer-scoped' : ''} ${className} ${isAnimating ? 'drawer-open' : ''}`.trim();
-  const overlayClasses = `drawer-overlay ${scoped ? 'drawer-overlay-scoped' : ''} ${isAnimating ? 'drawer-overlay-visible' : ''}`.trim();
+  const drawerClasses = `${styles.drawer} ${scoped ? styles.drawerScoped : ''} ${className} ${isAnimating ? styles.drawerOpen : ''}`.trim();
+  const overlayClasses = `${styles.drawerOverlay} ${scoped ? styles.drawerOverlayScoped : ''} ${isAnimating ? styles.drawerOverlayVisible : ''}`.trim();
 
   // Don't render anything when drawer is closed
   if (!isOpen) {
@@ -196,18 +196,18 @@ export const Drawer: React.FC<DrawerProps> = ({
         onKeyDown={handleKeyDown}
         tabIndex={-1}
       >
-        {showHandle && <div className="drawer-handle" />}
-        <div className="drawer-content">{children}</div>
+        {showHandle && <div className={styles.drawerHandle} />}
+        <div className={styles.drawerContent}>{children}</div>
         {showCloseButton && (
           <button
-            className="drawer-close-button"
+            className={styles.drawerCloseButton}
             onClick={onClose}
             aria-label="Close drawer"
           >
             <img
               src={closeIcon}
               alt="Close"
-              className="drawer-close-icon"
+              className={styles.drawerCloseIcon}
             />
             {closeButtonText}
           </button>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import playCardIcon from '../../assets/icons/play-cards.svg';
-import './HistoryButton.css';
+import styles from './HistoryButton.module.css';
 
 export interface HistoryButtonProps {
   /** Whether local history is enabled */
@@ -97,7 +97,7 @@ export const HistoryButton: React.FC<HistoryButtonProps> = ({
 
   return (
     <button
-      className={`history-button ${className}`.trim()}
+      className={`${styles.historyButton} ${className}`.trim()}
       onClick={handleButtonClick}
       aria-label="Open history"
       style={{

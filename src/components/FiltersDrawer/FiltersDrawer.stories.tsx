@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { FiltersDrawer } from './FiltersDrawer';
-import { Category } from '../../lib/types';
+import { Category } from '../../types/category';
 import { fn } from '@storybook/test';
 
 const meta: Meta<typeof FiltersDrawer> = {
@@ -32,12 +32,12 @@ type Story = StoryObj<typeof FiltersDrawer>;
 
 // Sample categories
 const sampleCategories: Category[] = [
-  { _id: '1', name: 'Electronics' },
-  { _id: '2', name: 'Clothing' },
-  { _id: '3', name: 'Home & Garden' },
-  { _id: '4', name: 'Sports' },
-  { _id: '5', name: 'Books' },
-  { _id: '6', name: 'Toys' },
+  { id: '1', name: 'Electronics' },
+  { id: '2', name: 'Clothing' },
+  { id: '3', name: 'Home & Garden' },
+  { id: '4', name: 'Sports' },
+  { id: '5', name: 'Books' },
+  { id: '6', name: 'Toys' },
 ];
 
 // Wrapper component for interactive stories
@@ -161,12 +161,12 @@ export const ManyCategories: Story = {
     categoriesTitle: 'Categories',
     categories: [
       ...sampleCategories,
-      { _id: '7', name: 'Automotive' },
-      { _id: '8', name: 'Health & Beauty' },
-      { _id: '9', name: 'Food & Beverages' },
-      { _id: '10', name: 'Pet Supplies' },
-      { _id: '11', name: 'Office Supplies' },
-      { _id: '12', name: 'Music & Movies' },
+      { id: '7', name: 'Automotive' },
+      { id: '8', name: 'Health & Beauty' },
+      { id: '9', name: 'Food & Beverages' },
+      { id: '10', name: 'Pet Supplies' },
+      { id: '11', name: 'Office Supplies' },
+      { id: '12', name: 'Music & Movies' },
     ],
     selectedCategories: [],
     closeButtonText: 'Close',

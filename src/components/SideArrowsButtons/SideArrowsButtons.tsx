@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, useAnimationControls } from 'motion/react';
 import { HorizontalCtaTooltip } from '../HorizontalCtaTooltip/HorizontalCtaTooltip';
-import './SideArrowsButtons.css';
+import styles from './SideArrowsButtons.module.css';
 
 export interface SideArrowsButton {
   id: string;
@@ -57,15 +57,15 @@ const ArrowIcon: React.FC<{ direction: 'left' | 'right' | 'up' | 'down'; size?: 
   const getArrowClass = () => {
     switch (direction) {
       case 'right':
-        return 'arrow-right';
+        return styles.arrowRight;
       case 'left':
-        return 'arrow-left';
+        return styles.arrowLeft;
       case 'up':
-        return 'arrow-up';
+        return styles.arrowUp;
       case 'down':
-        return 'arrow-down';
+        return styles.arrowDown;
       default:
-        return 'arrow-right';
+        return styles.arrowRight;
     }
   };
 
@@ -154,12 +154,14 @@ const ArrowButton: React.FC<{
     }
   };
 
+  const positionClass = styles[`sideButton${position.charAt(0).toUpperCase() + position.slice(1)}` as keyof typeof styles] || '';
+  
   return (
-    <div className={`side-button-container side-button-${position}`}>
+    <div className={`${styles.sideButtonContainer} ${positionClass}`}>
       <motion.button
         onClick={handleTap}
         onContextMenu={(e) => e.preventDefault()}
-        className={`side-button ${button.action}-btn ${buttonClass || ''}`.trim()}
+        className={`${styles.sideButton} ${button.action}-btn ${buttonClass || ''}`.trim()}
         animate={controls}
         whileHover={{
           scale: 1.1,
@@ -177,7 +179,7 @@ const ArrowButton: React.FC<{
         aria-label={button.altText}
       >
         <div 
-          className="button-content"
+          className={styles.buttonContent}
           style={{
             width: `${iconSize}px`,
             height: `${iconSize}px`,
@@ -186,7 +188,7 @@ const ArrowButton: React.FC<{
           <ArrowIcon direction={arrowDirection} size={iconSize} />
         </div>
         {/* Label inside button */}
-        <span className={`button-label ${labelClass || ''}`.trim()}>
+        <span className={`${styles.buttonLabel} ${labelClass || ''}`.trim()}>
           {button.label}
         </span>
       </motion.button>
@@ -242,9 +244,9 @@ export const SideArrowsButtons: React.FC<SideArrowsButtonsProps> = ({
   return (
     <div
       id={id}
-      className={`side-buttons-container ${containerClass || ''} ${className}`.trim()}
+      className={`${styles.sideButtonsContainer} ${containerClass || ''} ${className}`.trim()}
     >
-      <div className="side-buttons-wrapper">
+      <div className={styles.sideButtonsWrapper}>
         {/* Maybe button on the top */}
         {maybeButton && (
           <ArrowButton

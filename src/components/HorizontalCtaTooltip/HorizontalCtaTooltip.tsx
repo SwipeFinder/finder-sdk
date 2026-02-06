@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { CardTooltipSettings } from '../../lib/types';
-import './HorizontalCtaTooltip.css';
+import styles from './HorizontalCtaTooltip.module.css';
 
 export interface HorizontalCtaTooltipProps {
   /** Current card ID (optional, for per-card tooltip settings) */
@@ -20,7 +19,7 @@ export interface HorizontalCtaTooltipProps {
   /** Tooltip bottom offset in pixels */
   tooltipBottomOffset?: number;
   /** Per-card tooltip settings (keyed by card ID) */
-  assetTooltips?: Record<string, CardTooltipSettings>;
+  assetTooltips?: Record<string, any>;
   /** Callback when first swipe occurs */
   onFirstSwipe?: () => void;
   /** Additional CSS class name */
@@ -46,7 +45,7 @@ export const HorizontalCtaTooltip: React.FC<HorizontalCtaTooltipProps> = ({
   const previousCardIndexRef = useRef(externalCurrentCardIndex);
 
   // Get current card config from assetTooltips
-  const currentCardConfig: CardTooltipSettings | null = currentCardId
+  const currentCardConfig: any | null = currentCardId
     ? (assetTooltips[currentCardId]?.enabled ? assetTooltips[currentCardId] : null)
     : null;
 
@@ -127,7 +126,7 @@ export const HorizontalCtaTooltip: React.FC<HorizontalCtaTooltipProps> = ({
 
   return (
     <div
-      className={`horizontal-cta-tooltip ${className}`.trim()}
+      className={`${styles.horizontalCtaTooltip} ${className}`.trim()}
       style={{
         opacity: isVisible ? 1 : 0,
         pointerEvents: isVisible ? 'auto' : 'none',

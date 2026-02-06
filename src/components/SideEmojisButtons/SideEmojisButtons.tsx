@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, useAnimationControls } from 'motion/react';
-import './SideEmojisButtons.css';
+import styles from './SideEmojisButtons.module.css';
 
 export interface SideEmojisButton {
   id: string;
@@ -30,15 +30,15 @@ const ArrowIcon: React.FC<{ direction: 'left' | 'right' | 'up' | 'down'; size?: 
   const getArrowClass = () => {
     switch (direction) {
       case 'right':
-        return 'arrow-right';
+        return styles.arrowRight;
       case 'left':
-        return 'arrow-left';
+        return styles.arrowLeft;
       case 'up':
-        return 'arrow-up';
+        return styles.arrowUp;
       case 'down':
-        return 'arrow-down';
+        return styles.arrowDown;
       default:
-        return 'arrow-right';
+        return styles.arrowRight;
     }
   };
 
@@ -128,12 +128,14 @@ const EmojiButton: React.FC<{
     }
   };
 
+  const positionClass = styles[`sideButton${position.charAt(0).toUpperCase() + position.slice(1)}` as keyof typeof styles] || '';
+  
   return (
-    <div className={`side-button-container side-button-${position}`}>
+    <div className={`${styles.sideButtonContainer} ${positionClass}`}>
       <motion.button
         onClick={handleTap}
         onContextMenu={(e) => e.preventDefault()}
-        className={`side-button ${button.action}-btn ${buttonClass || ''}`.trim()}
+        className={`${styles.sideButton} ${button.action}-btn ${buttonClass || ''}`.trim()}
         animate={controls}
         whileHover={{
           scale: 1.1,
@@ -151,7 +153,7 @@ const EmojiButton: React.FC<{
         aria-label={button.altText}
       >
         <div 
-          className="button-content"
+          className={styles.buttonContent}
           style={{
             width: `${iconSize}px`,
             height: `${iconSize}px`,
@@ -159,7 +161,7 @@ const EmojiButton: React.FC<{
         >
           {/* Arrow - shown by default, hidden when emoji is shown during active animation */}
           <div
-            className="arrow-wrapper"
+            className={styles.arrowWrapper}
             style={{
               opacity: isActive && showEmoji ? 0 : 1,
               transition: 'opacity 0.15s ease',
@@ -169,7 +171,7 @@ const EmojiButton: React.FC<{
           </div>
           {/* Emoji - shown during active animation */}
           <div
-            className="emoji-wrapper"
+            className={styles.emojiWrapper}
             style={{
               opacity: isActive && showEmoji ? 1 : 0,
               transition: 'opacity 0.15s ease',
@@ -178,7 +180,7 @@ const EmojiButton: React.FC<{
             <img
               src={button.icon}
               alt={button.altText}
-              className="emoji-icon"
+              className={styles.emojiIcon}
               style={{
                 width: `${iconSize}px`,
                 height: `${iconSize}px`,
@@ -187,7 +189,7 @@ const EmojiButton: React.FC<{
           </div>
         </div>
         {/* Label inside button */}
-        <span className={`button-label ${labelClass || ''}`.trim()}>
+        <span className={`${styles.buttonLabel} ${labelClass || ''}`.trim()}>
           {button.label}
         </span>
       </motion.button>
@@ -256,9 +258,9 @@ export const SideEmojisButtons: React.FC<SideEmojisButtonsProps> = ({
   return (
     <div
       id={id}
-      className={`side-buttons-container ${containerClass || ''} ${className}`.trim()}
+      className={`${styles.sideButtonsContainer} ${containerClass || ''} ${className}`.trim()}
     >
-      <div className="side-buttons-wrapper">
+      <div className={styles.sideButtonsWrapper}>
         {/* Maybe button on the top */}
         {maybeButton && (
           <EmojiButton

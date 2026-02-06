@@ -1,5 +1,12 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
-import { Card, SwipeDirection, SwipeHistoryEntry } from '../lib/types';
+import { Card } from '../types/card';
+
+type SwipeDirection = 'left' | 'right' | 'up' | 'down';
+type SwipeHistoryEntry = {
+  direction: SwipeDirection;
+  card: Card;
+  timestamp: number;
+};
 
 interface AppStateContextType {
   // State
@@ -11,7 +18,7 @@ interface AppStateContextType {
   userHasInteracted: boolean;
   isMuted: boolean;
   volume: number;
-  
+  logoVisible: boolean;
   // Actions
   setCurrentCardIndex: (index: number) => void;
   addSwipeToHistory: (direction: SwipeDirection, card: Card) => void;
@@ -24,6 +31,7 @@ interface AppStateContextType {
   setIsMuted: (value: boolean) => void;
   setVolume: (value: number) => void;
   toggleMute: () => void;
+  showLogo: (timeout: number) => void;
 }
 
 const AppStateContext = createContext<AppStateContextType | undefined>(undefined);
@@ -47,7 +55,7 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
   const [userHasInteracted, setUserHasInteracted] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(initialMuted);
   const [volume, setVolume] = useState<number>(initialVolume);
-
+  const [logoVisible, setLogoVisible] = useState<boolean>(true);
   /**
    * Adds a swipe to history
    * If card already exists in history, removes previous entry and adds new one
@@ -105,6 +113,15 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
     setVolume(newVolume);
   }, []);
 
+  /**
+   * Show logo
+   */
+  const showLogo = useCallback((timeout: number): void => {
+    setTimeout(() => {
+      setLogoVisible(true);
+    }, timeout);
+  }, [setLogoVisible]);
+
   const value: AppStateContextType = {
     currentCardIndex,
     swipeHistory,
@@ -114,6 +131,7 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
     userHasInteracted,
     isMuted,
     volume,
+    logoVisible,
     setCurrentCardIndex,
     addSwipeToHistory,
     clearSwipeHistory,
@@ -125,6 +143,7 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
     setIsMuted,
     setVolume: handleVolumeChange,
     toggleMute,
+    showLogo,
   };
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;

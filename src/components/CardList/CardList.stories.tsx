@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { CardList } from './CardList';
-import { Card } from '../../lib/types';
+import { Card } from '../../types/card';
 
 const meta: Meta<typeof CardList> = {
   title: 'Components/CardList',
@@ -21,7 +21,7 @@ const sampleCards: Card[] = [
     type: 'image',
     title: 'Sample Product 1',
     url: 'https://example.com/product/1',
-    image: 'https://picsum.photos/300/300?random=1',
+    imageUrl: 'https://picsum.photos/300/300?random=1',
     price: 99.99,
     currency: 'USD',
     position: 1,
@@ -31,7 +31,7 @@ const sampleCards: Card[] = [
     type: 'image',
     title: 'Sample Product 2',
     url: 'https://example.com/product/2',
-    image: 'https://picsum.photos/300/300?random=2',
+    imageUrl: 'https://picsum.photos/300/300?random=2',
     price: 149.99,
     currency: 'USD',
     position: 2,
@@ -41,6 +41,7 @@ const sampleCards: Card[] = [
     type: 'image',
     title: 'Product Without Image',
     url: 'https://example.com/product/3',
+    imageUrl: '',
     price: 79.99,
     currency: 'EUR',
     position: 3,
@@ -52,6 +53,7 @@ const sampleCards: Card[] = [
     url: 'https://example.com/product/4',
     videoThumbnail: 'https://picsum.photos/300/300?random=4',
     summaryImage: 'https://picsum.photos/300/300?random=5',
+    videoUrl: 'https://example.com/product/4',
     price: 199.99,
     currency: 'USD',
     position: 4,

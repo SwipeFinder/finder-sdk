@@ -1,9 +1,9 @@
 import React, { useEffect, useRef } from 'react';
-import { Card } from '../../lib/types';
-import './VideoCard.css';
+import { VideoCard as VideoCardType } from '../../types/card';
+import styles from './VideoCard.module.css';
 
 export interface VideoCardProps {
-  card: Card;
+  card: VideoCardType;
   cardIndex?: number;
   /** Whether the card is currently active/visible */
   isActive?: boolean;
@@ -76,12 +76,12 @@ export const VideoCard: React.FC<VideoCardProps> = ({
 
   // Set video attributes after mount
   useEffect(() => {
-    if (!videoRef.current || !card.video) return;
+    if (!videoRef.current || !card.videoUrl) return;
 
     const videoElement = videoRef.current;
     
     // Set src attribute
-    videoElement.setAttribute('src', card.video);
+    videoElement.setAttribute('src', card.videoUrl);
     
     // Set poster if available
     if (card.videoThumbnail) {
@@ -94,7 +94,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
 
     // Set initial mute state from prop
     videoElement.muted = isMuted;
-  }, [card.video, card.videoThumbnail, isMuted]);
+  }, [card.videoUrl, card.videoThumbnail, isMuted]);
 
   // Determine gradient classes
   const getGradientClasses = (): { showTop: boolean; showBottom: boolean } => {
@@ -117,17 +117,17 @@ export const VideoCard: React.FC<VideoCardProps> = ({
   return (
     <div
       id={card.id || undefined}
-      className={`card ${className}`.trim()}
+      className={`${styles.card} ${className}`.trim()}
     >
       {/* Video Container */}
-      {card.video && ready && (
-        <div className="video-container">
+      {card.videoUrl && ready && (
+        <div className={styles.videoContainer}>
           {/* @ts-ignore - hls-video is a custom element */}
           <hls-video
             ref={videoRef}
             id={`video-card-${card.id}`}
-            class="card-video"
-            src={card.video}
+            class={styles.cardVideo}
+            src={card.videoUrl}
             muted={isMuted}
             loop={true}
             playsInline={true}
@@ -138,13 +138,13 @@ export const VideoCard: React.FC<VideoCardProps> = ({
       )}
 
       {/* Gradients */}
-      {gradients.showBottom && <div className="gradient-bottom" />}
-      {gradients.showTop && <div className="gradient-top" />}
+      {gradients.showBottom && <div className={styles.gradientBottom} />}
+      {gradients.showTop && <div className={styles.gradientTop} />}
 
       {/* Card Content */}
-      <div className="card-content">
+      <div className={styles.cardContent}>
         <div
-          className="card-name"
+          className={styles.cardName}
           style={{
             fontSize: `${cardTitleSize}px`,
             bottom: `${cardTitlePosition}%`,

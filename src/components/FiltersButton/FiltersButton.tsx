@@ -1,5 +1,5 @@
 import React from 'react';
-import './FiltersButton.css';
+import styles from './FiltersButton.module.css';
 
 export interface FiltersButtonProps {
   /** Whether filters are enabled */
@@ -77,7 +77,7 @@ export const FiltersButton: React.FC<FiltersButtonProps> = ({
 
   return (
     <button
-      className={`filters-button ${className}`.trim()}
+      className={`${styles.filtersButton} ${className}`.trim()}
       style={buttonStyle}
       onClick={handleButtonClick}
       onFocus={(e) => e.currentTarget.blur()}

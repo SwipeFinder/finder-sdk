@@ -1,18 +1,18 @@
-.history-drawer-content {
+.historyDrawerContent {
   height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
-.history-drawer-content .summary-container {
+.historyDrawerContent :global(.summary-container) {
   height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
-.history-drawer-empty {
+.historyDrawerEmpty {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -23,17 +23,17 @@
   color: #666;
 }
 
-.history-drawer-empty p {
+.historyDrawerEmpty p {
   margin: 8px 0;
   font-size: 16px;
 }
 
-.history-drawer-empty-hint {
+.historyDrawerEmptyHint {
   font-size: 14px;
   color: #999;
 }
 
-.history-drawer-title {
+.historyDrawerTitle {
   margin: 0 0 16px 0;
   padding: 20px 20px 0 20px;
   font-size: 20px;
@@ -41,34 +41,34 @@
   color: #333;
 }
 
-.history-drawer-list {
+.historyDrawerList {
   height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
-.history-drawer-list .card-list-container {
+.historyDrawerList :global(.card-list-container) {
   flex: 1;
   overflow-y: auto;
 }
 
-.history-drawer-grouped {
+.historyDrawerGrouped {
   height: 100%;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
 }
 
-.history-drawer-group {
+.historyDrawerGroup {
   margin-bottom: 24px;
 }
 
-.history-drawer-group:last-child {
+.historyDrawerGroup:last-child {
   margin-bottom: 0;
 }
 
-.history-drawer-group-title {
+.historyDrawerGroupTitle {
   margin: 0 0 12px 0;
   padding: 20px 20px 0 20px;
   font-size: 18px;
@@ -76,20 +76,22 @@
   color: #333;
 }
 
-.history-drawer-group:first-child .history-drawer-group-title {
+.historyDrawerGroup:first-child .historyDrawerGroupTitle {
   padding-top: 20px;
 }
 
-.history-drawer-group .card-list-container {
+.historyDrawerGroup :global(.card-list-container) {
   padding-top: 0;
 }
 
-.history-drawer .drawer-content {
+.historyDrawer :global(.drawer-content) {
   padding: 20px 0;
 }
-.history-drawer .drawer-content .summary-tabs {
+
+.historyDrawer :global(.drawer-content) :global(.summary-tabs) {
   background-color: transparent !important;
 }
-.history-drawer .drawer-content .summary-content {
+
+.historyDrawer :global(.drawer-content) :global(.summary-content) {
   background-color: transparent !important;
 }

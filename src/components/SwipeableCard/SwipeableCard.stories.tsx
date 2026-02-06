@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { useState, useCallback } from 'react';
 import { fn } from '@storybook/test';
 import { SwipeableCard } from './SwipeableCard';
-import { Card, Creation } from '../../lib/types';
+import { Card } from '../../types/card';
 
 const meta: Meta<typeof SwipeableCard> = {
   title: 'Components/SwipeableCard',
@@ -55,7 +55,7 @@ const sampleImageCard: Card = {
   id: '1',
   type: 'image',
   title: 'Sample Image Card',
-  image: 'https://picsum.photos/300/600?random=1',
+  imageUrl: 'https://picsum.photos/300/600?random=1',
   url: 'https://example.com',
   position: 1,
 };
@@ -65,14 +65,15 @@ const sampleVideoCard: Card = {
   id: '2',
   type: 'video',
   title: 'Sample Video Card',
-  video: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
-  videoThumbnail: 'https://image.mux.com/x36xhzz/thumbnail.jpg',
+  videoUrl: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+  videoThumbnail: 'https://picsum.photos/300/600?random=3',
+  summaryImage: 'https://picsum.photos/300/600?random=4',
   url: 'https://example.com',
   position: 2,
 };
 
 // Sample creation with all swipe options enabled
-const defaultCreation: Creation = {
+const defaultCreation: any = {
   _id: '1',
   name: 'Test Creation',
   type: 'swipe',

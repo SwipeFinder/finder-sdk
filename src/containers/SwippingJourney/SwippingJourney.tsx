@@ -2,7 +2,6 @@ import React, { useMemo, useState, useCallback, useEffect } from 'react';
 import { InteractiveFeed, InteractiveFeedProps } from '../InteractiveFeed/InteractiveFeed';
 import { Summary } from '../../components/Summary/Summary';
 import { useAppState } from '../../contexts/AppStateContext';
-import { Card, Category, Creation, SwipeDirection } from '../../lib/types';
 import './SwippingJourney.css';
 
 export interface SwippingJourneyProps extends Omit<InteractiveFeedProps, 'onAllCardsSwiped'> {

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useCallback, useState } from 'react';
 import { ImageCard } from './ImageCard';
-import { Card } from '../../lib/types';
+import { ImageCard as ImageCardType } from '../../types/card';
 
 const meta: Meta<typeof ImageCard> = {
   title: 'Components/ImageCard',
@@ -57,10 +57,10 @@ const ImageCardWrapper = (args: any) => {
 };
 
 // Sample card
-const sampleCard: Card = {
+const sampleCard: ImageCardType = {
   id: '1',
   title: 'Sample Card Title',
-  image: 'https://picsum.photos/300/600?random=1',
+  imageUrl: 'https://picsum.photos/300/600?random=1',
   type: 'image',
 };
 

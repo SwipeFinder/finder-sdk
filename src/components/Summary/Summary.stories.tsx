@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { Summary, SummaryProps } from './Summary';
-import { Card } from '../../lib/types';
+import { Card } from '../../types/card';
 
 const meta: Meta<typeof Summary> = {
   title: 'Components/Summary',
@@ -21,7 +21,7 @@ const sampleCards: Card[] = [
     type: 'image',
     title: 'Sample Product 1',
     url: 'https://example.com/product/1',
-    image: 'https://picsum.photos/300/300?random=1',
+    imageUrl: 'https://picsum.photos/300/300?random=1',
     price: 99.99,
     currency: 'USD',
     position: 1,
@@ -31,7 +31,7 @@ const sampleCards: Card[] = [
     type: 'image',
     title: 'Sample Product 2',
     url: 'https://example.com/product/2',
-    image: 'https://picsum.photos/300/300?random=2',
+    imageUrl: 'https://picsum.photos/300/300?random=2',
     price: 149.99,
     currency: 'USD',
     position: 2,
@@ -41,6 +41,7 @@ const sampleCards: Card[] = [
     type: 'image',
     title: 'Product Without Image',
     url: 'https://example.com/product/3',
+    imageUrl: 'https://picsum.photos/300/300?random=3',
     price: 79.99,
     currency: 'EUR',
     position: 3,
@@ -50,6 +51,7 @@ const sampleCards: Card[] = [
     type: 'video',
     title: 'Video Product',
     url: 'https://example.com/product/4',
+    videoUrl: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
     videoThumbnail: 'https://picsum.photos/300/300?random=4',
     summaryImage: 'https://picsum.photos/300/300?random=5',
     price: 199.99,
@@ -61,7 +63,7 @@ const sampleCards: Card[] = [
     type: 'image',
     title: 'Another Product',
     url: 'https://example.com/product/5',
-    image: 'https://picsum.photos/300/300?random=6',
+    imageUrl: 'https://picsum.photos/300/300?random=6',
     price: 249.99,
     currency: 'USD',
     position: 5,

@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import { Drawer } from '../Drawer/Drawer';
 import { Summary } from '../Summary/Summary';
-import { SwipeHistoryEntry, SwipeDirection, Creation, SwipeOptionConfig } from '../../lib/types';
-import './HistoryDrawer.css';
+import { SwipeHistoryEntry, SwipeDirection, SwipeOptionConfig } from '../../types/swipe';
+import styles from './HistoryDrawer.module.css';
 
 export interface HistoryDrawerProps {
   /** Whether the drawer is open */
@@ -14,7 +14,12 @@ export interface HistoryDrawerProps {
   /** Function to get cards by direction */
   getCardsByDirection: (direction: SwipeDirection) => any[];
   /** Swipe options configuration (for labels) */
-  swipeOptions?: Creation['swipeOptions'];
+  swipeOptions?: {
+    right: SwipeOptionConfig;
+    left: SwipeOptionConfig;
+    up: SwipeOptionConfig;
+    down: SwipeOptionConfig;
+  };
   /** Drawer height */
   height?: string;
   /** Drawer max height */
@@ -131,11 +136,11 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
       scoped={scoped}
       className={`history-drawer ${className}`.trim()}
     >
-      <div className="history-drawer-content">
+      <div className={styles.historyDrawerContent}>
         {!hasHistory ? (
-          <div className="history-drawer-empty">
+          <div className={styles.historyDrawerEmpty}>
             <p>No swipe history yet</p>
-            <p className="history-drawer-empty-hint">
+            <p className={styles.historyDrawerEmptyHint}>
               Swipe some cards to see them here
             </p>
           </div>

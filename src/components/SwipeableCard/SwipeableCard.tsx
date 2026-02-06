@@ -1,9 +1,10 @@
 import React, { useRef, useEffect, useState, useCallback, forwardRef, useImperativeHandle } from 'react';
 import { motion, useMotionValue, animate } from 'motion/react';
-import { Card, Creation, SwipeOptionConfig } from '../../lib/types';
+import { Card } from '../../types/card';
 import { ImageCard } from '../ImageCard/ImageCard';
 import { VideoCard } from '../VideoCard/VideoCard';
-import './SwipeableCard.css';
+import styles from './SwipeableCard.module.css';
+import { SwipeOptionConfig } from '../../types/swipe';
 
 export interface SwipeableCardProps {
   /** Card data to render */
@@ -13,7 +14,7 @@ export interface SwipeableCardProps {
   /** Whether the card is currently active/visible */
   isActive?: boolean;
   /** Creation configuration */
-  creation?: Creation | null;
+  creation?: any | null;
   /** Whether swipe animation is currently in progress */
   isAnimating?: boolean;
   /** Direction to animate the card (triggers programmatic swipe animation) */
@@ -132,7 +133,7 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
   }, [getSwipeOptions]);
 
   // Determine if card is video type
-  const isVideoCard = card.type === 'video' && card.video;
+  const isVideoCard = card.type === 'video' && card.videoUrl;
 
   // Get inner gradient from creation
   const innerGradient = creation?.innerGradient || 'bottom';
@@ -316,7 +317,7 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
       dragPropagation={false}
       onDrag={handleDrag}
       onDragEnd={handleDragEnd}
-      className={`swipeable-card ${className}`.trim()}
+      className={`${styles.swipeableCard} ${className}`.trim()}
       style={{
         x: xMV,
         y: yMV,
@@ -372,7 +373,7 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
 
       {/* Swipe headline */}
       <div
-        className="swipe-headline"
+        className={styles.swipeHeadline}
         style={{ opacity: headlineState.opacity }}
       >
         {headlineState.text}

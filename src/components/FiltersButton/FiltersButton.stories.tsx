@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { FiltersButton } from './FiltersButton';
 import { Positioned } from '../Positioned/Positioned';
-import { Category } from '../../lib/types';
+import { Category } from '../../types/category';
 
 const meta: Meta<typeof FiltersButton> = {
   title: 'Components/FiltersButton',
@@ -18,12 +18,12 @@ type Story = StoryObj<typeof FiltersButton>;
 
 // Sample categories
 const sampleCategories: Category[] = [
-  { _id: '1', name: 'Electronics' },
-  { _id: '2', name: 'Clothing' },
-  { _id: '3', name: 'Home & Garden' },
-  { _id: '4', name: 'Sports' },
-  { _id: '5', name: 'Books' },
-  { _id: '6', name: 'Toys' },
+  { id: '1', name: 'Electronics' },
+  { id: '2', name: 'Clothing' },
+  { id: '3', name: 'Home & Garden' },
+  { id: '4', name: 'Sports' },
+  { id: '5', name: 'Books' },
+  { id: '6', name: 'Toys' },
 ];
 
 // Wrapper component for interactive stories

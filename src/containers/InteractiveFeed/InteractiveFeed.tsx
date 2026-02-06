@@ -9,8 +9,8 @@ import { CardsCounter } from '../../components/CardsCounter/CardsCounter';
 import { Logo } from '../../components/Logo/Logo';
 import { Positioned } from '../../components/Positioned/Positioned';
 import { useAppState } from '../../contexts/AppStateContext';
-import { useData } from '../../contexts/DataContext';
-import { Card, Category, FilterChangeCallback } from '../../lib/types';
+import { Card } from '../../types/card';
+import { Category } from '../../types/category';
 import './InteractiveFeed.css';
 
 export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted' | 'volume' | 'cards'> {
@@ -77,7 +77,7 @@ export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted'
   /** Filters drawer close button text */
   filtersCloseButtonText?: string;
   /** Callback when filter selection changes */
-  onFilterChange?: FilterChangeCallback;
+  onFilterChange?: (selectedCategoryIds: string[]) => void;
   /** Initial mute state */
   initialMuted?: boolean;
   /** Whether cards counter is enabled */
@@ -184,7 +184,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   }, [initialCards]);
 
   // Handle filter changes
-  const handleFilterChange = useCallback<FilterChangeCallback>((selectedCategoryIds: string[]) => {
+  const handleFilterChange = useCallback((selectedCategoryIds: string[]) => {
     setSelectedCategories(selectedCategoryIds);
     
     // Filter cards based on selected categories

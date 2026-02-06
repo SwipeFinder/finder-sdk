@@ -1,5 +1,5 @@
 /* Side Buttons Container */
-.side-buttons-container {
+.sideButtonsContainer {
   position: absolute;
   width: 100%;
   height: 100%;
@@ -13,7 +13,7 @@
 }
 
 /* Side Buttons Wrapper */
-.side-buttons-container .side-buttons-wrapper {
+.sideButtonsWrapper {
   position: relative;
   width: 100%;
   height: 100%;
@@ -25,7 +25,7 @@
 }
 
 /* Side Button Container */
-.side-buttons-container .side-button-container {
+.sideButtonContainer {
   display: flex;
   align-items: center;
   flex-direction: column;
@@ -33,7 +33,7 @@
 }
 
 /* Side Button Left */
-.side-buttons-container .side-button-left {
+.sideButtonLeft {
   grid-column: 1;
   grid-row: 2;
   margin-right: auto;
@@ -42,7 +42,7 @@
 }
 
 /* Side Button Right */
-.side-buttons-container .side-button-right {
+.sideButtonRight {
   grid-column: 3;
   grid-row: 2;
   margin-left: auto;
@@ -51,7 +51,7 @@
 }
 
 /* Side Button Top */
-.side-buttons-container .side-button-top {
+.sideButtonTop {
   grid-column: 2;
   grid-row: 1;
   justify-self: center;
@@ -59,7 +59,7 @@
 }
 
 /* Side Button Bottom */
-.side-buttons-container .side-button-bottom {
+.sideButtonBottom {
   grid-column: 2;
   grid-row: 3;
   justify-self: center;
@@ -67,8 +67,7 @@
 }
 
 /* Side Button Styles - Showfinder style */
-.side-buttons-container .side-button {
-  /* width and height are set via inline styles from buttonSize prop */
+.sideButton {
   border-radius: 50%;
   display: flex;
   flex-direction: column;
@@ -87,23 +86,22 @@
   gap: 4px;
 }
 
-.side-buttons-container .side-button:hover {
+.sideButton:hover {
   border-color: rgba(255, 255, 255, 1);
   background-color: rgba(255, 255, 255, 0.9);
 }
 
 /* Button Content Container */
-.side-buttons-container .side-button .button-content {
+.buttonContent {
   position: relative;
-  /* width and height are set via inline styles from buttonSize prop */
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 /* Arrow and Emoji Wrappers */
-.side-buttons-container .side-button .arrow-wrapper,
-.side-buttons-container .side-button .emoji-wrapper {
+.arrowWrapper,
+.emojiWrapper {
   position: absolute;
   top: 0;
   left: 0;
@@ -114,38 +112,36 @@
   justify-content: center;
 }
 
-.side-buttons-container .side-button .arrow-wrapper svg {
+.arrowWrapper svg {
   color: #000;
-  /* width and height are set via SVG props from buttonSize prop */
 }
 
 /* Arrow direction rotations */
-.side-buttons-container .side-button .arrow-wrapper svg.arrow-right {
+.arrowRight {
   transform: rotate(0deg);
 }
 
-.side-buttons-container .side-button .arrow-wrapper svg.arrow-left {
+.arrowLeft {
   transform: rotate(180deg);
 }
 
-.side-buttons-container .side-button .arrow-wrapper svg.arrow-up {
+.arrowUp {
   transform: rotate(-90deg);
 }
 
-.side-buttons-container .side-button .arrow-wrapper svg.arrow-down {
+.arrowDown {
   transform: rotate(90deg);
 }
 
 /* Emoji Icon */
-.side-buttons-container .side-button .emoji-icon {
-  /* width and height are set via inline styles from buttonSize prop */
+.emojiIcon {
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
 /* Button Label - inside button */
-.side-buttons-container .side-button .button-label {
+.buttonLabel {
   white-space: pre-wrap;
   text-align: center;
   color: #000;
@@ -160,7 +156,6 @@
 }
 
 /* Arrow Animations - synchronized cycle */
-/* Each animation includes both the base rotation and the movement transform */
 @keyframes moveRight {
   0% {
     transform: rotate(0deg) translateX(0);
@@ -278,18 +273,18 @@
 }
 
 /* Apply animations to arrow wrappers based on button action - all synchronized to 8s cycle */
-.side-buttons-container .side-button.like-btn .arrow-wrapper svg.arrow-right {
+.sideButton:global(.like-btn) .arrowWrapper svg.arrowRight {
   animation: moveRight 8s infinite;
 }
 
-.side-buttons-container .side-button.dislike-btn .arrow-wrapper svg.arrow-left {
+.sideButton:global(.dislike-btn) .arrowWrapper svg.arrowLeft {
   animation: moveLeft 8s infinite;
 }
 
-.side-buttons-container .side-button.maybe-btn .arrow-wrapper svg.arrow-up {
+.sideButton:global(.maybe-btn) .arrowWrapper svg.arrowUp {
   animation: moveUp 8s infinite;
 }
 
-.side-buttons-container .side-button.seen-btn .arrow-wrapper svg.arrow-down {
+.sideButton:global(.seen-btn) .arrowWrapper svg.arrowDown {
   animation: moveDown 8s infinite;
 }

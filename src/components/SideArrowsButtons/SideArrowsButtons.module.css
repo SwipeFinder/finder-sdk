@@ -1,5 +1,5 @@
 /* Side Buttons Container */
-.side-buttons-container {
+.sideButtonsContainer {
   position: absolute;
   width: 100%;
   height: 100%;
@@ -13,7 +13,7 @@
 }
 
 /* Side Buttons Wrapper */
-.side-buttons-container .side-buttons-wrapper {
+.sideButtonsWrapper {
   position: relative;
   width: 100%;
   height: 100%;
@@ -25,7 +25,7 @@
 }
 
 /* Side Button Container */
-.side-buttons-container .side-button-container {
+.sideButtonContainer {
   display: flex;
   align-items: center;
   flex-direction: column;
@@ -33,7 +33,7 @@
 }
 
 /* Side Button Left */
-.side-buttons-container .side-button-left {
+.sideButtonLeft {
   grid-column: 1;
   grid-row: 2;
   margin-right: auto;
@@ -42,7 +42,7 @@
 }
 
 /* Side Button Right */
-.side-buttons-container .side-button-right {
+.sideButtonRight {
   grid-column: 3;
   grid-row: 2;
   margin-left: auto;
@@ -51,7 +51,7 @@
 }
 
 /* Side Button Top */
-.side-buttons-container .side-button-top {
+.sideButtonTop {
   grid-column: 2;
   grid-row: 1;
   justify-self: center;
@@ -59,7 +59,7 @@
 }
 
 /* Side Button Bottom */
-.side-buttons-container .side-button-bottom {
+.sideButtonBottom {
   grid-column: 2;
   grid-row: 3;
   justify-self: center;
@@ -67,8 +67,7 @@
 }
 
 /* Side Button Styles - Showfinder style */
-.side-buttons-container .side-button {
-  /* width and height are set via inline styles from buttonSize prop */
+.sideButton {
   border-radius: 50%;
   display: flex;
   flex-direction: column;
@@ -87,27 +86,25 @@
   gap: 4px;
 }
 
-.side-buttons-container .side-button:hover {
+.sideButton:hover {
   border-color: rgba(255, 255, 255, 1);
   background-color: rgba(255, 255, 255, 0.9);
 }
 
 /* Button Content Container */
-.side-buttons-container .side-button .button-content {
+.buttonContent {
   position: relative;
-  /* width and height are set via inline styles from buttonSize prop */
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.side-buttons-container .side-button .button-content svg {
+.buttonContent svg {
   color: #000;
-  /* width and height are set via SVG props from buttonSize prop */
 }
 
 /* Button Label - inside button */
-.side-buttons-container .side-button .button-label {
+.buttonLabel {
   white-space: pre-wrap;
   text-align: center;
   color: #000;
@@ -122,24 +119,23 @@
 }
 
 /* Arrow direction rotations */
-.side-buttons-container .side-button .button-content svg.arrow-right {
+.arrowRight {
   transform: rotate(0deg);
 }
 
-.side-buttons-container .side-button .button-content svg.arrow-left {
+.arrowLeft {
   transform: rotate(180deg);
 }
 
-.side-buttons-container .side-button .button-content svg.arrow-up {
+.arrowUp {
   transform: rotate(-90deg);
 }
 
-.side-buttons-container .side-button .button-content svg.arrow-down {
+.arrowDown {
   transform: rotate(90deg);
 }
 
 /* Arrow Animations - synchronized cycle */
-/* Each animation includes both the base rotation and the movement transform */
 @keyframes moveRight {
   0% {
     transform: rotate(0deg) translateX(0);
@@ -257,18 +253,18 @@
 }
 
 /* Apply animations to arrow content based on button action - all synchronized to 8s cycle */
-.side-buttons-container .side-button.like-btn .button-content svg.arrow-right {
+.sideButton:global(.like-btn) .buttonContent svg.arrowRight {
   animation: moveRight 8s infinite;
 }
 
-.side-buttons-container .side-button.dislike-btn .button-content svg.arrow-left {
+.sideButton:global(.dislike-btn) .buttonContent svg.arrowLeft {
   animation: moveLeft 8s infinite;
 }
 
-.side-buttons-container .side-button.maybe-btn .button-content svg.arrow-up {
+.sideButton:global(.maybe-btn) .buttonContent svg.arrowUp {
   animation: moveUp 8s infinite;
 }
 
-.side-buttons-container .side-button.seen-btn .button-content svg.arrow-down {
+.sideButton:global(.seen-btn) .buttonContent svg.arrowDown {
   animation: moveDown 8s infinite;
 }

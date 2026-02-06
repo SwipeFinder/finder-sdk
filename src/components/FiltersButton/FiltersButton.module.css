@@ -1,4 +1,4 @@
-.filters-button {
+.filtersButton {
   position: absolute;
   bottom: var(--filters-bottom, 20px);
   z-index: 1000;
@@ -18,37 +18,37 @@
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
 }
 
+.filtersButton:hover {
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+  transform: translateY(-1px);
+}
+
+.filtersButton:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+.filtersButton:focus {
+  outline: none;
+}
+
+.filtersButton:focus-visible {
+  outline: none;
+}
+
 /* Positioning classes */
-.filters-button.filters-left {
+.filtersLeft {
   left: 20px;
   right: auto;
 }
 
-.filters-button.filters-middle {
+.filtersMiddle {
   left: 50%;
   right: auto;
   transform: translateX(-50%);
 }
 
-.filters-button.filters-right {
+.filtersRight {
   left: auto;
   right: 20px;
-}
-
-.filters-button:hover {
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
-  transform: translateY(-1px);
-}
-
-.filters-button:active {
-  transform: translateY(1px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
-}
-
-.filters-button:focus {
-  outline: none;
-}
-
-.filters-button:focus-visible {
-  outline: none;
 }

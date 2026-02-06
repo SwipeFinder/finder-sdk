@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState, useCallback } from 'react';
 import { VideoCard } from './VideoCard';
-import { Card } from '../../lib/types';
+import { VideoCard as VideoCardType } from '../../types/card';
 
 const meta: Meta<typeof VideoCard> = {
   title: 'Components/VideoCard',
@@ -84,10 +84,10 @@ const setupVideoPlayback = async (videoElement: any): Promise<void> => {
 
 // Sample video card
 // Note: Using HLS format (.m3u8) as the component only supports HLS
-const sampleCard: Card = {
+const sampleCard: VideoCardType = {
   id: '1',
   title: 'Sample Video Card',
-  video: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+  videoUrl: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
   videoThumbnail: 'https://picsum.photos/300/600?random=1',
   type: 'video',
 };

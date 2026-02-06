@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { CardTooltipSettings } from '../../lib/types';
-import './VerticalCtaTooltip.css';
+import styles from './VerticalCtaTooltip.module.css';
 
 export interface VerticalCtaTooltipProps {
   /** Current card ID (optional, for per-card tooltip settings) */
@@ -20,7 +19,7 @@ export interface VerticalCtaTooltipProps {
   /** Whether tooltip should stay visible after first swipe */
   tooltipKeep?: boolean;
   /** Per-card tooltip settings (keyed by card ID) */
-  assetTooltips?: Record<string, CardTooltipSettings>;
+  assetTooltips?: Record<string, any>;
   /** Button container element ID */
   buttonContainerId?: string;
   /** Callback when first swipe occurs */
@@ -51,7 +50,7 @@ export const VerticalCtaTooltip: React.FC<VerticalCtaTooltipProps> = ({
   const previousCardIndexRef = useRef(externalCurrentCardIndex);
 
   // Get current card config from assetTooltips
-  const currentCardConfig: CardTooltipSettings | null = currentCardId
+  const currentCardConfig: any | null = currentCardId
     ? (assetTooltips[currentCardId]?.enabled ? assetTooltips[currentCardId] : null)
     : null;
 
@@ -165,7 +164,7 @@ export const VerticalCtaTooltip: React.FC<VerticalCtaTooltipProps> = ({
 
   return (
     <div
-      className={`cta-tooltip ${className}`.trim()}
+      className={`${styles.ctaTooltip} ${className}`.trim()}
       style={{
         opacity: isVisible ? 1 : 0,
         pointerEvents: 'none',

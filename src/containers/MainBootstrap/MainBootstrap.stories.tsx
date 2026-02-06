@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { fn } from '@storybook/test';
 import React from 'react';
 import { MainBootstrap, MainBootstrapProps } from './MainBootstrap';
-import { Card, Creation, Mode } from '../../lib/types';
+import { Card } from '../../types/card';
 import { DefaultMonitorService } from '../../services/MonitorService';
 import { DefaultDataService } from '../../services/DataService';
 
@@ -24,7 +24,7 @@ const sampleCards: Card[] = [
     id: '1',
     type: 'image',
     title: 'Card 1',
-    image: 'https://picsum.photos/300/600?random=1',
+    imageUrl: 'https://picsum.photos/300/600?random=1',
     url: 'https://example.com/1',
     position: 1,
   },
@@ -32,7 +32,7 @@ const sampleCards: Card[] = [
     id: '2',
     type: 'image',
     title: 'Card 2',
-    image: 'https://picsum.photos/300/600?random=2',
+    imageUrl: 'https://picsum.photos/300/600?random=2',
     url: 'https://example.com/2',
     position: 2,
   },
@@ -40,7 +40,7 @@ const sampleCards: Card[] = [
     id: '3',
     type: 'video',
     title: 'Card 3 - Video',
-    video: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+    videoUrl: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
     videoThumbnail: 'https://image.mux.com/x36xhzz/thumbnail.jpg',
     url: 'https://example.com/3',
     position: 3,
@@ -49,7 +49,7 @@ const sampleCards: Card[] = [
     id: '4',
     type: 'image',
     title: 'Card 4',
-    image: 'https://picsum.photos/300/600?random=4',
+    imageUrl: 'https://picsum.photos/300/600?random=4',
     url: 'https://example.com/4',
     position: 4,
   },
@@ -57,7 +57,7 @@ const sampleCards: Card[] = [
     id: '5',
     type: 'video',
     title: 'Card 5 - Video',
-    video: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+    videoUrl: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
     videoThumbnail: 'https://image.mux.com/x36xhzz/thumbnail.jpg',
     url: 'https://example.com/5',
     position: 5,
@@ -65,11 +65,10 @@ const sampleCards: Card[] = [
 ];
 
 // Default creation config
-const defaultCreation: Creation = {
+const defaultCreation: any = {
   _id: 'test-creation',
   name: 'Test Creative',
   type: 'default',
-  defaultMode: Mode.ACTIVE,
   swipeOptions: {
     right: { enabled: true, gesture: true, label: 'LIKE' },
     left: { enabled: true, gesture: true, label: 'NOPE' },

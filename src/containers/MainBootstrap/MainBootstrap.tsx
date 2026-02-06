@@ -6,7 +6,8 @@ import { DataProvider, useData } from '../../contexts/DataContext';
 import { useAppState } from '../../contexts/AppStateContext';
 import { MonitorService } from '../../services/MonitorService';
 import { DataService } from '../../services/DataService';
-import { Card, Creation, Category } from '../../lib/types';
+import { Card } from '../../types/card';
+import { Category } from '../../types/category';
 import './MainBootstrap.css';
 
 export interface MainBootstrapProps extends Omit<SwippingJourneyProps, 'cards' | 'creation' | 'categories'> {
@@ -17,7 +18,7 @@ export interface MainBootstrapProps extends Omit<SwippingJourneyProps, 'cards' |
   /** Initial cards to load - if not provided, will be loaded from dataService */
   initialCards?: Card[];
   /** Initial creation to load - if not provided, will be loaded from dataService */
-  initialCreation?: Creation | null;
+  initialCreation?: any | null;
   /** Initial categories to load - if not provided, will be loaded from dataService */
   initialCategories?: Category[];
   /** Campaign ID for monitoring - if not provided, will be extracted from URL params or window */

@@ -1,6 +1,6 @@
 import React from 'react';
-import { Card } from '../../lib/types';
-import './CardList.css';
+import { Card } from '../../types/card';
+import styles from './CardList.module.css';
 
 export interface CardListProps {
   cards: (Card | { card: Card })[];
@@ -71,7 +71,7 @@ export const CardList: React.FC<CardListProps> = ({
     };
 
     return (
-      <div className="summary-grid-container" style={gridContainerStyle}>
+      <div className={styles.summaryGridContainer} style={gridContainerStyle}>
         {cards.map((item, index) => {
           const card = 'card' in item ? item.card : item;
 
@@ -81,13 +81,13 @@ export const CardList: React.FC<CardListProps> = ({
 
           const imageUrl =
             card.type === 'image'
-              ? card.image
+              ? card.imageUrl
               : card.summaryImage ?? card.videoThumbnail;
 
           return (
             <div
               key={card.id || index}
-              className="summary-grid-item"
+              className={`${styles.summaryGridItem} ${clickable ? styles.summaryGridItemClickable : ''}`}
               style={gridItemStyle}
               data-card-id={card.id || ''}
               data-card-url={card.url || ''}
@@ -101,7 +101,7 @@ export const CardList: React.FC<CardListProps> = ({
               {imageUrl ? (
                 <img
                   src={imageUrl}
-                  className="grid-item__image"
+                  className={styles.gridItemImage}
                   alt="Card image"
                   style={{
                     width: '100%',
@@ -186,7 +186,7 @@ export const CardList: React.FC<CardListProps> = ({
   };
 
   return (
-    <div className="card-list-container" style={listContainerStyle}>
+    <div className={styles.cardListContainer} style={listContainerStyle}>
       {cards.map((item, index) => {
         // Handle different data structures - sometimes card is direct, sometimes nested
         const card = 'card' in item ? item.card : item;
@@ -198,13 +198,13 @@ export const CardList: React.FC<CardListProps> = ({
 
         const imageUrl =
           card.type === 'image'
-            ? card.image
+            ? card.imageUrl
             : card.summaryImage ?? card.videoThumbnail;
 
         return (
           <div
             key={card.id || index}
-            className="summary-card-item"
+            className={styles.summaryCardItem}
             style={cardItemStyle}
             data-card-id={card.id || ''}
             data-card-url={card.url || ''}
@@ -218,19 +218,19 @@ export const CardList: React.FC<CardListProps> = ({
             {imageUrl ? (
               <img
                 src={imageUrl}
-                className="card-item__image"
+                className={styles.cardItemImage}
                 alt="Card image"
                 style={cardImageStyle}
               />
             ) : (
               <div style={cardPlaceholderStyle}>No image</div>
             )}
-            <div className="card-item__content" style={cardContentStyle}>
-              <h4 className="card-item__title" style={cardTitleStyle}>
+            <div className={styles.cardItemContent} style={cardContentStyle}>
+              <h4 className={styles.cardItemTitle} style={cardTitleStyle}>
                 {card.title || 'Untitled'}
               </h4>
               {card.price && (
-                <p className="card-item__price" style={cardPriceStyle}>
+                <p className={styles.cardItemPrice} style={cardPriceStyle}>
                   {card.price} {card.currency || ''}
                 </p>
               )}

@@ -1,4 +1,5 @@
 import React from 'react';
+import styles from './CardsCounter.module.css';
 
 export interface CardsCounterProps {
   enableCardsCounter: boolean;
@@ -35,22 +36,9 @@ export const CardsCounter: React.FC<CardsCounterProps> = ({
     displayText = `${cardsCounterText} ${currentCardNumber} / ${totalCards}`;
   }
 
-  const containerStyle: React.CSSProperties = {
-    width: '100%',
-    textAlign: 'left',
-    fontSize: '14px',
-    fontWeight: 'bold',
-    color: 'white',
-    textShadow: '1px 1px 2px rgba(0, 0, 0, 0.8)',
-    padding: '5px 5px 5px 21px',
-    pointerEvents: 'none',
-    whiteSpace: 'pre-wrap',
-  };
-
   return (
     <div
-      className={`cards-counter ${className}`.trim()}
-      style={containerStyle}
+      className={`${styles.cardsCounter} ${className}`.trim()}
     >
       {displayText}
     </div>

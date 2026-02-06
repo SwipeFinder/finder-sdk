@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useMemo, useState, useRef, useCallback, ReactNode } from 'react';
 import { MonitorService } from '../services/MonitorService';
-import { generateRandomString } from '../helpers/random';
 
 interface MonitoringContextType {
   // State
@@ -45,7 +44,7 @@ export const MonitoringProvider: React.FC<MonitoringProviderProps> = ({
   creationId,
 }) => {
   // Generate session ID once
-  const [sessionId] = useState(() => generateRandomString(16));
+  const [sessionId] = useState(() => crypto.randomUUID());
   
   // Track card impression start times
   const cardImpressionStartTimesRef = useRef<Record<string, number>>({});

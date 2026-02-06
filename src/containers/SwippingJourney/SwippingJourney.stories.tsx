@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { fn } from '@storybook/test';
 import React from 'react';
 import { SwippingJourney, SwippingJourneyProps } from './SwippingJourney';
-import { Card, Creation, Category } from '../../lib/types';
+import { Card } from '../../types/card';
+import { Category } from '../../types/category';
 import { AppStateProvider } from '../../contexts/AppStateContext';
 import { MonitoringProvider } from '../../contexts/MonitoringContext';
 import { DataProvider } from '../../contexts/DataContext';
@@ -47,7 +48,7 @@ const sampleCards: Card[] = [
     id: '1',
     type: 'image',
     title: 'Card 1 - Category A',
-    image: 'https://picsum.photos/300/600?random=1',
+    imageUrl: 'https://picsum.photos/300/600?random=1',
     url: 'https://example.com/1',
     position: 1,
     categoryId: 'category-a',
@@ -56,7 +57,7 @@ const sampleCards: Card[] = [
     id: '2',
     type: 'image',
     title: 'Card 2 - Category B',
-    image: 'https://picsum.photos/300/600?random=2',
+    imageUrl: 'https://picsum.photos/300/600?random=2',
     url: 'https://example.com/2',
     position: 2,
     categoryId: 'category-b',
@@ -65,7 +66,7 @@ const sampleCards: Card[] = [
     id: '3',
     type: 'video',
     title: 'Card 3 - Video - Category A',
-    video: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+    videoUrl: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
     videoThumbnail: 'https://image.mux.com/x36xhzz/thumbnail.jpg',
     url: 'https://example.com/3',
     position: 3,
@@ -75,7 +76,7 @@ const sampleCards: Card[] = [
     id: '4',
     type: 'image',
     title: 'Card 4 - Category C',
-    image: 'https://picsum.photos/300/600?random=4',
+    imageUrl: 'https://picsum.photos/300/600?random=4',
     url: 'https://example.com/4',
     position: 4,
     categoryId: 'category-c',
@@ -84,7 +85,7 @@ const sampleCards: Card[] = [
     id: '5',
     type: 'video',
     title: 'Card 5 - Video - Category B',
-    video: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+    videoUrl: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
     videoThumbnail: 'https://image.mux.com/x36xhzz/thumbnail.jpg',
     url: 'https://example.com/5',
     position: 5,
@@ -93,17 +94,16 @@ const sampleCards: Card[] = [
 ];
 
 const sampleCategories: Category[] = [
-  { _id: 'category-a', name: 'Category A' },
-  { _id: 'category-b', name: 'Category B' },
-  { _id: 'category-c', name: 'Category C' },
+  { id: 'category-a', name: 'Category A' },
+  { id: 'category-b', name: 'Category B' },
+  { id: 'category-c', name: 'Category C' },
 ];
 
 // Default creation config
-const defaultCreation: Creation = {
+const defaultCreation: any = {
   _id: 'test-creation',
   name: 'Test Creative',
   type: 'default',
-  defaultMode: 'active',
   swipeOptions: {
     right: { enabled: true, gesture: true, label: 'LIKE' },
     left: { enabled: true, gesture: true, label: 'NOPE' },

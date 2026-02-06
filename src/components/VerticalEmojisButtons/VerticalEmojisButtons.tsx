@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { VerticalCtaTooltip } from '../VerticalCtaTooltip/VerticalCtaTooltip';
-import './VerticalEmojisButtons.css';
+import styles from './VerticalEmojisButtons.module.css';
 
 export interface VerticalEmojisButton {
   id: string;
@@ -130,7 +130,7 @@ export const VerticalEmojisButtons: React.FC<VerticalEmojisButtonsProps> = ({
     <div
       ref={containerRef}
       id={id}
-      className={`vertical-emojis-buttons contrast-mode ${containerClass || ''} ${className}`.trim()}
+      className={`${styles.verticalEmojisButtons} contrast-mode ${containerClass || ''} ${className}`.trim()}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -153,10 +153,10 @@ export const VerticalEmojisButtons: React.FC<VerticalEmojisButtonsProps> = ({
       {buttons.map((button) => {
         const isAnimating = animatingButtonId === button.id;
         return (
-          <div key={button.id} className="button-container">
+          <div key={button.id} className={styles.buttonContainer}>
             <div
-              className={`button ${button.action}-btn ${buttonClass || ''} contrast-mode-button contrast-mode-${button.action} ${
-                isAnimating ? `button-${button.action}-animation` : ''
+              className={`${styles.button} ${button.action}-btn ${buttonClass || ''} ${styles.contrastModeButton} ${styles[`contrastMode${button.action.charAt(0).toUpperCase() + button.action.slice(1)}` as keyof typeof styles] || ''} ${
+                isAnimating ? styles[`button${button.action.charAt(0).toUpperCase() + button.action.slice(1)}Animation` as keyof typeof styles] || '' : ''
               }`.trim()}
               onClick={() => handleButtonClick(button)}
               style={{
@@ -166,11 +166,11 @@ export const VerticalEmojisButtons: React.FC<VerticalEmojisButtonsProps> = ({
               <img
                 src={button.icon}
                 alt={button.altText}
-                className="emoji-icon"
+                className={styles.emojiIcon}
               />
             </div>
             <span
-              className={`button-label contrast-mode-label ${labelClass || ''}`.trim()}
+              className={`${styles.buttonLabel} ${styles.contrastModeLabel} ${labelClass || ''}`.trim()}
             >
               {button.label}
             </span>
