@@ -545,14 +545,14 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   if (cards.length === 0) {
     return (
       <div className={styles.swipeableFeed} id={id}>
-        <div className="swipeable-feed-empty">No cards available</div>
+        <div className={styles.swipeableFeedEmpty}>No cards available</div>
       </div>
     );
   }
 
   return (
     <div ref={containerRef} className={styles.swipeableFeed} id={id}>
-      <div className="swipeable-feed-cards">
+      <div className={styles.swipeableFeedCards}>
         {displayedCards.map((card, index) => {
           const cardIndex = currentCardIndex + index;
           const isActive = index === 0;
