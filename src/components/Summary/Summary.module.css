@@ -52,12 +52,9 @@
 
 /* Explanation text */
 .summaryExplaination {
-  display: var(--summary-explaination-visible, none);
   gap: 8px;
   padding: 12px;
   border-radius: 8px;
-  background: var(--summary-card-item-background-color, #F2F2F2);
-  color: var(--summary-card-item-text-color, #181818);
   align-items: center;
   margin: 12px 20px 0 20px;
   font-size: 14px;
@@ -66,15 +63,17 @@
   text-align: center;
   justify-content: center;
   white-space: pre-wrap;
+  background: #F2F2F2;
+  color: #181818;
 }
 
 /* Tabs container */
 .summaryTabs {
   display: flex;
-  background-color: var(--summary-tabs-background-color, #f5f5f5);
-  border-bottom: 1px solid var(--summary-tabs-border-color, #e0e0e0);
   justify-content: center;
   padding: 16px 20px;
+  background-color: #f5f5f5;
+  border-bottom: 1px solid #e0e0e0;
 }
 
 /* Single tab */
@@ -217,9 +216,10 @@
 /* Content container for summary panels */
 .summaryContent {
   flex: 1;
-  overflow-y: auto;
+  overflow: hidden;
   position: relative;
-  background-color: var(--summary-content-background-color, #ffffff);
+  background-color: #ffffff;
+  min-height: 0;
 }
 
 /* Content panel for tab in summary */
@@ -246,7 +246,7 @@
 .summaryEmptyState {
   text-align: center;
   padding: 40px 20px;
-  color: var(--summary-card-item-text-color, #181818);
+  color: #181818;
 }
 
 .summaryEmptyStateText {

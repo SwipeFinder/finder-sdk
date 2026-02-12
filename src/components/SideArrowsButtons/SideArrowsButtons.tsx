@@ -168,11 +168,6 @@ const ArrowButton: React.FC<{
           transition: { duration: 0.2 },
         }}
         style={{
-          WebkitTouchCallout: 'none',
-          WebkitUserSelect: 'none',
-          touchAction: 'manipulation',
-          cursor: 'pointer',
-          pointerEvents: 'auto',
           width: `${buttonSize}px`,
           height: `${buttonSize}px`,
         }}
@@ -277,15 +272,7 @@ export const SideArrowsButtons: React.FC<SideArrowsButtonsProps> = ({
 
         {/* CTA Tooltip in center (demo mode) */}
         {showTooltip && (
-          <div
-            style={{
-              gridColumn: '2',
-              gridRow: '2',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
+          <div className={styles.tooltipWrapper}>
             <HorizontalCtaTooltip
               tooltipText={ctaText}
               tooltipTextColor={tooltipTextColor}

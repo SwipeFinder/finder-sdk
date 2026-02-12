@@ -170,54 +170,16 @@ export const Summary: React.FC<SummaryProps> = ({
 
   const tabWidth = 100 / availableOptions.length;
 
-  // Styles with inline values (no CSS variables)
-  const containerStyle: React.CSSProperties = {
-    display: 'flex',
-    flexDirection: 'column',
-    height: '100%',
-    width: '100%',
-    backgroundColor: '#ffffff',
-    overflow: 'hidden',
-    position: 'relative',
-  };
-
-  const tabsStyle: React.CSSProperties = {
-    display: 'flex',
-    backgroundColor: tabsBackgroundColor,
-    borderBottom: `1px solid ${tabsBorderColor}`,
-    justifyContent: 'center',
-    padding: '16px 20px',
-  };
-
-  const contentStyle: React.CSSProperties = {
-    flex: 1,
-    overflow: 'hidden',
-    position: 'relative',
-    backgroundColor: contentBackgroundColor,
-    minHeight: 0, // Important for flex children to respect overflow
-  };
-
-  const explanationStyle: React.CSSProperties = {
-    display: explanationVisible ? 'flex' : 'none',
-    gap: '8px',
-    padding: '12px',
-    borderRadius: '8px',
-    background: cardItemBackgroundColor,
-    color: cardItemTextColor,
-    alignItems: 'center',
-    margin: '12px 20px 0 20px',
-    fontSize: '14px',
-    fontWeight: 600,
-    lineHeight: 1.2,
-    textAlign: 'center',
-    justifyContent: 'center',
-    whiteSpace: 'pre-wrap',
-  };
-
   return (
-    <div className={`${styles.summaryContainer} ${className}`.trim()} style={containerStyle}>
+    <div className={`${styles.summaryContainer} ${className}`.trim()}>
       {/* Tabs */}
-      <div className={styles.summaryTabs} style={tabsStyle}>
+      <div 
+        className={styles.summaryTabs} 
+        style={{
+          backgroundColor: tabsBackgroundColor,
+          borderBottom: `1px solid ${tabsBorderColor}`,
+        }}
+      >
         {availableOptions.map((option) => {
           const isActive = activeTab === option.key;
           const actionName = getActionName(option.key);
@@ -246,7 +208,12 @@ export const Summary: React.FC<SummaryProps> = ({
       </div>
 
       {/* Content */}
-      <div className={styles.summaryContent} style={contentStyle}>
+      <div 
+        className={styles.summaryContent} 
+        style={{
+          backgroundColor: contentBackgroundColor,
+        }}
+      >
         {availableOptions.map((option) => {
           const isActive = activeTab === option.key;
           const cards = getCardsForDirection(option.key);
@@ -257,9 +224,6 @@ export const Summary: React.FC<SummaryProps> = ({
               key={option.key}
               className={`${styles.summaryPanel} ${isActive ? styles.summaryPanelActive : ''}`}
               data-panel={option.key}
-              style={{
-                minHeight: 0, // Important for flex children to respect overflow
-              }}
             >
               {cards.length === 0 ? (
                 <div className={styles.summaryEmptyState} style={{ color: cardItemTextColor }}>
@@ -270,7 +234,11 @@ export const Summary: React.FC<SummaryProps> = ({
                   {explanationText && (
                     <div
                       className={`${styles.summaryExplaination} ${styles[`summaryExplaination${option.key.charAt(0).toUpperCase() + option.key.slice(1)}` as keyof typeof styles] || ''}`}
-                      style={explanationStyle}
+                      style={{
+                        display: explanationVisible ? 'flex' : 'none',
+                        background: cardItemBackgroundColor,
+                        color: cardItemTextColor,
+                      }}
                     >
                       {explanationText}
                     </div>

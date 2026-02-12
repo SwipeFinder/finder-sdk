@@ -116,41 +116,19 @@ export const HistoryButton: React.FC<HistoryButtonProps> = ({
       />
       {showTooltip && tooltipText && (
         <span 
-          className="history-button-tooltip"
+          className={styles.tooltip}
           style={{
-            display: 'flex',
-            zIndex: 110,
             fontSize: `${tooltipTextSize}px`,
-            lineHeight: 1.2,
-            padding: '10px 14px',
-            position: 'absolute',
-            top: 0,
-            borderRadius: '8px',
-            fontWeight: 800,
-            textAlign: 'center',
-            width: 'max-content',
-            transition: 'opacity 0.3s ease',
-            boxShadow: '0 0 16px 1px rgba(0, 0, 0, 1)',
             backgroundColor: tooltipBackgroundColor,
             color: tooltipTextColor,
-            left: '50%',
-            whiteSpace: 'pre-line',
-            transform: 'translateX(-50%) translateY(calc(-100% - 16px - 0px))',
-            animation: 'historyButtonTooltipBounce 2s infinite',
           }}
         >
           {getCTAText()}
           {/* Tooltip arrow */}
           <span
+            className={styles.tooltipArrow}
             style={{
-              position: 'absolute',
-              bottom: '-8px',
-              left: '50%',
-              width: '16px',
-              height: '16px',
               backgroundColor: tooltipBackgroundColor,
-              transform: 'translateX(-50%) rotate(45deg)',
-              zIndex: 0,
             }}
           />
         </span>

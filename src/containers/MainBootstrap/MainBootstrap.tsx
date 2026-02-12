@@ -8,7 +8,7 @@ import { MonitorService } from '../../services/MonitorService';
 import { DataService } from '../../services/DataService';
 import { Card } from '../../types/card';
 import { Category } from '../../types/category';
-import './MainBootstrap.css';
+import styles from './MainBootstrap.module.css';
 
 export interface MainBootstrapProps extends Omit<SwippingJourneyProps, 'cards' | 'creation' | 'categories'> {
   /** Monitor service instance */
@@ -100,7 +100,7 @@ export const MainBootstrap: React.FC<MainBootstrapProps> = ({
   const { campaignId, campaignCreativeSetId, creationId } = getCampaignMetadata();
 
   return (
-    <div className={`main-bootstrap ${className}`.trim()}>
+    <div className={styles.mainBootstrap}>
       <DataProvider
         dataService={dataService}
         creationId={creationId}

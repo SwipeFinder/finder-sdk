@@ -1,4 +1,5 @@
 import React from 'react';
+import styles from './Logo.module.css';
 
 export interface LogoProps {
     /** Logo image URL */
@@ -26,18 +27,13 @@ export const Logo: React.FC<LogoProps> = ({
 
     const logoStyle: React.CSSProperties = {
         ...(logoSize !== undefined && { width: `${logoSize}px` }),
-        display: 'block',
-        height: 'auto',
-        maxWidth: '100%',
-        userSelect: 'none',
-        pointerEvents: 'none',
     };
 
     return (
         <img
             src={logoUrl}
             alt="Logo"
-            className={`logo ${className}`.trim()}
+            className={`${styles.logo} ${className}`.trim()}
             style={logoStyle}
         />
     );

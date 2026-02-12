@@ -10,7 +10,7 @@ import yesEmojiSrc from '../../assets/emoji/regular/yes.svg';
 import noEmojiSrc from '../../assets/emoji/regular/no.svg';
 import maybeEmojiSrc from '../../assets/emoji/regular/maybe.svg';
 import seenEmojiSrc from '../../assets/emoji/regular/seen.svg';
-import './SwipeableFeed.css';
+import styles from './SwipeableFeed.module.css';
 import { SwipeDirection } from '../../types/swipe';
 
 export type ButtonStyle = 'vertical-emojis' | 'side-emojis' | 'side-arrows';
@@ -544,14 +544,14 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
 
   if (cards.length === 0) {
     return (
-      <div className={`swipeable-feed ${className}`.trim()} id={id}>
+      <div className={styles.swipeableFeed} id={id}>
         <div className="swipeable-feed-empty">No cards available</div>
       </div>
     );
   }
 
   return (
-    <div ref={containerRef} className={`swipeable-feed ${className}`.trim()} id={id}>
+    <div ref={containerRef} className={styles.swipeableFeed} id={id}>
       <div className="swipeable-feed-cards">
         {displayedCards.map((card, index) => {
           const cardIndex = currentCardIndex + index;

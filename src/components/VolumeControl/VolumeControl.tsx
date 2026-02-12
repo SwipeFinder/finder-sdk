@@ -52,43 +52,34 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
     return null;
   }
 
-  const positionStyles = useMemo(() => {
-    switch (position) {
-      case 'top-left':
-        return { top: '10px', left: '10px' };
-      case 'top-right':
-        return { top: '10px', right: '10px' };
-      case 'bottom-left':
-        return { bottom: '80px', left: '15px' };
-      case 'bottom-right':
-        return { bottom: '80px', right: '15px' };
-      default:
-        return { top: '10px', right: '10px' };
-    }
-  }, [position]);
-
   // Get position-specific class
   const positionClass = useMemo(() => {
-    if (position === 'top-right' || position === 'bottom-right') {
-      return styles.volumeControlTopRight || styles.volumeControlBottomRight;
+    switch (position) {
+      case 'top-left':
+        return styles.volumeControlTopLeft;
+      case 'top-right':
+        return styles.volumeControlTopRight;
+      case 'bottom-left':
+        return styles.volumeControlBottomLeft;
+      case 'bottom-right':
+        return styles.volumeControlBottomRight;
+      default:
+        return styles.volumeControlTopRight;
     }
-    return '';
   }, [position]);
 
   return (
     <div
       className={`${styles.volumeControl} ${positionClass} ${className}`.trim()}
       style={{
-        ...positionStyles,
-        position: 'absolute',
-        height: size,
+        height: `${size}px`,
       }}
     >
       <div
         className={styles.volumeControlButton}
         onClick={handleClick}
         style={{
-          height: size
+          height: `${size}px`,
         }}
       >
         <img
@@ -102,8 +93,8 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
           className={`${styles.volumeSlider} ${sliderPosition === 'left' ? styles.volumeSliderLeft : styles.volumeSliderRight}`}
           onClick={(e) => e.stopPropagation()}
           style={{
-            height: size,
-            borderRadius: size,
+            height: `${size}px`,
+            borderRadius: `${size}px`,
           }}
         >
           <input

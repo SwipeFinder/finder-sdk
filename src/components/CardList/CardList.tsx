@@ -43,35 +43,8 @@ export const CardList: React.FC<CardListProps> = ({
 
   // Grid layout - only shows images in a 2-column grid
   if (layout === 'grid') {
-    const gridContainerStyle: React.CSSProperties = {
-      display: 'grid',
-      gridTemplateColumns: '1fr 1fr',
-      gap: '12px',
-      padding: '20px',
-      boxSizing: 'border-box',
-    };
-
-    const gridItemStyle: React.CSSProperties = {
-      aspectRatio: '1',
-      borderRadius: '8px',
-      overflow: 'hidden',
-      background: 'rgba(0, 0, 0, 0.05)',
-      cursor: clickable ? 'pointer' : 'default',
-    };
-
-    const gridPlaceholderStyle: React.CSSProperties = {
-      width: '100%',
-      height: '100%',
-      background: effectiveBackgroundColor,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      fontSize: '12px',
-      color: effectiveTextColor,
-    };
-
     return (
-      <div className={styles.summaryGridContainer} style={gridContainerStyle}>
+      <div className={styles.summaryGridContainer}>
         {cards.map((item, index) => {
           const card = 'card' in item ? item.card : item;
 
@@ -88,7 +61,6 @@ export const CardList: React.FC<CardListProps> = ({
             <div
               key={card.id || index}
               className={`${styles.summaryGridItem} ${clickable ? styles.summaryGridItemClickable : ''}`}
-              style={gridItemStyle}
               data-card-id={card.id || ''}
               data-card-url={card.url || ''}
               data-card-position={card.position || ''}
@@ -103,14 +75,17 @@ export const CardList: React.FC<CardListProps> = ({
                   src={imageUrl}
                   className={styles.gridItemImage}
                   alt="Card image"
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                  }}
                 />
               ) : (
-                <div style={gridPlaceholderStyle}>No image</div>
+                <div 
+                  className={styles.gridPlaceholder}
+                  style={{
+                    background: effectiveBackgroundColor,
+                    color: effectiveTextColor,
+                  }}
+                >
+                  No image
+                </div>
               )}
             </div>
           );
@@ -120,73 +95,13 @@ export const CardList: React.FC<CardListProps> = ({
   }
 
   // List layout - shows image, title, and price
-  const listContainerStyle: React.CSSProperties = {
-    padding: padding === '0' ? '0' : padding,
-    overscrollBehaviorY: 'contain',
-    touchAction: 'pan-y',
-    overflowY: 'auto',
-    height: '100%',
-    boxSizing: 'border-box',
-  };
-
-  const cardItemStyle: React.CSSProperties = {
-    display: 'flex',
-    gap: '8px',
-    padding: '12px',
-    borderRadius: '8px',
-    background: effectiveBackgroundColor,
-    color: effectiveTextColor,
-    marginBottom: '8px',
-    alignItems: 'center',
-    cursor: clickable ? 'pointer' : 'default',
-  };
-
-  const cardImageStyle: React.CSSProperties = {
-    width: '60px',
-    height: '60px',
-    borderRadius: '6px',
-    objectFit: 'cover',
-    flexShrink: 0,
-  };
-
-  const cardPlaceholderStyle: React.CSSProperties = {
-    width: '60px',
-    height: '60px',
-    borderRadius: '6px',
-    background: '#D9D9D9',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    fontSize: '12px',
-    color: 'rgba(0, 0, 0, 0.5)',
-    flexShrink: 0,
-  };
-
-  const cardContentStyle: React.CSSProperties = {
-    flex: 1,
-    minWidth: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    justifyContent: 'center',
-  };
-
-  const cardTitleStyle: React.CSSProperties = {
-    margin: '0 0 2px 0',
-    fontSize: '14px',
-    fontWeight: 600,
-    lineHeight: 1.2,
-    textAlign: 'left',
-  };
-
-  const cardPriceStyle: React.CSSProperties = {
-    margin: 0,
-    fontSize: '12px',
-    color: 'rgba(0, 0, 0, 0.7)',
-    lineHeight: 1.2,
-  };
-
   return (
-    <div className={styles.cardListContainer} style={listContainerStyle}>
+    <div 
+      className={styles.cardListContainer} 
+      style={{
+        padding: padding === '0' ? '0' : padding,
+      }}
+    >
       {cards.map((item, index) => {
         // Handle different data structures - sometimes card is direct, sometimes nested
         const card = 'card' in item ? item.card : item;
@@ -204,8 +119,11 @@ export const CardList: React.FC<CardListProps> = ({
         return (
           <div
             key={card.id || index}
-            className={styles.summaryCardItem}
-            style={cardItemStyle}
+            className={`${styles.summaryCardItem} ${clickable ? styles.summaryCardItemClickable : ''}`}
+            style={{
+              background: effectiveBackgroundColor,
+              color: effectiveTextColor,
+            }}
             data-card-id={card.id || ''}
             data-card-url={card.url || ''}
             data-card-position={card.position || ''}
@@ -220,17 +138,16 @@ export const CardList: React.FC<CardListProps> = ({
                 src={imageUrl}
                 className={styles.cardItemImage}
                 alt="Card image"
-                style={cardImageStyle}
               />
             ) : (
-              <div style={cardPlaceholderStyle}>No image</div>
+              <div className={styles.cardItemPlaceholder}>No image</div>
             )}
-            <div className={styles.cardItemContent} style={cardContentStyle}>
-              <h4 className={styles.cardItemTitle} style={cardTitleStyle}>
+            <div className={styles.cardItemContent}>
+              <h4 className={styles.cardItemTitle}>
                 {card.title || 'Untitled'}
               </h4>
               {card.price && (
-                <p className={styles.cardItemPrice} style={cardPriceStyle}>
+                <p className={styles.cardItemPrice}>
                   {card.price} {card.currency || ''}
                 </p>
               )}

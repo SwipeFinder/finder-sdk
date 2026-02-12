@@ -96,6 +96,8 @@ export const VerticalCtaTooltip: React.FC<VerticalCtaTooltipProps> = ({
   }, [externalTotalCards]);
 
   // Track button container width for arrow positioning
+  const [buttonContainerWidth, setButtonContainerWidth] = useState(100);
+
   useEffect(() => {
     const buttonsContainer = document.getElementById(buttonContainerId);
 
@@ -106,12 +108,7 @@ export const VerticalCtaTooltip: React.FC<VerticalCtaTooltipProps> = ({
 
     const resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        if (typeof document !== 'undefined') {
-          document.documentElement.style.setProperty(
-            '--button-container-width',
-            `${entry.contentRect.width}px`
-          );
-        }
+        setButtonContainerWidth(entry.contentRect.width);
       }
     });
 
@@ -126,33 +123,10 @@ export const VerticalCtaTooltip: React.FC<VerticalCtaTooltipProps> = ({
     };
   }, [buttonContainerId]);
 
-  // Update CSS variables
-  useEffect(() => {
-    if (typeof document !== 'undefined') {
-      const root = document.documentElement;
-      const textColor = currentCardConfig?.textColor ?? tooltipTextColor;
-      const textSize = currentCardConfig?.textSize ?? tooltipTextSize;
-      const backgroundColor = currentCardConfig?.backgroundColor ?? tooltipBackgroundColor;
-
-      if (textColor) {
-        root.style.setProperty('--cta-tooltip-text-color', textColor);
-      }
-      if (textSize) {
-        root.style.setProperty('--cta-tooltip-font-size', `${textSize}px`);
-      }
-      if (backgroundColor) {
-        root.style.setProperty('--cta-tooltip-background-color', backgroundColor);
-      }
-      root.style.setProperty('--cta-tooltip-opacity', isVisible ? '1' : '0');
-      root.style.setProperty('--cta-tooltip-pointer-events', isVisible ? 'none' : 'none');
-    }
-  }, [
-    currentCardConfig,
-    tooltipTextColor,
-    tooltipTextSize,
-    tooltipBackgroundColor,
-    isVisible,
-  ]);
+  // Calculate dynamic styles
+  const textColor = currentCardConfig?.textColor ?? tooltipTextColor;
+  const textSize = currentCardConfig?.textSize ?? tooltipTextSize;
+  const backgroundColor = currentCardConfig?.backgroundColor ?? tooltipBackgroundColor;
 
   // Don't render if no text
   if (!currentTooltipText) {
@@ -162,15 +136,27 @@ export const VerticalCtaTooltip: React.FC<VerticalCtaTooltipProps> = ({
   // Format text (replace <br> with newlines)
   const formattedText = currentTooltipText.replace(/<br>/g, '\n');
 
+  const tooltipBgColor = backgroundColor ?? '#FFFFFF';
+  const arrowRight = `calc((${buttonContainerWidth}px / 2) + 2px)`;
+
   return (
     <div
       className={`${styles.ctaTooltip} ${className}`.trim()}
       style={{
+        fontSize: textSize ? `${textSize}px` : '12px',
+        backgroundColor: tooltipBgColor,
+        color: textColor ?? '#333333',
         opacity: isVisible ? 1 : 0,
-        pointerEvents: 'none',
       }}
     >
       {formattedText}
+      <div
+        className={styles.ctaTooltipArrow}
+        style={{
+          right: arrowRight,
+          backgroundColor: tooltipBgColor,
+        }}
+      />
     </div>
   );
 };

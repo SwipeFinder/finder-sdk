@@ -8,8 +8,26 @@
   margin: 0;
 }
 
-.volumeControlTopRight,
+/* Position variants */
+.volumeControlTopLeft {
+  top: 10px;
+  left: 10px;
+}
+
+.volumeControlTopRight {
+  top: 10px;
+  right: 10px;
+  flex-direction: row-reverse;
+}
+
+.volumeControlBottomLeft {
+  bottom: 80px;
+  left: 15px;
+}
+
 .volumeControlBottomRight {
+  bottom: 80px;
+  right: 15px;
   flex-direction: row-reverse;
 }
 

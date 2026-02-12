@@ -5,6 +5,7 @@ import { ImageCard } from '../ImageCard/ImageCard';
 import { VideoCard } from '../VideoCard/VideoCard';
 import styles from './SwipeableCard.module.css';
 import { SwipeOptionConfig } from '../../types/swipe';
+import { ImageCard as ImageCardType } from '../../types/card';
 
 export interface SwipeableCardProps {
   /** Card data to render */
@@ -140,6 +141,25 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
   const normalizedGradient = innerGradient === 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.8) 100%)'
     ? 'bottom'
     : innerGradient;
+  
+  // Get inner gradient color from creation (extract from gradient string or use direct value)
+  const getInnerGradientColor = (): string => {
+    if (creation?.innerGradientColor) {
+      // If it's a color value like '#000000', use it directly
+      if (creation.innerGradientColor.startsWith('#')) {
+        return creation.innerGradientColor;
+      }
+      // If it's a gradient string, try to extract the color
+      const gradientMatch = creation.innerGradientColor.match(/rgba?\([^)]+\)/);
+      if (gradientMatch) {
+        return gradientMatch[0];
+      }
+      return creation.innerGradientColor;
+    }
+    return 'rgba(0, 0, 0, 1)';
+  };
+  
+  const innerGradientColor = getInnerGradientColor();
 
   // Handle drag during swipe
   const handleDrag = useCallback((_: any, info: any) => {
@@ -323,14 +343,7 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
         y: yMV,
         opacity: opacityMV,
         zIndex: zIndex,
-        willChange: 'transform, opacity',
-        backfaceVisibility: 'hidden',
-        WebkitBackfaceVisibility: 'hidden',
-        touchAction: 'none',
-        userSelect: 'none',
-        WebkitUserSelect: 'none',
         cursor: isActive && !isAnimating && (horizontalEnabled || verticalEnabled) ? 'grab' : 'default',
-        pointerEvents: 'auto',
       }}
       whileDrag={{ cursor: 'grabbing' }}
     >
@@ -353,12 +366,13 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
           }}
           ready={ready}
           innerGradient={normalizedGradient as 'none' | 'top' | 'bottom' | 'top-and-bottom'}
+          innerGradientColor={innerGradientColor}
           cardTitleSize={creation?.cardTitleSize}
           cardTitlePosition={creation?.cardTitlePosition}
         />
       ) : (
         <ImageCard
-          card={card}
+          card={card as ImageCardType}
           onImageReady={(imageElement) => {
             if (onImageReady) {
               onImageReady(imageElement, card.id);
@@ -366,6 +380,7 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
           }}
           ready={ready}
           innerGradient={normalizedGradient as 'none' | 'top' | 'bottom' | 'top-and-bottom'}
+          innerGradientColor={innerGradientColor}
           cardTitleSize={creation?.cardTitleSize}
           cardTitlePosition={creation?.cardTitlePosition}
         />

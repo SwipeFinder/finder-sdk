@@ -15,6 +15,8 @@ export interface VideoCardProps {
   ready?: boolean;
   /** Inner gradient configuration */
   innerGradient?: 'none' | 'top' | 'bottom' | 'top-and-bottom';
+  /** Inner gradient color (default: rgba(0, 0, 0, 1)) */
+  innerGradientColor?: string;
   /** Card title font size in pixels */
   cardTitleSize?: number;
   /** Card title position from bottom in percentage */
@@ -42,6 +44,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
   onPlayRequested,
   ready = true,
   innerGradient,
+  innerGradientColor = 'rgba(0, 0, 0, 1)',
   cardTitleSize = 22,
   cardTitlePosition = 10,
   className = '',
@@ -138,8 +141,22 @@ export const VideoCard: React.FC<VideoCardProps> = ({
       )}
 
       {/* Gradients */}
-      {gradients.showBottom && <div className={styles.gradientBottom} />}
-      {gradients.showTop && <div className={styles.gradientTop} />}
+      {gradients.showBottom && (
+        <div 
+          className={styles.gradientBottom}
+          style={{
+            background: `linear-gradient(transparent, ${innerGradientColor})`,
+          }}
+        />
+      )}
+      {gradients.showTop && (
+        <div 
+          className={styles.gradientTop}
+          style={{
+            background: `linear-gradient(${innerGradientColor}, transparent)`,
+          }}
+        />
+      )}
 
       {/* Card Content */}
       <div className={styles.cardContent}>

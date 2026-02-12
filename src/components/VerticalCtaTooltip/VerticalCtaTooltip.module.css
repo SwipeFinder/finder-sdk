@@ -2,32 +2,28 @@
 .ctaTooltip {
   position: absolute;
   z-index: 110;
-  font-size: var(--cta-tooltip-font-size, 12px);
+  font-size: 12px;
   top: 0;
   right: -2px;
-  background-color: var(--cta-tooltip-background-color, #FFFFFF);
-  color: var(--cta-tooltip-text-color, #333333);
+  background-color: #FFFFFF;
+  color: #333333;
   padding: 10px 14px;
   border-radius: 8px;
   font-weight: 800;
   text-align: center;
   width: max-content;
   transition: opacity 0.3s ease;
-  pointer-events: var(--cta-tooltip-pointer-events, none);
-  opacity: var(--cta-tooltip-opacity, 1);
+  pointer-events: none;
   animation: ctaTooltipBounce 2s infinite;
   box-shadow: 0 0 16px 1px rgba(0, 0, 0, 1);
   white-space: pre-line;
 }
 
-.ctaTooltip::after {
+.ctaTooltipArrow {
   position: absolute;
-  content: '';
   bottom: -8px;
-  right: calc((var(--button-container-width, 100px) / 2) + 2px);
   width: 16px;
   height: 16px;
-  background-color: var(--cta-tooltip-background-color, #FFFFFF);
   transform: translateX(50%) rotate(45deg);
   z-index: 0;
 }

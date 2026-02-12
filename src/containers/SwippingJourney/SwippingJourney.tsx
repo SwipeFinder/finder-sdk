@@ -2,7 +2,7 @@ import React, { useMemo, useState, useCallback, useEffect } from 'react';
 import { InteractiveFeed, InteractiveFeedProps } from '../InteractiveFeed/InteractiveFeed';
 import { Summary } from '../../components/Summary/Summary';
 import { useAppState } from '../../contexts/AppStateContext';
-import './SwippingJourney.css';
+import styles from './SwippingJourney.module.css';
 
 export interface SwippingJourneyProps extends Omit<InteractiveFeedProps, 'onAllCardsSwiped'> {
   /** Whether summary is enabled */
@@ -195,7 +195,7 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
   // Show summary if enabled and all cards are swiped
   if (showSummary && summaryEnabled) {
     return (
-      <div className={`swipping-journey ${className}`.trim()}>
+      <div className={styles.swippingJourney}>
         <Summary
           cardsByDirection={cardsByDirection}
           swipeOptions={swipeOptions}
@@ -218,7 +218,7 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
   console.log('restProps', restProps);
   // Show interactive feed while swiping
   return (
-    <div className={`swipping-journey ${className}`.trim()}>
+    <div className={styles.swippingJourney}>
       <InteractiveFeed
         cards={cards}
         categories={categories}

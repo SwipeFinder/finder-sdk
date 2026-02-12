@@ -14,6 +14,8 @@ export interface FiltersButtonProps {
   buttonColor?: string;
   /** Text and icon color */
   textColor?: string;
+  /** Bottom position in pixels */
+  bottom?: number | string;
   /** Callback when button is clicked */
   onClick?: () => void;
   /** Additional CSS class name */
@@ -27,6 +29,7 @@ export const FiltersButton: React.FC<FiltersButtonProps> = ({
   iconSize = 16,
   buttonColor = '#007bff',
   textColor = 'white',
+  bottom = 20,
   onClick,
   className = '',
 }) => {
@@ -42,36 +45,15 @@ export const FiltersButton: React.FC<FiltersButtonProps> = ({
   };
 
   const buttonStyle: React.CSSProperties = {
-    minWidth: '80px',
-    height: '40px',
-    padding: '8px 16px',
-    borderRadius: '20px',
-    border: 'none',
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
     gap: showIcon && buttonText ? '8px' : '0',
-    zIndex: 1000,
     background: buttonColor,
-    backgroundImage: 'linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(0, 0, 0, 0.1) 100%)',
-    outline: 'none',
-    WebkitTapHighlightColor: 'transparent',
-    WebkitAppearance: 'none',
-    appearance: 'none',
     color: textColor,
-    fontSize: '14px',
-    fontWeight: 500,
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    textAlign: 'center',
-    whiteSpace: 'pre-wrap',
+    bottom: typeof bottom === 'number' ? `${bottom}px` : bottom,
   };
 
   const iconStyle: React.CSSProperties = {
     width: `${iconSize}px`,
     height: `${iconSize}px`,
-    pointerEvents: 'none',
-    flexShrink: 0,
     color: textColor,
   };
 
@@ -94,6 +76,7 @@ export const FiltersButton: React.FC<FiltersButtonProps> = ({
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
+          className={styles.filtersIcon}
           style={iconStyle}
           aria-hidden="true"
         >

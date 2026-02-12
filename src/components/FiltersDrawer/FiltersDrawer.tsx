@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Category } from '../../types/category';
 import { Drawer } from '../Drawer/Drawer';
+import styles from './FiltersDrawer.module.css';
 
 export interface FiltersDrawerProps {
   /** Whether the drawer is open */
@@ -62,62 +63,19 @@ export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
     }
   };
 
-  const contentStyle: React.CSSProperties = {
-    padding: '12px 20px',
-  };
-
-  const titleStyle: React.CSSProperties = {
-    margin: '0 0 12px 0',
-    fontSize: '16px',
-    fontWeight: 600,
-    color: '#333',
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    whiteSpace: 'pre-wrap',
-  };
-
-  const categoriesStyle: React.CSSProperties = {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '8px',
-    marginBottom: 0,
-  };
 
   const getPillStyle = (categoryId: string, isActive: boolean): React.CSSProperties => {
     const isHovered = hoveredPillId === categoryId;
     const isAllActive = categoryId === 'all' && selectedCategoriesSet.size === 0;
 
     return {
-      display: 'inline-flex',
-      alignItems: 'center',
-      padding: '6px 12px',
       background: isActive || isAllActive ? '#007bff' : isHovered ? '#e9ecef' : '#f5f5f5',
       color: isActive || isAllActive ? 'white' : '#666',
       border: `2px solid ${isActive || isAllActive ? '#0056b3' : 'transparent'}`,
-      borderRadius: '20px',
-      cursor: 'pointer',
-      fontSize: '13px',
-      fontWeight: 500,
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-      transition: 'all 0.2s ease',
-      userSelect: 'none',
-      WebkitTapHighlightColor: 'transparent',
       transform: isHovered ? 'translateY(-1px)' : 'none',
     };
   };
 
-  const noCategoriesStyle: React.CSSProperties = {
-    width: '100%',
-    color: '#999',
-    fontStyle: 'italic',
-    textAlign: 'center',
-    padding: '20px',
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-  };
-
-  const drawerStyle: React.CSSProperties = {
-    maxHeight: '50vh',
-    height: 'auto',
-  };
 
   return (
     <Drawer
@@ -131,14 +89,15 @@ export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
       closeButtonText={closeButtonText}
       scoped={scoped}
     >
-      <div style={contentStyle}>
-        <h3 style={titleStyle}>{categoriesTitle}</h3>
-        <div style={categoriesStyle}>
+      <div className={styles.content}>
+        <h3 className={styles.title}>{categoriesTitle}</h3>
+        <div className={styles.categories}>
           {categories.length === 0 ? (
-            <div style={noCategoriesStyle}>No categories available</div>
+            <div className={styles.noCategories}>No categories available</div>
           ) : (
             <>
               <div
+                className={styles.pill}
                 style={getPillStyle('all', selectedCategoriesSet.size === 0)}
                 onMouseEnter={() => setHoveredPillId('all')}
                 onMouseLeave={() => setHoveredPillId(null)}
@@ -149,6 +108,7 @@ export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
               {categories.map((category) => (
                 <div
                   key={category.id}
+                  className={styles.pill}
                   style={getPillStyle(category.id, selectedCategoriesSet.has(category.id))}
                   onMouseEnter={() => setHoveredPillId(category.id)}
                   onMouseLeave={() => setHoveredPillId(null)}

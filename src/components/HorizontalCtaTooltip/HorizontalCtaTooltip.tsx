@@ -83,38 +83,11 @@ export const HorizontalCtaTooltip: React.FC<HorizontalCtaTooltipProps> = ({
     }
   }, [externalCurrentCardIndex, hasSwiped, onFirstSwipe]);
 
-  // Update CSS variables
-  useEffect(() => {
-    if (typeof document !== 'undefined') {
-      const root = document.documentElement;
-      const textColor = currentCardConfig?.textColor ?? tooltipTextColor;
-      const textSize = currentCardConfig?.textSize ?? tooltipTextSize;
-      const backgroundColor = currentCardConfig?.backgroundColor ?? tooltipBackgroundColor;
-      const bottomOffset = currentCardConfig?.bottomOffset ?? tooltipBottomOffset;
-
-      if (textColor) {
-        root.style.setProperty('--cta-tooltip-text-color', textColor);
-      }
-      if (textSize) {
-        root.style.setProperty('--cta-tooltip-font-size', `${textSize}px`);
-      }
-      if (backgroundColor) {
-        root.style.setProperty('--cta-tooltip-background-color', backgroundColor);
-      }
-      if (bottomOffset !== undefined) {
-        root.style.setProperty('--cta-tooltip-bottom-offset', `${bottomOffset}px`);
-      }
-      root.style.setProperty('--cta-tooltip-opacity', isVisible ? '1' : '0');
-      root.style.setProperty('--cta-tooltip-pointer-events', isVisible ? 'auto' : 'none');
-    }
-  }, [
-    currentCardConfig,
-    tooltipTextColor,
-    tooltipTextSize,
-    tooltipBackgroundColor,
-    tooltipBottomOffset,
-    isVisible,
-  ]);
+  // Calculate dynamic styles
+  const textColor = currentCardConfig?.textColor ?? tooltipTextColor;
+  const textSize = currentCardConfig?.textSize ?? tooltipTextSize;
+  const backgroundColor = currentCardConfig?.backgroundColor ?? tooltipBackgroundColor;
+  const bottomOffset = currentCardConfig?.bottomOffset ?? tooltipBottomOffset;
 
   // Don't render if no text
   if (!currentTooltipText) {
@@ -128,6 +101,10 @@ export const HorizontalCtaTooltip: React.FC<HorizontalCtaTooltipProps> = ({
     <div
       className={`${styles.horizontalCtaTooltip} ${className}`.trim()}
       style={{
+        bottom: bottomOffset !== undefined ? `calc(${bottomOffset}px + 50%)` : '50%',
+        backgroundColor: backgroundColor ?? '#FFFFFF',
+        color: textColor ?? '#333333',
+        fontSize: textSize ? `${textSize}px` : '12px',
         opacity: isVisible ? 1 : 0,
         pointerEvents: isVisible ? 'auto' : 'none',
       }}

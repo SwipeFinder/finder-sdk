@@ -11,7 +11,7 @@ import { Positioned } from '../../components/Positioned/Positioned';
 import { useAppState } from '../../contexts/AppStateContext';
 import { Card } from '../../types/card';
 import { Category } from '../../types/category';
-import './InteractiveFeed.css';
+import styles from './InteractiveFeed.module.css';
 
 export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted' | 'volume' | 'cards'> {
   /** Cards to display */
@@ -314,7 +314,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   }, []);
 
   return (
-    <div className={`interactive-feed ${className}`.trim()}>
+    <div className={styles.interactiveFeed}>
       <SwipeableFeed
         cards={filteredCards}
         creation={creation}

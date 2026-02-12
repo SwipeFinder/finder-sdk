@@ -35,6 +35,37 @@
   pointer-events: none;
 }
 
+/* Tooltip */
+.tooltip {
+  display: flex;
+  z-index: 110;
+  line-height: 1.2;
+  padding: 10px 14px;
+  position: absolute;
+  top: 0;
+  border-radius: 8px;
+  font-weight: 800;
+  text-align: center;
+  width: max-content;
+  transition: opacity 0.3s ease;
+  box-shadow: 0 0 16px 1px rgba(0, 0, 0, 1);
+  left: 50%;
+  white-space: pre-line;
+  transform: translateX(-50%) translateY(calc(-100% - 16px - 0px));
+  animation: historyButtonTooltipBounce 2s infinite;
+}
+
+/* Tooltip Arrow */
+.tooltipArrow {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateX(-50%) rotate(45deg);
+  z-index: 0;
+}
+
 @keyframes historyButtonTooltipBounce {
   0%,
   20%,

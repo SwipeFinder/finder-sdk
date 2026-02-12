@@ -134,7 +134,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
       showCloseButton={true}
       closeButtonText={closeButtonText}
       scoped={scoped}
-      className={`history-drawer ${className}`.trim()}
+      className={`${styles.historyDrawer} ${className}`.trim()}
     >
       <div className={styles.historyDrawerContent}>
         {!hasHistory ? (

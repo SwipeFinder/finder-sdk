@@ -75,18 +75,6 @@ export const VerticalEmojisButtons: React.FC<VerticalEmojisButtonsProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const animationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Apply positioning
-  useEffect(() => {
-    if (!containerRef.current) return;
-
-    containerRef.current.style.position = 'absolute';
-    if (verticalPosition !== undefined) {
-      containerRef.current.style.top = `${verticalPosition}px`;
-    }
-    if (horizontalPosition !== undefined) {
-      containerRef.current.style.right = `${horizontalPosition}px`;
-    }
-  }, [verticalPosition, horizontalPosition]);
 
   // Handle button click animation
   const handleButtonClick = (button: VerticalEmojisButton) => {
@@ -132,9 +120,8 @@ export const VerticalEmojisButtons: React.FC<VerticalEmojisButtonsProps> = ({
       id={id}
       className={`${styles.verticalEmojisButtons} contrast-mode ${containerClass || ''} ${className}`.trim()}
       style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
+        ...(verticalPosition !== undefined && { top: `${verticalPosition}px` }),
+        ...(horizontalPosition !== undefined && { right: `${horizontalPosition}px` }),
       }}
     >
       {showTooltip && (
@@ -159,9 +146,6 @@ export const VerticalEmojisButtons: React.FC<VerticalEmojisButtonsProps> = ({
                 isAnimating ? styles[`button${button.action.charAt(0).toUpperCase() + button.action.slice(1)}Animation` as keyof typeof styles] || '' : ''
               }`.trim()}
               onClick={() => handleButtonClick(button)}
-              style={{
-                cursor: 'pointer',
-              }}
             >
               <img
                 src={button.icon}

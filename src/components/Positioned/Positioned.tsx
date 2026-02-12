@@ -1,4 +1,5 @@
 import React, { ReactNode } from 'react';
+import styles from './Positioned.module.css';
 
 export interface PositionedProps {
   /** Children to wrap */
@@ -28,7 +29,6 @@ export const Positioned: React.FC<PositionedProps> = ({
   className = '',
 }) => {
   const containerStyle: React.CSSProperties = {
-    position: 'absolute',
     ...(x !== undefined && {
       left: typeof x === 'number' ? `${x}px` : x,
     }),
@@ -42,7 +42,7 @@ export const Positioned: React.FC<PositionedProps> = ({
   };
 
   return (
-    <div style={containerStyle}>
+    <div className={`${styles.container} ${className}`.trim()} style={containerStyle}>
       {children}
     </div>
   );

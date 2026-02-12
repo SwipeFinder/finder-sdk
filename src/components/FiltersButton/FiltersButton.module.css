@@ -1,19 +1,25 @@
 .filtersButton {
   position: absolute;
-  bottom: var(--filters-bottom, 20px);
   z-index: 1000;
+  min-width: 80px;
+  height: 40px;
   padding: 8px 16px;
-  background-color: #007bff;
-  color: #fff;
-  border: 1px solid rgba(0, 0, 0, 0.2);
-  border-radius: 16px;
+  border: none;
+  border-radius: 20px;
   cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
   display: flex;
   align-items: center;
   justify-content: center;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  text-align: center;
   white-space: pre-wrap;
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(0, 0, 0, 0.1) 100%);
   transition: all 0.3s ease;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
 }
@@ -51,4 +57,10 @@
 .filtersRight {
   left: auto;
   right: 20px;
+}
+
+/* Icon styles */
+.filtersIcon {
+  pointer-events: none;
+  flex-shrink: 0;
 }

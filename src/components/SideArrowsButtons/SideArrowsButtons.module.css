@@ -84,6 +84,10 @@
   padding: 0;
   margin: 0;
   gap: 4px;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  cursor: pointer;
 }
 
 .sideButton:hover {
@@ -267,4 +271,13 @@
 
 .sideButton:global(.seen-btn) .buttonContent svg.arrowDown {
   animation: moveDown 8s infinite;
+}
+
+/* Tooltip Wrapper */
+.tooltipWrapper {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
