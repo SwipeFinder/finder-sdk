@@ -109,7 +109,7 @@ export const Default: Story = {
     volume: 0.5,
     size: 30,
     visible: true,
-    position: 'top-right',
+    position: 'top-right',  
     volumeControl: true,
     onToggleMute: fn(),
     onVolumeChange: fn(),

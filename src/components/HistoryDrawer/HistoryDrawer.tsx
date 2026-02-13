@@ -44,8 +44,6 @@ export interface HistoryDrawerProps {
   summaryCardItemTextColor?: string;
   /** Summary content background color */
   summaryContentBackgroundColor?: string;
-  /** Whether to show explanation text in summary */
-  summaryExplanationVisible?: boolean;
   /** Additional CSS class name */
   className?: string;
   /** Whether drawer should be scoped to parent container */
@@ -72,7 +70,6 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
   summaryCardItemBackgroundColor,
   summaryCardItemTextColor,
   summaryContentBackgroundColor,
-  summaryExplanationVisible = false,
   className = '',
   scoped = false,
 }) => {
@@ -154,7 +151,6 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
             cardItemBackgroundColor={summaryCardItemBackgroundColor}
             cardItemTextColor={summaryCardItemTextColor}
             contentBackgroundColor={summaryContentBackgroundColor}
-            explanationVisible={summaryExplanationVisible}
             onCardClick={onCardClick}
             visible={true}
           />
