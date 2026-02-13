@@ -2,10 +2,20 @@
   "name": "finder-sdk",
   "version": "1.0.0",
   "description": "",
-  "main": "dist/index.js",
+  "main": "dist/finder-sdk.umd.js",
+  "module": "dist/finder-sdk.esm.js",
+  "types": "src/sdk/index.ts",
   "type": "module",
+  "exports": {
+    ".": {
+      "import": "./dist/finder-sdk.esm.js",
+      "require": "./dist/finder-sdk.umd.js",
+      "types": "./src/sdk/index.ts"
+    }
+  },
   "scripts": {
     "build": "vite build",
+    "build:sdk": "BUILD_SDK=true vite build",
     "start": "vite preview",
     "dev": "vite --port 3010",
     "dev:test": "vite --port 3011",

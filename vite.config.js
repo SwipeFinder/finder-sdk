@@ -6,6 +6,51 @@ import crypto from 'crypto';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+// Plugin to inject CSS into JS bundle
+function injectCssPlugin() {
+  return {
+    name: 'inject-css',
+    generateBundle(options, bundle) {
+      // Find CSS files in the bundle
+      const cssFiles = Object.keys(bundle).filter(file => file.endsWith('.css'));
+      
+      if (cssFiles.length === 0) return;
+      
+      // Read all CSS content
+      let cssContent = '';
+      cssFiles.forEach(file => {
+        const cssAsset = bundle[file];
+        if (cssAsset && cssAsset.type === 'asset' && typeof cssAsset.source === 'string') {
+          cssContent += cssAsset.source + '\n';
+        }
+      });
+      
+      if (!cssContent) return;
+      
+      // Find the main JS bundle files
+      const jsFiles = Object.keys(bundle).filter(file => 
+        file.endsWith('.js') && bundle[file].type === 'chunk'
+      );
+      
+      // Inject CSS into each JS bundle and remove CSS files
+      jsFiles.forEach(file => {
+        const chunk = bundle[file];
+        if (chunk && chunk.type === 'chunk' && chunk.code) {
+          // Create minified code to inject CSS at runtime
+          const cssInjectionCode = `(function(){if(typeof document!=="undefined"){var s=document.createElement("style");s.textContent=${JSON.stringify(cssContent.trim())};document.head.appendChild(s);}})();`;
+          // Prepend CSS injection code to the bundle
+          chunk.code = cssInjectionCode + chunk.code;
+        }
+      });
+      
+      // Remove CSS files from bundle
+      cssFiles.forEach(file => {
+        delete bundle[file];
+      });
+    }
+  };
+}
+
 // Discovers all TypeScript files in root of provider-specific-scripts directory
 function getProviderSpecificScripts() {
   const scriptsDir = resolve(__dirname, 'src/provider-specific-scripts');
@@ -23,7 +68,8 @@ function getProviderSpecificScripts() {
   return Object.fromEntries(files);
 }
 
-export default defineConfig({
+// Base config for the main app
+const mainAppConfig = {
   root: 'src',
   publicDir: '../public',
   base: './',
@@ -62,9 +108,64 @@ export default defineConfig({
       }
     }
   },
-  plugins: [
-    {
-      name: 'transform-env-js-dev',
+};
+
+// SDK build config
+const sdkConfig = {
+  root: 'src',
+  publicDir: '../public',
+  base: './',
+  build: {
+    outDir: '../dist',
+    emptyOutDir: false, // Don't empty dist when building SDK (preserve main app build)
+    lib: {
+      entry: resolve(__dirname, 'src/sdk/index.ts'),
+      name: 'SwipeFinderSDK',
+      formats: ['es', 'umd'],
+      fileName: (format) => `finder-sdk.${format === 'es' ? 'esm' : 'umd'}.js`,
+    },
+    cssCodeSplit: false, // Don't split CSS into separate files
+    minify: 'terser',
+    terserOptions: {
+      compress: {
+        drop_console: true,
+        drop_debugger: true
+      },
+      format: {
+        comments: false
+      }
+    },
+    cssMinify: true,
+    rollupOptions: {
+      // Don't externalize any dependencies - bundle everything including React/ReactDOM
+      external: [],
+      output: {
+        // Ensure everything is in one bundle
+        manualChunks: undefined,
+      }
+    }
+  },
+};
+
+// Export config based on build mode
+export default defineConfig(({ command, mode }) => {
+  // Check if building SDK via environment variable or command
+  const isSdkBuild = process.env.BUILD_SDK === 'true' || process.argv.includes('--sdk');
+  
+  if (isSdkBuild) {
+    return {
+      ...sdkConfig,
+      plugins: [
+        injectCssPlugin(),
+      ],
+    };
+  }
+  
+  return {
+    ...mainAppConfig,
+    plugins: [
+      {
+        name: 'transform-env-js-dev',
       configureServer(server) {
         // Transform env.js during development to use environment variables
         server.middlewares.use((req, res, next) => {
@@ -149,12 +250,13 @@ var SWIPEFINDER_DISABLE_AUTO_UNMUTE = ${process.env.SWIPEFINDER_DISABLE_AUTO_UNM
         }
       }
     }
-  ],
-  server: {
-    port: 3010,
-    open: true,
-    watch: {
-      usePolling: true,
+    ],
+    server: {
+      port: 3010,
+      open: true,
+      watch: {
+        usePolling: true,
+      },
     },
-  },
+  };
 });
