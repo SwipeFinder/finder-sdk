@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Category } from '../../types/category';
 import { Drawer } from '../Drawer/Drawer';
+import { FiltersUIConfig } from '../../types/FeedUIConfig';
 import styles from './FiltersDrawer.module.css';
 
 export interface FiltersDrawerProps {
@@ -8,16 +9,14 @@ export interface FiltersDrawerProps {
   isOpen: boolean;
   /** Callback when drawer should be closed */
   onClose: () => void;
-  /** Categories title text */
-  categoriesTitle?: string;
+  /** Filters UI configuration */
+  filtersUIConfig: FiltersUIConfig;
   /** Available categories */
   categories?: Category[];
   /** Currently selected category IDs */
   selectedCategories?: string[];
   /** Callback when filter selection changes */
   onFilterChange?: (selectedCategories: string[]) => void;
-  /** Close button text for drawer */
-  closeButtonText?: string;
   /** Whether drawer should be scoped to parent container */
   scoped?: boolean;
   /** Additional CSS class name */
@@ -30,14 +29,14 @@ export interface FiltersDrawerProps {
 export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
   isOpen,
   onClose,
-  categoriesTitle = 'Categories',
+  filtersUIConfig,
   categories = [],
   selectedCategories: externalSelectedCategories = [],
   onFilterChange,
-  closeButtonText = 'Close',
   scoped = false,
   className = '',
 }) => {
+  const { drawerCategoriesTitle, drawerCloseButtonText } = filtersUIConfig;
   const selectedCategoriesSet = new Set(externalSelectedCategories);
   const [hoveredPillId, setHoveredPillId] = useState<string | null>(null);
 
@@ -86,11 +85,11 @@ export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
       className={className}
       showHandle={true}
       showCloseButton={true}
-      closeButtonText={closeButtonText}
+      closeButtonText={drawerCloseButtonText}
       scoped={scoped}
     >
       <div className={styles.content}>
-        <h3 className={styles.title}>{categoriesTitle}</h3>
+        <h3 className={styles.title}>{drawerCategoriesTitle}</h3>
         <div className={styles.categories}>
           {categories.length === 0 ? (
             <div className={styles.noCategories}>No categories available</div>

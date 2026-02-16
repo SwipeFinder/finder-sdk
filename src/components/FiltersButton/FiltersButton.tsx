@@ -1,21 +1,10 @@
 import React from 'react';
 import styles from './FiltersButton.module.css';
+import { FiltersUIConfig } from '../../types/FeedUIConfig';
 
 export interface FiltersButtonProps {
-  /** Whether filters are enabled */
-  enabled?: boolean;
-  /** Button text */
-  buttonText?: string;
-  /** Whether to show filter icon */
-  showIcon?: boolean;
-  /** Icon size in pixels */
-  iconSize?: number;
-  /** Button background color */
-  buttonColor?: string;
-  /** Text and icon color */
-  textColor?: string;
-  /** Bottom position in pixels */
-  bottom?: number | string;
+  /** Filters UI configuration */
+  filtersUIConfig: FiltersUIConfig;
   /** Callback when button is clicked */
   onClick?: () => void;
   /** Additional CSS class name */
@@ -23,16 +12,12 @@ export interface FiltersButtonProps {
 }
 
 export const FiltersButton: React.FC<FiltersButtonProps> = ({
-  enabled = true,
-  buttonText = 'Filters',
-  showIcon = true,
-  iconSize = 16,
-  buttonColor = '#007bff',
-  textColor = 'white',
-  bottom = 20,
+  filtersUIConfig,
   onClick,
   className = '',
 }) => {
+  const { enabled, buttonText, buttonColor, iconSize, textColor, showIcon } = filtersUIConfig;
+  
   // Don't render if filters are disabled
   if (!enabled) {
     return null;
@@ -48,7 +33,6 @@ export const FiltersButton: React.FC<FiltersButtonProps> = ({
     gap: showIcon && buttonText ? '8px' : '0',
     background: buttonColor,
     color: textColor,
-    bottom: typeof bottom === 'number' ? `${bottom}px` : bottom,
   };
 
   const iconStyle: React.CSSProperties = {

@@ -2,20 +2,17 @@ import React, { useMemo } from 'react';
 import volumeOffSrc from '../../assets/icons/volume-off.svg';
 import volumeOnSrc from '../../assets/icons/volume-on.svg';
 import styles from './VolumeControl.module.css';
+import { VolumeControlUIConfig } from '../../types/FeedUIConfig';
 
 export interface VolumeControlProps {
+  /** Volume control UI configuration */
+  volumeControlUIConfig: VolumeControlUIConfig;
   /** Current mute state */
   isMuted: boolean;
   /** Current volume (0-1) */
   volume: number;
   /** Whether the control should be visible */
   visible?: boolean;
-  /** Position of the control */
-  position?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
-  /** Size of the control */
-  size?: number;
-  /** Volume control */
-  volumeControl: boolean;
   /** Additional CSS class name */
   className?: string;
   /** Callback when mute state should be toggled */
@@ -25,16 +22,15 @@ export interface VolumeControlProps {
 }
 
 export const VolumeControl: React.FC<VolumeControlProps> = ({
+  volumeControlUIConfig,
   isMuted,
   volume,
   visible = true,
-  position = 'top-right',
-  size = 30,
-  volumeControl = false,
   className = '',
   onToggleMute,
   onVolumeChange,
 }) => {
+  const { position, size, volumeControl } = volumeControlUIConfig;
   const sliderPosition = position === 'top-left' || position === 'bottom-left' ? 'right' : 'left';
 
   const handleClick = (e: React.MouseEvent) => {

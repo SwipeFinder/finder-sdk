@@ -11,7 +11,7 @@ import { Positioned } from '../../components/Positioned/Positioned';
 import { useAppState } from '../../contexts/AppStateContext';
 import { Card } from '../../types/card';
 import { Category } from '../../types/category';
-import { CardsCounterUIConfig, NavigationUIConfig, SummaryUIConfig, LogoUIConfig, HistoryUIConfig } from '../../types/FeedUIConfig';
+import { CardsCounterUIConfig, NavigationUIConfig, SummaryUIConfig, LogoUIConfig, HistoryUIConfig, FiltersUIConfig, VolumeControlUIConfig } from '../../types/FeedUIConfig';
 import styles from './InteractiveFeed.module.css';
 
 export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted' | 'volume' | 'cards'> {
@@ -19,10 +19,6 @@ export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted'
   cards: Card[];
   /** Available categories for filtering */
   categories?: Category[];
-  /** Whether volume control is enabled */
-  volumeControlEnabled?: boolean;
-  /** Volume control position */
-  volumeControlPosition?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
   /** History UI configuration */
   historyUIConfig: HistoryUIConfig;
   /** Callback when history button is clicked */
@@ -33,24 +29,14 @@ export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted'
     cardUrl: string | undefined,
     cardPosition: number | undefined
   ) => void;
-  /** Whether filters are enabled */
-  filtersEnabled?: boolean;
-  /** Filters button position from left in percentage */
-  filtersButtonLeftPosition?: number;
-  /** Filters button position from bottom in percentage */
-  filtersButtonBottomPosition?: number;
-  /** Filters button text */
-  filtersButtonText?: string;
-  /** Categories title text */
-  filtersCategoriesTitle?: string;
-  /** Filters button background color */
-  filtersButtonColor?: string;
-  /** Filters drawer close button text */
-  filtersCloseButtonText?: string;
   /** Callback when filter selection changes */
   onFilterChange?: (selectedCategoryIds: string[]) => void;
   /** Initial mute state */
   initialMuted?: boolean;
+  /** Filters UI configuration */
+  filtersUIConfig: FiltersUIConfig;
+  /** Volume control UI configuration */
+  volumeControlUIConfig: VolumeControlUIConfig;
   /** Cards counter UI configuration */
   cardsCounterUIConfig: CardsCounterUIConfig;
   /** Navigation UI configuration */
@@ -73,18 +59,11 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   creation,
   buttonStyle = 'vertical-emojis',
   maxVisibleCards = 2,
-  volumeControlEnabled = true,
-  volumeControlPosition = 'top-right',
+  volumeControlUIConfig,
   historyUIConfig,
   onOpenHistory,
   onHistoryCardClick,
-  filtersEnabled = true,
-  filtersButtonLeftPosition,
-  filtersButtonBottomPosition,
-  filtersButtonText,
-  filtersCategoriesTitle,
-  filtersButtonColor,
-  filtersCloseButtonText,
+  filtersUIConfig,
   onFilterChange,
   onAllCardsSwiped,
   onCardSwiped,
@@ -153,42 +132,6 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
     return currentCardIndex > 0;
   }, [currentCardIndex]);
 
-  // Get filters configuration from creation if not provided
-  const effectiveFiltersEnabled = useMemo(() => {
-    if (filtersEnabled !== undefined) {
-      return filtersEnabled && (creation?.enableFilters ?? false);
-    }
-    return creation?.enableFilters ?? false;
-  }, [filtersEnabled, creation]);
-
-  const effectiveFiltersButtonText = useMemo(() => {
-    return filtersButtonText || 'Filters';
-  }, [filtersButtonText]);
-
-  const effectiveFiltersCategoriesTitle = useMemo(() => {
-    return filtersCategoriesTitle || 'Categories';
-  }, [filtersCategoriesTitle]);
-
-  const effectiveFiltersButtonColor = useMemo(() => {
-    return filtersButtonColor || creation?.filtersButtonColor || '#007bff';
-  }, [filtersButtonColor, creation]);
-
-  const effectiveFiltersButtonBottomPosition = useMemo(() => {
-    return filtersButtonBottomPosition !== undefined
-      ? filtersButtonBottomPosition
-      : 10; // Default to 10% from bottom
-  }, [filtersButtonBottomPosition]);
-
-  const effectiveFiltersButtonLeftPosition = useMemo(() => {
-    return filtersButtonLeftPosition !== undefined
-      ? filtersButtonLeftPosition
-      : 0; // Default to 0% (left)
-  }, [filtersButtonLeftPosition]);
-
-  const effectiveFiltersCloseButtonText = useMemo(() => {
-    return filtersCloseButtonText || 'Close';
-  }, [filtersCloseButtonText]);
-
   // Get categories from props (creation doesn't have categories property)
   // Get effective categories from props
   const effectiveCategories = useMemo(() => {
@@ -231,15 +174,15 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         {...restProps}
       />
 
-      <VolumeControl
-        volumeControl={volumeControlEnabled}
-        size={30}
-        isMuted={isMuted}
-        volume={volume}
-        onToggleMute={toggleMute}
-        onVolumeChange={setVolume}
-        position={volumeControlPosition}
-      />
+      {volumeControlUIConfig.enabled && (
+        <VolumeControl
+          volumeControlUIConfig={volumeControlUIConfig}
+          isMuted={isMuted}
+          volume={volume}
+          onToggleMute={toggleMute}
+          onVolumeChange={setVolume}
+        />
+      )}
 
       {historyUIConfig.enabled && (
         <Positioned
@@ -256,32 +199,31 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         </Positioned>
       )}
 
-      {effectiveFiltersEnabled && (
+      {filtersUIConfig.enabled && (
         <Positioned
-          x={`${effectiveFiltersButtonLeftPosition}%`}
-          y={`${100 - effectiveFiltersButtonBottomPosition}%`}
-          centered={effectiveFiltersButtonLeftPosition === 50}
+          x={`${filtersUIConfig.buttonLeftPosition}%`}
+          y={`${100 - filtersUIConfig.buttonBottomPosition}%`}
+          centered={filtersUIConfig.buttonLeftPosition === 50}
           zIndex={1000}
         >
           <FiltersButton
-            enabled={effectiveFiltersEnabled}
-            buttonText={effectiveFiltersButtonText}
-            buttonColor={effectiveFiltersButtonColor}
+            filtersUIConfig={filtersUIConfig}
             onClick={handleOpenFilters}
           />
         </Positioned>
       )}
 
-      <FiltersDrawer
-        isOpen={isFiltersDrawerOpen}
-        onClose={handleCloseFiltersDrawer}
-        categoriesTitle={effectiveFiltersCategoriesTitle}
-        categories={effectiveCategories}
-        selectedCategories={selectedCategories}
-        onFilterChange={handleFilterChange}
-        closeButtonText={effectiveFiltersCloseButtonText}
-        scoped={true}
-      />
+      {filtersUIConfig.enabled && (
+        <FiltersDrawer
+          isOpen={isFiltersDrawerOpen}
+          onClose={handleCloseFiltersDrawer}
+          filtersUIConfig={filtersUIConfig}
+          categories={effectiveCategories}
+          selectedCategories={selectedCategories}
+          onFilterChange={handleFilterChange}
+          scoped={true}
+        />
+      )}
 
       {historyUIConfig.enabled && (
         <HistoryDrawer

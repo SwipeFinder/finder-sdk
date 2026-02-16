@@ -90,6 +90,12 @@ export interface FiltersUIConfig {
   buttonLeftPosition: number;
   /** Filters button position from bottom in percentage - default is 20 */
   buttonBottomPosition: number;
+  /** Filters button icon size in pixels - default is 16 */
+  iconSize: number;
+  /** Filters button text color - default is '#FFFFFF' */
+  textColor: string;
+  /** Whether to show filter icon - default is true */
+  showIcon: boolean;
 
 
 	/** Filters drawer close button text - default is 'Close' */

@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
-import { FiltersButton } from './FiltersButton';
+import { FiltersButton, FiltersButtonProps } from './FiltersButton';
 import { Positioned } from '../Positioned/Positioned';
 import { Category } from '../../types/category';
+import { FiltersUIConfig } from '../../types/FeedUIConfig';
 
 const meta: Meta<typeof FiltersButton> = {
   title: 'Components/FiltersButton',
@@ -11,10 +12,109 @@ const meta: Meta<typeof FiltersButton> = {
     layout: 'padded',
   },
   tags: ['autodocs'],
+  argTypes: {
+    // Hide the main config object from controls - we'll use individual properties
+    filtersUIConfig: {
+      table: {
+        disable: true,
+      },
+    },
+    // Filters UI Config controls
+    filtersEnabled: {
+      name: 'Filters: Enabled',
+      control: 'boolean',
+      defaultValue: true,
+      table: {
+        category: 'Filters Config',
+      },
+    },
+    filtersButtonText: {
+      name: 'Filters: Button Text',
+      control: 'text',
+      defaultValue: 'Filters',
+      table: {
+        category: 'Filters Config',
+      },
+    },
+    filtersButtonColor: {
+      name: 'Filters: Button Color',
+      control: 'color',
+      defaultValue: '#415c77',
+      table: {
+        category: 'Filters Config',
+      },
+    },
+    filtersButtonLeftPosition: {
+      name: 'Filters: Button Position Left (%)',
+      control: { type: 'number', min: 0, max: 100, step: 1 },
+      defaultValue: 50,
+      table: {
+        category: 'Filters Config',
+      },
+    },
+    filtersButtonBottomPosition: {
+      name: 'Filters: Button Position Bottom (%)',
+      control: { type: 'number', min: 0, max: 100, step: 1 },
+      defaultValue: 20,
+      table: {
+        category: 'Filters Config',
+      },
+    },
+    filtersIconSize: {
+      name: 'Filters: Icon Size',
+      control: { type: 'number', min: 0, max: 100, step: 1 },
+      defaultValue: 16,
+      table: {
+        category: 'Filters Config',
+      },
+    },
+    filtersTextColor: {
+      name: 'Filters: Text Color',
+      control: 'color',
+      defaultValue: '#FFFFFF',
+      table: {
+        category: 'Filters Config',
+      },
+    },
+    filtersShowIcon: {
+      name: 'Filters: Show Icon',
+      control: 'boolean',
+      defaultValue: true,
+      table: {
+        category: 'Filters Config',
+      },
+    },
+  } as any,
 };
 
 export default meta;
 type Story = StoryObj<typeof FiltersButton>;
+
+// Extended args type to include custom control properties
+type ExtendedFiltersButtonArgs = FiltersButtonProps & {
+  filtersEnabled?: boolean;
+  filtersButtonText?: string;
+  filtersButtonColor?: string;
+  filtersButtonLeftPosition?: number;
+  filtersButtonBottomPosition?: number;
+  filtersIconSize?: number;
+  filtersTextColor?: string;
+  filtersShowIcon?: boolean;
+};
+
+// Default filtersUIConfig - all values configurable
+const defaultFiltersUIConfig: FiltersUIConfig = {
+  enabled: true,
+  buttonText: 'Filters',
+  buttonColor: '#415c77',
+  buttonLeftPosition: 50,
+  buttonBottomPosition: 20,
+  iconSize: 16,
+  textColor: '#FFFFFF',
+  showIcon: true,
+  drawerCloseButtonText: 'Close',
+  drawerCategoriesTitle: 'Categories',
+};
 
 // Sample categories
 const sampleCategories: Category[] = [
@@ -27,26 +127,20 @@ const sampleCategories: Category[] = [
 ];
 
 // Wrapper component for interactive stories
-const FiltersButtonWrapper = (args: any) => {
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(
-    args.selectedCategories || []
-  );
-  // Convert buttonSide to left position percentage for backward compatibility
-  const buttonLeftPosition = args.buttonLeftPosition !== undefined
-    ? args.buttonLeftPosition
-    : (args.buttonSide === 'middle' ? 50 : args.buttonSide === 'right' ? 100 : 0);
-  const buttonBottomPosition = args.buttonBottomPosition ?? 10;
-
-  const handleFilterChange = (categories: string[]) => {
-    setSelectedCategories(categories);
-    console.log('Selected categories:', categories);
-    if (args.onFilterChange) {
-      args.onFilterChange(categories);
-    }
+const FiltersButtonWrapper = (args: ExtendedFiltersButtonArgs) => {
+  // Build filtersUIConfig from individual args or use provided config
+  const filtersUIConfig: FiltersUIConfig = args.filtersUIConfig || {
+    enabled: args.filtersEnabled ?? defaultFiltersUIConfig.enabled,
+    buttonText: args.filtersButtonText ?? defaultFiltersUIConfig.buttonText,
+    buttonColor: args.filtersButtonColor ?? defaultFiltersUIConfig.buttonColor,
+    buttonLeftPosition: args.filtersButtonLeftPosition ?? defaultFiltersUIConfig.buttonLeftPosition,
+    buttonBottomPosition: args.filtersButtonBottomPosition ?? defaultFiltersUIConfig.buttonBottomPosition,
+    iconSize: args.filtersIconSize ?? defaultFiltersUIConfig.iconSize,
+    textColor: args.filtersTextColor ?? defaultFiltersUIConfig.textColor,
+    showIcon: args.filtersShowIcon ?? defaultFiltersUIConfig.showIcon,
+    drawerCloseButtonText: defaultFiltersUIConfig.drawerCloseButtonText,
+    drawerCategoriesTitle: defaultFiltersUIConfig.drawerCategoriesTitle,
   };
-
-  // Extract only FiltersButton props (exclude positioning props)
-  const { buttonSide: _, buttonPosition: __, buttonLeftPosition: ___, buttonBottomPosition: ____, ...filtersButtonProps } = args;
 
   return (
     <div
@@ -59,39 +153,20 @@ const FiltersButtonWrapper = (args: any) => {
         overflow: 'hidden',
       }}
     >
-      {args.enabled && (
+      {filtersUIConfig.enabled && (
         <Positioned
-          x={`${buttonLeftPosition}%`}
-          y={`${100 - buttonBottomPosition}%`}
-          centered={buttonLeftPosition === 50}
+          x={`${filtersUIConfig.buttonLeftPosition}%`}
+          y={`${100 - filtersUIConfig.buttonBottomPosition}%`}
+          centered={filtersUIConfig.buttonLeftPosition === 50}
           zIndex={1000}
         >
           <FiltersButton
-            {...filtersButtonProps}
-            selectedCategories={selectedCategories}
-            onFilterChange={handleFilterChange}
+            filtersUIConfig={filtersUIConfig}
+            onClick={args.onClick}
+            className={args.className}
           />
         </Positioned>
       )}
-      <div
-        style={{
-          position: 'absolute',
-          top: '20px',
-          left: '20px',
-          right: '20px',
-          padding: '16px',
-          backgroundColor: 'white',
-          borderRadius: '8px',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-        }}
-      >
-        <h4 style={{ margin: '0 0 8px 0' }}>Selected Categories:</h4>
-        <p style={{ margin: 0, color: '#666', fontSize: '14px' }}>
-          {selectedCategories.length === 0
-            ? 'All categories selected'
-            : selectedCategories.join(', ')}
-        </p>
-      </div>
     </div>
   );
 };
@@ -99,208 +174,157 @@ const FiltersButtonWrapper = (args: any) => {
 export const Default: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    enabled: true,
-    buttonLeftPosition: 0,
-    buttonBottomPosition: 10,
-    buttonText: 'Filters',
-    showIcon: true,
-    iconSize: 16,
-    categoriesTitle: 'Categories',
-    buttonColor: '#007bff',
-    closeButtonText: 'Close',
-    categories: sampleCategories,
+    filtersEnabled: true,
+    filtersButtonText: 'Filters',
+    filtersButtonColor: '#415c77',
+    filtersButtonLeftPosition: 50,
+    filtersButtonBottomPosition: 20,
+    filtersIconSize: 16,
+    filtersTextColor: '#FFFFFF',
+    filtersShowIcon: true,
   } as any,
 };
 
 export const WithoutIcon: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    enabled: true,
-    buttonLeftPosition: 0,
-    buttonBottomPosition: 10,
-    buttonText: 'Filters',
-    showIcon: false,
-    categoriesTitle: 'Categories',
-    buttonColor: '#007bff',
-    closeButtonText: 'Close',
-    categories: sampleCategories,
+    filtersEnabled: true,
+    filtersButtonText: 'Filters',
+    filtersButtonColor: '#415c77',
+    filtersButtonLeftPosition: 50,
+    filtersButtonBottomPosition: 20,
+    filtersIconSize: 16,
+    filtersTextColor: '#FFFFFF',
+    filtersShowIcon: false,
   } as any,
 };
 
 export const CustomIconSize: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    enabled: true,
-    buttonLeftPosition: 0,
-    buttonBottomPosition: 10,
-    buttonText: 'Filters',
-    showIcon: true,
-    iconSize: 20,
-    categoriesTitle: 'Categories',
-    buttonColor: '#007bff',
-    closeButtonText: 'Close',
-    categories: sampleCategories,
+    filtersEnabled: true,
+    filtersButtonText: 'Filters',
+    filtersButtonColor: '#415c77',
+    filtersButtonLeftPosition: 50,
+    filtersButtonBottomPosition: 20,
+    filtersIconSize: 20,
+    filtersTextColor: '#FFFFFF',
+    filtersShowIcon: true,
   } as any,
 };
 
 export const IconOnly: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    enabled: true,
-    buttonLeftPosition: 0,
-    buttonBottomPosition: 10,
-    buttonText: '',
-    showIcon: true,
-    iconSize: 20,
-    categoriesTitle: 'Categories',
-    buttonColor: '#007bff',
-    closeButtonText: 'Close',
-    categories: sampleCategories,
+    filtersEnabled: true,
+    filtersButtonText: '',
+    filtersButtonColor: '#415c77',
+    filtersButtonLeftPosition: 50,
+    filtersButtonBottomPosition: 20,
+    filtersIconSize: 20,
+    filtersTextColor: '#FFFFFF',
+    filtersShowIcon: true,
   } as any,
 };
 
 export const LeftPosition: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    enabled: true,
-    buttonLeftPosition: 0,
-    buttonBottomPosition: 10,
-    buttonText: 'Filters',
-    categoriesTitle: 'Categories',
-    buttonColor: '#007bff',
-    closeButtonText: 'Close',
-    categories: sampleCategories,
+    filtersEnabled: true,
+    filtersButtonText: 'Filters',
+    filtersButtonColor: '#415c77',
+    filtersButtonLeftPosition: 0,
+    filtersButtonBottomPosition: 20,
+    filtersIconSize: 16,
+    filtersTextColor: '#FFFFFF',
+    filtersShowIcon: true,
   } as any,
 };
 
 export const MiddlePosition: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    enabled: true,
-    buttonLeftPosition: 50,
-    buttonBottomPosition: 10,
-    buttonText: 'Filters',
-    categoriesTitle: 'Categories',
-    buttonColor: '#007bff',
-    closeButtonText: 'Close',
-    categories: sampleCategories,
+    filtersEnabled: true,
+    filtersButtonText: 'Filters',
+    filtersButtonColor: '#415c77',
+    filtersButtonLeftPosition: 50,
+    filtersButtonBottomPosition: 20,
+    filtersIconSize: 16,
+    filtersTextColor: '#FFFFFF',
+    filtersShowIcon: true,
   } as any,
 };
 
 export const RightPosition: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    enabled: true,
-    buttonLeftPosition: 100,
-    buttonBottomPosition: 10,
-    buttonText: 'Filters',
-    categoriesTitle: 'Categories',
-    buttonColor: '#007bff',
-    closeButtonText: 'Close',
-    categories: sampleCategories,
+    filtersEnabled: true,
+    filtersButtonText: 'Filters',
+    filtersButtonColor: '#415c77',
+    filtersButtonLeftPosition: 100,
+    filtersButtonBottomPosition: 20,
+    filtersIconSize: 16,
+    filtersTextColor: '#FFFFFF',
+    filtersShowIcon: true,
   } as any,
 };
 
 export const CustomColor: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    enabled: true,
-    buttonLeftPosition: 0,
-    buttonBottomPosition: 10,
-    buttonText: 'Filters',
-    categoriesTitle: 'Categories',
-    buttonColor: '#ff6b6b',
-    closeButtonText: 'Close',
-    categories: sampleCategories,
+    filtersEnabled: true,
+    filtersButtonText: 'Filters',
+    filtersButtonColor: '#ff6b6b',
+    filtersButtonLeftPosition: 50,
+    filtersButtonBottomPosition: 20,
+    filtersIconSize: 16,
+    filtersTextColor: '#FFFFFF',
+    filtersShowIcon: true,
   } as any,
 };
 
 export const CustomPosition: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    enabled: true,
-    buttonLeftPosition: 30,
-    buttonBottomPosition: 20,
-    buttonText: 'Filters',
-    categoriesTitle: 'Categories',
-    buttonColor: '#007bff',
-    closeButtonText: 'Close',
-    categories: sampleCategories,
-  } as any,
-};
-
-export const WithSelectedCategories: Story = {
-  render: (args) => <FiltersButtonWrapper {...args} />,
-  args: {
-    enabled: true,
-    buttonLeftPosition: 0,
-    buttonBottomPosition: 10,
-    buttonText: 'Filters',
-    categoriesTitle: 'Categories',
-    buttonColor: '#007bff',
-    closeButtonText: 'Close',
-    categories: sampleCategories,
-    selectedCategories: ['1', '3'],
-  } as any,
-};
-
-export const NoCategories: Story = {
-  render: (args) => <FiltersButtonWrapper {...args} />,
-  args: {
-    enabled: true,
-    buttonLeftPosition: 0,
-    buttonBottomPosition: 10,
-    buttonText: 'Filters',
-    categoriesTitle: 'Categories',
-    buttonColor: '#007bff',
-    closeButtonText: 'Close',
-    categories: [],
-  } as any,
-};
-
-export const ManyCategories: Story = {
-  render: (args) => <FiltersButtonWrapper {...args} />,
-  args: {
-    enabled: true,
-    buttonLeftPosition: 0,
-    buttonBottomPosition: 10,
-    buttonText: 'Filters',
-    categoriesTitle: 'Categories',
-    buttonColor: '#007bff',
-    closeButtonText: 'Close',
-    categories: [
-      ...sampleCategories,
-      { _id: '7', name: 'Automotive' },
-      { _id: '8', name: 'Health & Beauty' },
-      { _id: '9', name: 'Food & Beverages' },
-      { _id: '10', name: 'Pet Supplies' },
-      { _id: '11', name: 'Office Supplies' },
-      { _id: '12', name: 'Music & Movies' },
-    ],
+    filtersEnabled: true,
+    filtersButtonText: 'Filters',
+    filtersButtonColor: '#415c77',
+    filtersButtonLeftPosition: 30,
+    filtersButtonBottomPosition: 20,
+    filtersIconSize: 16,
+    filtersTextColor: '#FFFFFF',
+    filtersShowIcon: true,
   } as any,
 };
 
 export const CustomText: Story = {
   render: (args) => <FiltersButtonWrapper {...args} />,
   args: {
-    enabled: true,
-    buttonLeftPosition: 0,
-    buttonBottomPosition: 10,
-    buttonText: 'Filter Options',
-    categoriesTitle: 'Select Categories',
-    buttonColor: '#007bff',
-    closeButtonText: 'Close',
-    categories: sampleCategories,
+    filtersEnabled: true,
+    filtersButtonText: 'Filter Options',
+    filtersButtonColor: '#415c77',
+    filtersButtonLeftPosition: 50,
+    filtersButtonBottomPosition: 20,
+    filtersIconSize: 16,
+    filtersTextColor: '#FFFFFF',
+    filtersShowIcon: true,
   } as any,
 };
 
 export const Disabled: Story = {
-  render: (args: any) => {
-    const buttonLeftPosition = args.buttonLeftPosition !== undefined
-      ? args.buttonLeftPosition
-      : (args.buttonSide === 'middle' ? 50 : args.buttonSide === 'right' ? 100 : 0);
-    const buttonBottomPosition = args.buttonBottomPosition ?? 10;
-    const { buttonSide: _, buttonPosition: __, buttonLeftPosition: ___, buttonBottomPosition: ____, ...filtersButtonProps } = args;
+  render: (args: ExtendedFiltersButtonArgs) => {
+    const filtersUIConfig: FiltersUIConfig = args.filtersUIConfig || {
+      enabled: args.filtersEnabled ?? false,
+      buttonText: args.filtersButtonText ?? defaultFiltersUIConfig.buttonText,
+      buttonColor: args.filtersButtonColor ?? defaultFiltersUIConfig.buttonColor,
+      buttonLeftPosition: args.filtersButtonLeftPosition ?? defaultFiltersUIConfig.buttonLeftPosition,
+      buttonBottomPosition: args.filtersButtonBottomPosition ?? defaultFiltersUIConfig.buttonBottomPosition,
+      iconSize: args.filtersIconSize ?? defaultFiltersUIConfig.iconSize,
+      textColor: args.filtersTextColor ?? defaultFiltersUIConfig.textColor,
+      showIcon: args.filtersShowIcon ?? defaultFiltersUIConfig.showIcon,
+      drawerCloseButtonText: defaultFiltersUIConfig.drawerCloseButtonText,
+      drawerCategoriesTitle: defaultFiltersUIConfig.drawerCategoriesTitle,
+    };
 
     return (
       <div
@@ -313,39 +337,43 @@ export const Disabled: Story = {
           overflow: 'hidden',
         }}
       >
-        {args.enabled && (
+        {filtersUIConfig.enabled && (
           <Positioned
-            x={`${buttonLeftPosition}%`}
-            y={`${100 - buttonBottomPosition}%`}
-            centered={buttonLeftPosition === 50}
+            x={`${filtersUIConfig.buttonLeftPosition}%`}
+            y={`${100 - filtersUIConfig.buttonBottomPosition}%`}
+            centered={filtersUIConfig.buttonLeftPosition === 50}
             zIndex={1000}
           >
-            <FiltersButton {...filtersButtonProps} />
+            <FiltersButton
+              filtersUIConfig={filtersUIConfig}
+              onClick={args.onClick}
+              className={args.className}
+            />
           </Positioned>
         )}
-      <div
-        style={{
-          position: 'absolute',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          textAlign: 'center',
-          color: '#666',
-        }}
-      >
-        <p>Filters are disabled (enabled: false)</p>
+        <div
+          style={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            textAlign: 'center',
+            color: '#666',
+          }}
+        >
+          <p>Filters are disabled (enabled: false)</p>
         </div>
       </div>
     );
   },
   args: {
-    enabled: false,
-    buttonLeftPosition: 0,
-    buttonBottomPosition: 10,
-    buttonText: 'Filters',
-    categoriesTitle: 'Categories',
-    buttonColor: '#007bff',
-    closeButtonText: 'Close',
-    categories: sampleCategories,
+    filtersEnabled: false,
+    filtersButtonText: 'Filters',
+    filtersButtonColor: '#415c77',
+    filtersButtonLeftPosition: 50,
+    filtersButtonBottomPosition: 20,
+    filtersIconSize: 16,
+    filtersTextColor: '#FFFFFF',
+    filtersShowIcon: true,
   } as any,
 };
