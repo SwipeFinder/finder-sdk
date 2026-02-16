@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
-import { FiltersDrawer } from './FiltersDrawer';
+import { FiltersDrawer, FiltersDrawerProps } from './FiltersDrawer';
 import { Category } from '../../types/category';
+import { FiltersUIConfig } from '../../types/FeedUIConfig';
 import { fn } from '@storybook/test';
 
 const meta: Meta<typeof FiltersDrawer> = {
@@ -12,6 +13,12 @@ const meta: Meta<typeof FiltersDrawer> = {
   },
   tags: ['autodocs'],
   argTypes: {
+    // Hide the main config object from controls - we'll use individual properties
+    filtersUIConfig: {
+      table: {
+        disable: true,
+      },
+    },
     isOpen: {
       control: 'boolean',
       description: 'Whether the drawer is open',
@@ -24,11 +31,48 @@ const meta: Meta<typeof FiltersDrawer> = {
       action: 'filterChange',
       description: 'Callback when filter selection changes',
     },
-  },
+    // Filters UI Config controls
+    filtersDrawerCategoriesTitle: {
+      name: 'Filters: Drawer Categories Title',
+      control: 'text',
+      defaultValue: 'Categories',
+      table: {
+        category: 'Filters Config',
+      },
+    },
+    filtersDrawerCloseButtonText: {
+      name: 'Filters: Drawer Close Button Text',
+      control: 'text',
+      defaultValue: 'Close',
+      table: {
+        category: 'Filters Config',
+      },
+    },
+  } as any,
 };
 
 export default meta;
 type Story = StoryObj<typeof FiltersDrawer>;
+
+// Extended args type to include custom control properties
+type ExtendedFiltersDrawerArgs = FiltersDrawerProps & {
+  filtersDrawerCategoriesTitle?: string;
+  filtersDrawerCloseButtonText?: string;
+};
+
+// Default filtersUIConfig - all values configurable
+const defaultFiltersUIConfig: FiltersUIConfig = {
+  enabled: true,
+  buttonText: 'Filters',
+  buttonColor: '#415c77',
+  buttonLeftPosition: 50,
+  buttonBottomPosition: 20,
+  iconSize: 16,
+  textColor: '#FFFFFF',
+  showIcon: true,
+  drawerCloseButtonText: 'Close',
+  drawerCategoriesTitle: 'Categories',
+};
 
 // Sample categories
 const sampleCategories: Category[] = [
@@ -41,11 +85,25 @@ const sampleCategories: Category[] = [
 ];
 
 // Wrapper component for interactive stories
-const FiltersDrawerWrapper = (args: any) => {
+const FiltersDrawerWrapper = (args: ExtendedFiltersDrawerArgs) => {
   const [isOpen, setIsOpen] = useState(args.isOpen ?? false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>(
     args.selectedCategories || []
   );
+
+  // Build filtersUIConfig from individual args or use provided config
+  const filtersUIConfig: FiltersUIConfig = args.filtersUIConfig || {
+    enabled: defaultFiltersUIConfig.enabled,
+    buttonText: defaultFiltersUIConfig.buttonText,
+    buttonColor: defaultFiltersUIConfig.buttonColor,
+    buttonLeftPosition: defaultFiltersUIConfig.buttonLeftPosition,
+    buttonBottomPosition: defaultFiltersUIConfig.buttonBottomPosition,
+    iconSize: defaultFiltersUIConfig.iconSize,
+    textColor: defaultFiltersUIConfig.textColor,
+    showIcon: defaultFiltersUIConfig.showIcon,
+    drawerCloseButtonText: args.filtersDrawerCloseButtonText ?? defaultFiltersUIConfig.drawerCloseButtonText,
+    drawerCategoriesTitle: args.filtersDrawerCategoriesTitle ?? defaultFiltersUIConfig.drawerCategoriesTitle,
+  };
 
   const handleFilterChange = (categories: string[]) => {
     setSelectedCategories(categories);
@@ -86,11 +144,14 @@ const FiltersDrawerWrapper = (args: any) => {
         Open Filters Drawer
       </button>
       <FiltersDrawer
-        {...args}
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
+        filtersUIConfig={filtersUIConfig}
+        categories={args.categories}
         selectedCategories={selectedCategories}
         onFilterChange={handleFilterChange}
+        scoped={args.scoped}
+        className={args.className}
       />
       <div
         style={{
@@ -119,46 +180,47 @@ export const Default: Story = {
   render: (args) => <FiltersDrawerWrapper {...args} />,
   args: {
     isOpen: false,
-    categoriesTitle: 'Categories',
+    filtersDrawerCategoriesTitle: 'Categories',
+    filtersDrawerCloseButtonText: 'Close',
     categories: sampleCategories,
     selectedCategories: [],
-    closeButtonText: 'Close',
     onClose: fn(),
     onFilterChange: fn(),
-  },
+  } as any,
 };
 
 export const WithSelectedCategories: Story = {
   render: (args) => <FiltersDrawerWrapper {...args} />,
   args: {
     isOpen: false,
-    categoriesTitle: 'Categories',
+    filtersDrawerCategoriesTitle: 'Categories',
+    filtersDrawerCloseButtonText: 'Close',
     categories: sampleCategories,
     selectedCategories: ['1', '3'],
-    closeButtonText: 'Close',
     onClose: fn(),
     onFilterChange: fn(),
-  },
+  } as any,
 };
 
 export const NoCategories: Story = {
   render: (args) => <FiltersDrawerWrapper {...args} />,
   args: {
     isOpen: false,
-    categoriesTitle: 'Categories',
+    filtersDrawerCategoriesTitle: 'Categories',
+    filtersDrawerCloseButtonText: 'Close',
     categories: [],
     selectedCategories: [],
-    closeButtonText: 'Close',
     onClose: fn(),
     onFilterChange: fn(),
-  },
+  } as any,
 };
 
 export const ManyCategories: Story = {
   render: (args) => <FiltersDrawerWrapper {...args} />,
   args: {
     isOpen: false,
-    categoriesTitle: 'Categories',
+    filtersDrawerCategoriesTitle: 'Categories',
+    filtersDrawerCloseButtonText: 'Close',
     categories: [
       ...sampleCategories,
       { id: '7', name: 'Automotive' },
@@ -169,34 +231,33 @@ export const ManyCategories: Story = {
       { id: '12', name: 'Music & Movies' },
     ],
     selectedCategories: [],
-    closeButtonText: 'Close',
     onClose: fn(),
     onFilterChange: fn(),
-  },
+  } as any,
 };
 
 export const CustomTitle: Story = {
   render: (args) => <FiltersDrawerWrapper {...args} />,
   args: {
     isOpen: false,
-    categoriesTitle: 'Select Your Preferences',
+    filtersDrawerCategoriesTitle: 'Select Your Preferences',
+    filtersDrawerCloseButtonText: 'Done',
     categories: sampleCategories,
     selectedCategories: [],
-    closeButtonText: 'Done',
     onClose: fn(),
     onFilterChange: fn(),
-  },
+  } as any,
 };
 
 export const AllSelected: Story = {
   render: (args) => <FiltersDrawerWrapper {...args} />,
   args: {
     isOpen: false,
-    categoriesTitle: 'Categories',
+    filtersDrawerCategoriesTitle: 'Categories',
+    filtersDrawerCloseButtonText: 'Close',
     categories: sampleCategories,
     selectedCategories: ['1', '2', '3', '4', '5', '6'],
-    closeButtonText: 'Close',
     onClose: fn(),
     onFilterChange: fn(),
-  },
+  } as any,
 };

@@ -211,6 +211,8 @@ export interface VolumeControlUIConfig {
   size: number;
   /** Volume control position - default is 'top-right' */
   position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+  /** Whether volume control is visible - default is true */
+  volumeControl: boolean;
 
 }
 
