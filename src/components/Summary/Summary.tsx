@@ -9,44 +9,18 @@ import yesEmojiSrc from '../../assets/emoji/regular/yes.svg';
 import noEmojiSrc from '../../assets/emoji/regular/no.svg';
 import maybeEmojiSrc from '../../assets/emoji/regular/maybe.svg';
 import seenEmojiSrc from '../../assets/emoji/regular/seen.svg';
+import { NavigationUIConfig, SummaryUIConfig } from '../../types/FeedUIConfig';
 
 
 export interface SummaryProps {
   /** Cards grouped by swipe direction */
   cardsByDirection: {
-    right: Card[];
-    left: Card[];
-    up: Card[];
-    down: Card[];
+    [key in SwipeDirection]: Card[];
   };
-  /** Swipe configuration */
-  swipeOptions: {
-    right: SwipeOptionConfig;
-    left: SwipeOptionConfig;
-    up: SwipeOptionConfig;
-    down: SwipeOptionConfig;
-  };
-  /** Layout type for cards */
-  endCardType?: 'list' | 'grid';
-  /** Explanation text per direction */
-  explanationTexts?: {
-    right?: string;
-    left?: string;
-    up?: string;
-    down?: string;
-  };
-  /** Background color for tabs */
-  tabsBackgroundColor?: string;
-  /** Border color for tabs */
-  tabsBorderColor?: string;
-  /** Background color for card items */
-  cardItemBackgroundColor?: string;
-  /** Text color for card items */
-  cardItemTextColor?: string;
-  /** Background color for content area */
-  contentBackgroundColor?: string;
-  /** Whether to show explanation text */
-  explanationVisible?: boolean;
+  /** Navigation UI configuration */
+  navigationUIConfig: NavigationUIConfig;
+  /** Summary UI configuration */
+  summaryUIConfig: SummaryUIConfig;
   /** Callback when card is clicked */
   onCardClick?: (
     cardId: string | undefined,
@@ -67,20 +41,25 @@ export interface SummaryProps {
  */
 export const Summary: React.FC<SummaryProps> = ({
   cardsByDirection,
-  swipeOptions,
-  endCardType = 'list',
-  explanationTexts = {},
-  tabsBackgroundColor = '#f5f5f5',
-  tabsBorderColor = '#e0e0e0',
-  cardItemBackgroundColor = '#F2F2F2',
-  cardItemTextColor = '#181818',
-  contentBackgroundColor = '#ffffff',
-  explanationVisible = false,
+  navigationUIConfig,
+  summaryUIConfig,
   onCardClick,
   onShareClick,
   visible = true,
   className = '',
 }) => {
+  // Extract values from configs
+  const swipeOptions = navigationUIConfig.options;
+  const {
+    endCardType = 'list',
+    explanationTexts = {},
+    tabsBackgroundColor = '#f5f5f5',
+    tabsBorderColor = '#e0e0e0',
+    cardItemBackgroundColor = '#F2F2F2',
+    cardItemTextColor = '#181818',
+    contentBackgroundColor = '#ffffff',
+    explanationVisible = false,
+  } = summaryUIConfig;
   const [activeTab, setActiveTab] = useState<SwipeDirection | null>(null);
 
   // Emoji cache
