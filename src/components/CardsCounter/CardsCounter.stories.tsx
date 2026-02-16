@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
-import { CardsCounter } from './CardsCounter';
+import { CardsCounter, CardsCounterProps } from './CardsCounter';
 import { Positioned } from '../Positioned/Positioned';
+import { CardsCounterUIConfig } from '../../types/FeedUIConfig';
 
 const meta: Meta<typeof CardsCounter> = {
   title: 'Components/CardsCounter',
@@ -10,21 +11,92 @@ const meta: Meta<typeof CardsCounter> = {
     layout: 'padded',
   },
   tags: ['autodocs'],
+  argTypes: {
+    // Hide the main config object from controls - we'll use individual properties
+    cardsCounterUIConfig: {
+      table: {
+        disable: true,
+      },
+    },
+    // Cards Counter UI Config controls
+    cardsCounterEnabled: {
+      name: 'Cards Counter: Enabled',
+      control: 'boolean',
+      defaultValue: true,
+      table: {
+        category: 'Cards Counter Config',
+      },
+    },
+    cardsCounterText: {
+      name: 'Cards Counter: Text',
+      control: 'text',
+      defaultValue: 'Card',
+      table: {
+        category: 'Cards Counter Config',
+      },
+    },
+    cardsCounterTextSize: {
+      name: 'Cards Counter: Text Size',
+      control: 'number',
+      defaultValue: 16,
+      table: {
+        category: 'Cards Counter Config',
+      },
+    },
+    cardsCounterPositionBottom: {
+      name: 'Cards Counter: Position Bottom (%)',
+      control: { type: 'number', min: 0, max: 100, step: 1 },
+      defaultValue: 10,
+      table: {
+        category: 'Cards Counter Config',
+      },
+    },
+    cardsCounterPositionLeft: {
+      name: 'Cards Counter: Position Left (%)',
+      control: { type: 'number', min: 0, max: 100, step: 1 },
+      defaultValue: 10,
+      table: {
+        category: 'Cards Counter Config',
+      },
+    },
+  } as any,
 };
 
 export default meta;
 type Story = StoryObj<typeof CardsCounter>;
 
+// Extended args type to include custom control properties
+type ExtendedCardsCounterArgs = CardsCounterProps & {
+  cardsCounterEnabled?: boolean;
+  cardsCounterText?: string;
+  cardsCounterTextSize?: number;
+  cardsCounterPositionBottom?: number;
+  cardsCounterPositionLeft?: number;
+};
+
+
+// Default cardsCounterUIConfig - all values configurable
+const defaultCardsCounterUIConfig: CardsCounterUIConfig = {
+  enabled: true,
+  text: 'Card',
+  textSize: 16,
+  positionBottom: 10,
+  positionLeft: 10,
+};
 
 // Wrapper component for interactive stories
-const CardsCounterWrapper = (args: any) => {
+const CardsCounterWrapper = (args: ExtendedCardsCounterArgs) => {
+  // Build cardsCounterUIConfig from individual args or use provided config
+  const cardsCounterUIConfig: CardsCounterUIConfig = args.cardsCounterUIConfig || {
+    enabled: args.cardsCounterEnabled ?? defaultCardsCounterUIConfig.enabled,
+    text: args.cardsCounterText ?? defaultCardsCounterUIConfig.text,
+    textSize: args.cardsCounterTextSize ?? defaultCardsCounterUIConfig.textSize,
+    positionBottom: args.cardsCounterPositionBottom ?? defaultCardsCounterUIConfig.positionBottom,
+    positionLeft: args.cardsCounterPositionLeft ?? defaultCardsCounterUIConfig.positionLeft,
+  };
+
   const [currentIndex, setCurrentIndex] = useState(args.currentCardIndex ?? 0);
   const totalCards = args.totalCards ?? 10;
-  const cardsCounterPosition = args.cardsCounterPosition ?? 10;
-  const cardsCounterLeftPosition = args.cardsCounterLeftPosition ?? 10;
-
-  // Extract only CardsCounter props (exclude positioning props)
-  const { cardsCounterPosition: _, cardsCounterLeftPosition: __, ...cardsCounterProps } = args;
 
   return (
     <div
@@ -39,17 +111,18 @@ const CardsCounterWrapper = (args: any) => {
         overflow: 'hidden',
       }}
     >
-      {args.enableCardsCounter && (
+      {cardsCounterUIConfig.enabled && (
         <Positioned
-          x={`${cardsCounterLeftPosition}%`}
-          y={`${100 - cardsCounterPosition}%`}
+          x={`${cardsCounterUIConfig.positionLeft}%`}
+          y={`${100 - cardsCounterUIConfig.positionBottom}%`}
           centered
           zIndex={100}
         >
           <CardsCounter
-            {...cardsCounterProps}
+            cardsCounterUIConfig={cardsCounterUIConfig}
             currentCardIndex={currentIndex}
             totalCards={totalCards}
+            className={args.className}
           />
         </Positioned>
       )}
@@ -101,10 +174,11 @@ const CardsCounterWrapper = (args: any) => {
 export const Default: Story = {
   render: (args) => <CardsCounterWrapper {...args} />,
   args: {
-    enableCardsCounter: true,
-    cardsCounterPosition: 10,
-    cardsCounterLeftPosition: 10,
+    cardsCounterEnabled: true,
     cardsCounterText: 'Card',
+    cardsCounterTextSize: 16,
+    cardsCounterPositionBottom: 10,
+    cardsCounterPositionLeft: 10,
     currentCardIndex: 0,
     totalCards: 10,
   } as any,
@@ -113,10 +187,11 @@ export const Default: Story = {
 export const WithTemplate: Story = {
   render: (args) => <CardsCounterWrapper {...args} />,
   args: {
-    enableCardsCounter: true,
-    cardsCounterPosition: 10,
-    cardsCounterLeftPosition: 10,
+    cardsCounterEnabled: true,
     cardsCounterText: '{current} of {total}',
+    cardsCounterTextSize: 16,
+    cardsCounterPositionBottom: 10,
+    cardsCounterPositionLeft: 10,
     currentCardIndex: 3,
     totalCards: 10,
   } as any,
@@ -125,10 +200,11 @@ export const WithTemplate: Story = {
 export const CustomText: Story = {
   render: (args) => <CardsCounterWrapper {...args} />,
   args: {
-    enableCardsCounter: true,
-    cardsCounterPosition: 10,
-    cardsCounterLeftPosition: 10,
+    cardsCounterEnabled: true,
     cardsCounterText: 'Progress:',
+    cardsCounterTextSize: 16,
+    cardsCounterPositionBottom: 10,
+    cardsCounterPositionLeft: 10,
     currentCardIndex: 5,
     totalCards: 20,
   } as any,
@@ -137,10 +213,11 @@ export const CustomText: Story = {
 export const FirstCard: Story = {
   render: (args) => <CardsCounterWrapper {...args} />,
   args: {
-    enableCardsCounter: true,
-    cardsCounterPosition: 10,
-    cardsCounterLeftPosition: 10,
+    cardsCounterEnabled: true,
     cardsCounterText: 'Card',
+    cardsCounterTextSize: 16,
+    cardsCounterPositionBottom: 10,
+    cardsCounterPositionLeft: 10,
     currentCardIndex: 0,
     totalCards: 10,
   } as any,
@@ -149,10 +226,11 @@ export const FirstCard: Story = {
 export const LastCard: Story = {
   render: (args) => <CardsCounterWrapper {...args} />,
   args: {
-    enableCardsCounter: true,
-    cardsCounterPosition: 10,
-    cardsCounterLeftPosition: 10,
+    cardsCounterEnabled: true,
     cardsCounterText: 'Card',
+    cardsCounterTextSize: 16,
+    cardsCounterPositionBottom: 10,
+    cardsCounterPositionLeft: 10,
     currentCardIndex: 9,
     totalCards: 10,
   } as any,
@@ -161,10 +239,11 @@ export const LastCard: Story = {
 export const MiddleCard: Story = {
   render: (args) => <CardsCounterWrapper {...args} />,
   args: {
-    enableCardsCounter: true,
-    cardsCounterPosition: 10,
-    cardsCounterLeftPosition: 10,
+    cardsCounterEnabled: true,
     cardsCounterText: 'Card',
+    cardsCounterTextSize: 16,
+    cardsCounterPositionBottom: 10,
+    cardsCounterPositionLeft: 10,
     currentCardIndex: 5,
     totalCards: 10,
   } as any,
@@ -173,50 +252,69 @@ export const MiddleCard: Story = {
 export const CustomPosition: Story = {
   render: (args) => <CardsCounterWrapper {...args} />,
   args: {
-    enableCardsCounter: true,
-    cardsCounterPosition: 20,
-    cardsCounterLeftPosition: 50,
+    cardsCounterEnabled: true,
     cardsCounterText: 'Card',
+    cardsCounterTextSize: 16,
+    cardsCounterPositionBottom: 20,
+    cardsCounterPositionLeft: 50,
     currentCardIndex: 3,
     totalCards: 10,
   } as any,
 };
 
 export const Disabled: Story = {
-  render: (args) => (
-    <div
-      style={{
-        position: 'relative',
-        width: '100%',
-        height: '400px',
-        backgroundColor: '#1a1a1a',
-        backgroundImage:
-          'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        borderRadius: '8px',
-        overflow: 'hidden',
-      }}
-    >
-      <Positioned x="0%" y="90%" centered zIndex={100}>
-        <CardsCounter {...args} />
-      </Positioned>
+  render: (args: ExtendedCardsCounterArgs) => {
+    const cardsCounterUIConfig: CardsCounterUIConfig = args.cardsCounterUIConfig || {
+      enabled: args.cardsCounterEnabled ?? false,
+      text: args.cardsCounterText ?? defaultCardsCounterUIConfig.text,
+      textSize: args.cardsCounterTextSize ?? defaultCardsCounterUIConfig.textSize,
+      positionBottom: args.cardsCounterPositionBottom ?? defaultCardsCounterUIConfig.positionBottom,
+      positionLeft: args.cardsCounterPositionLeft ?? defaultCardsCounterUIConfig.positionLeft,
+    };
+
+    return (
       <div
         style={{
-          position: 'absolute',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          textAlign: 'center',
-          color: 'white',
+          position: 'relative',
+          width: '100%',
+          height: '400px',
+          backgroundColor: '#1a1a1a',
+          backgroundImage:
+            'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+          borderRadius: '8px',
+          overflow: 'hidden',
         }}
       >
-        <p>Counter is disabled (enableCardsCounter: false)</p>
+        <Positioned x="0%" y="90%" centered zIndex={100}>
+          <CardsCounter
+            cardsCounterUIConfig={cardsCounterUIConfig}
+            currentCardIndex={args.currentCardIndex ?? 3}
+            totalCards={args.totalCards ?? 10}
+            className={args.className}
+          />
+        </Positioned>
+        <div
+          style={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            textAlign: 'center',
+            color: 'white',
+          }}
+        >
+          <p>Counter is disabled (enabled: false)</p>
+        </div>
       </div>
-    </div>
-  ),
+    );
+  },
   args: {
-    enableCardsCounter: false,
+    cardsCounterEnabled: false,
     cardsCounterText: 'Card',
+    cardsCounterTextSize: 16,
+    cardsCounterPositionBottom: 10,
+    cardsCounterPositionLeft: 10,
     currentCardIndex: 3,
     totalCards: 10,
-  },
+  } as any,
 };

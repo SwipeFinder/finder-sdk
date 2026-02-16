@@ -1,44 +1,45 @@
 import React from 'react';
 import styles from './CardsCounter.module.css';
+import { CardsCounterUIConfig } from '../../types/FeedUIConfig';
 
 export interface CardsCounterProps {
-  enableCardsCounter: boolean;
-  cardsCounterText: string;
+  cardsCounterUIConfig: CardsCounterUIConfig;
   currentCardIndex: number;
   totalCards: number;
   className?: string;
 }
 
 export const CardsCounter: React.FC<CardsCounterProps> = ({
-  enableCardsCounter,
-  cardsCounterText,
+  cardsCounterUIConfig,
   currentCardIndex,
   totalCards,
   className = '',
 }) => {
+  const { enabled, text, textSize } = cardsCounterUIConfig;
   // Don't render if disabled
-  if (!enableCardsCounter) {
+  if (!enabled) {
     return null;
   }
 
   // Calculate display text
   const currentCardNumber = Math.min(currentCardIndex + 1, totalCards);
   const hasTemplate =
-    cardsCounterText.includes('{current}') ||
-    cardsCounterText.includes('{total}');
+    cardsCounterUIConfig.text.includes('{current}') ||
+    cardsCounterUIConfig.text.includes('{total}');
 
   let displayText: string;
   if (hasTemplate) {
-    displayText = cardsCounterText
+    displayText = text
       .replace(/{current}/g, currentCardNumber.toString())
       .replace(/{total}/g, totalCards.toString());
   } else {
-    displayText = `${cardsCounterText} ${currentCardNumber} / ${totalCards}`;
+    displayText = `${text} ${currentCardNumber} / ${totalCards}`;
   }
 
   return (
     <div
       className={`${styles.cardsCounter} ${className}`.trim()}
+      style={{ fontSize: textSize }}
     >
       {displayText}
     </div>

@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
 import { Drawer } from '../Drawer/Drawer';
 import { Summary } from '../Summary/Summary';
-import { SwipeHistoryEntry, SwipeDirection, SwipeOptionConfig } from '../../types/swipe';
+import { SwipeHistoryEntry, SwipeDirection } from '../../types/swipe';
+import { NavigationUIConfig, SummaryUIConfig } from '../../types/FeedUIConfig';
 import styles from './HistoryDrawer.module.css';
 
 export interface HistoryDrawerProps {
@@ -13,13 +14,10 @@ export interface HistoryDrawerProps {
   swipeHistory: SwipeHistoryEntry[];
   /** Function to get cards by direction */
   getCardsByDirection: (direction: SwipeDirection) => any[];
-  /** Swipe options configuration (for labels) */
-  swipeOptions?: {
-    right: SwipeOptionConfig;
-    left: SwipeOptionConfig;
-    up: SwipeOptionConfig;
-    down: SwipeOptionConfig;
-  };
+  /** Navigation UI configuration */
+  navigationUIConfig: NavigationUIConfig;
+  /** Summary UI configuration */
+  summaryUIConfig: SummaryUIConfig;
   /** Drawer height */
   height?: string;
   /** Drawer max height */
@@ -32,18 +30,6 @@ export interface HistoryDrawerProps {
     cardUrl: string | undefined,
     cardPosition: number | undefined
   ) => void;
-  /** Summary layout type */
-  summaryEndCardType?: 'list' | 'grid';
-  /** Summary tabs background color */
-  summaryTabsBackgroundColor?: string;
-  /** Summary tabs border color */
-  summaryTabsBorderColor?: string;
-  /** Summary card item background color */
-  summaryCardItemBackgroundColor?: string;
-  /** Summary card item text color */
-  summaryCardItemTextColor?: string;
-  /** Summary content background color */
-  summaryContentBackgroundColor?: string;
   /** Additional CSS class name */
   className?: string;
   /** Whether drawer should be scoped to parent container */
@@ -59,17 +45,12 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
   onClose,
   swipeHistory,
   getCardsByDirection,
-  swipeOptions,
+  navigationUIConfig,
+  summaryUIConfig,
   height = '70%',
   maxHeight = '90%',
   closeButtonText = 'Close',
   onCardClick,
-  summaryEndCardType = 'list',
-  summaryTabsBackgroundColor,
-  summaryTabsBorderColor,
-  summaryCardItemBackgroundColor,
-  summaryCardItemTextColor,
-  summaryContentBackgroundColor,
   className = '',
   scoped = false,
 }) => {
@@ -82,42 +63,6 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
       down: getCardsByDirection('down'),
     };
   }, [getCardsByDirection, swipeHistory]);
-
-  // Get swipe options from props or use defaults
-  const effectiveSwipeOptions = useMemo(() => {
-    if (swipeOptions) {
-      return {
-        right: {
-          enabled: swipeOptions.right?.enabled ?? true,
-          label: swipeOptions.right?.label || 'Like',
-          gesture: swipeOptions.right?.gesture ?? true,
-        },
-        left: {
-          enabled: swipeOptions.left?.enabled ?? true,
-          label: swipeOptions.left?.label || 'Dislike',
-          gesture: swipeOptions.left?.gesture ?? true,
-        },
-        up: {
-          enabled: swipeOptions.up?.enabled ?? true,
-          label: swipeOptions.up?.label || 'Maybe',
-          gesture: swipeOptions.up?.gesture ?? true,
-        },
-        down: {
-          enabled: swipeOptions.down?.enabled ?? true,
-          label: swipeOptions.down?.label || 'Seen',
-          gesture: swipeOptions.down?.gesture ?? true,
-        },
-      };
-    }
-
-    // Default swipe options
-    return {
-      right: { enabled: true, label: 'Like', gesture: true },
-      left: { enabled: true, label: 'Dislike', gesture: true },
-      up: { enabled: true, label: 'Maybe', gesture: true },
-      down: { enabled: true, label: 'Seen', gesture: true },
-    };
-  }, [swipeOptions]);
 
   const hasHistory = swipeHistory.length > 0;
 
@@ -144,13 +89,8 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
         ) : (
           <Summary
             cardsByDirection={cardsByDirection}
-            swipeOptions={effectiveSwipeOptions}
-            endCardType={summaryEndCardType}
-            tabsBackgroundColor={summaryTabsBackgroundColor}
-            tabsBorderColor={summaryTabsBorderColor}
-            cardItemBackgroundColor={summaryCardItemBackgroundColor}
-            cardItemTextColor={summaryCardItemTextColor}
-            contentBackgroundColor={summaryContentBackgroundColor}
+            navigationUIConfig={navigationUIConfig}
+            summaryUIConfig={summaryUIConfig}
             onCardClick={onCardClick}
             visible={true}
           />

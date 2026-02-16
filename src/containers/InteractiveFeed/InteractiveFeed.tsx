@@ -11,6 +11,7 @@ import { Positioned } from '../../components/Positioned/Positioned';
 import { useAppState } from '../../contexts/AppStateContext';
 import { Card } from '../../types/card';
 import { Category } from '../../types/category';
+import { CardsCounterUIConfig, NavigationUIConfig, SummaryUIConfig } from '../../types/FeedUIConfig';
 import styles from './InteractiveFeed.module.css';
 
 export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted' | 'volume' | 'cards'> {
@@ -80,14 +81,12 @@ export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted'
   onFilterChange?: (selectedCategoryIds: string[]) => void;
   /** Initial mute state */
   initialMuted?: boolean;
-  /** Whether cards counter is enabled */
-  cardsCounterEnabled?: boolean;
-  /** Cards counter position from bottom in percentage */
-  cardsCounterPosition?: number;
-  /** Cards counter position from left in percentage */
-  cardsCounterLeftPosition?: number;
-  /** Cards counter text template (supports {current} and {total} placeholders) */
-  cardsCounterText?: string;
+  /** Cards counter UI configuration */
+  cardsCounterUIConfig: CardsCounterUIConfig;
+  /** Navigation UI configuration */
+  navigationUIConfig: NavigationUIConfig;
+  /** Summary UI configuration */
+  summaryUIConfig: SummaryUIConfig;
   /** Logo auto-hide timeout in milliseconds (0 or undefined = no auto-hide) */
   logoAutoHideTimeout?: number;
   /** Logo visibility state */
@@ -145,10 +144,9 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   onAllCardsSwiped,
   onCardSwiped,
   initialMuted = true,
-  cardsCounterEnabled,
-  cardsCounterPosition,
-  cardsCounterLeftPosition,
-  cardsCounterText,
+  cardsCounterUIConfig,
+  navigationUIConfig,
+  summaryUIConfig,
   logoPositionX = 15,
   logoPositionY = 15,
   logoSize = 100,
@@ -264,32 +262,6 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   const effectiveCategories = useMemo(() => {
     return categories;
   }, [categories]);
-
-  // Get cards counter configuration from creation if not provided
-  const effectiveCardsCounterEnabled = useMemo(() => {
-    if (cardsCounterEnabled !== undefined) {
-      return cardsCounterEnabled && (creation?.enableCardsCounter ?? false);
-    }
-    return creation?.enableCardsCounter ?? false;
-  }, [cardsCounterEnabled, creation]);
-
-  const effectiveCardsCounterPosition = useMemo(() => {
-    return cardsCounterPosition !== undefined 
-      ? cardsCounterPosition 
-      : (creation?.cardsCounterPosition ?? 10);
-  }, [cardsCounterPosition, creation]);
-
-  const effectiveCardsCounterLeftPosition = useMemo(() => {
-    return cardsCounterLeftPosition !== undefined 
-      ? cardsCounterLeftPosition 
-      : 0; // Default to 0% (left edge)
-  }, [cardsCounterLeftPosition]);
-
-  const effectiveCardsCounterText = useMemo(() => {
-    const text = cardsCounterText || creation?.cardsCounterText || 'Card';
-    return text;
-  }, [cardsCounterText, creation, filteredCards.length, currentCardIndex]);
-
   // Handle history button click
   const handleOpenHistory = useCallback(() => {
     setIsHistoryDrawerOpen(true);
@@ -391,29 +363,23 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         onClose={handleCloseHistoryDrawer}
         swipeHistory={swipeHistory}
         getCardsByDirection={getCardsByDirection}
-        swipeOptions={creation?.swipeOptions}
+        navigationUIConfig={navigationUIConfig}
+        summaryUIConfig={summaryUIConfig}
         height={historyDrawerHeight}
         maxHeight={historyDrawerMaxHeight}
         closeButtonText={historyDrawerCloseButtonText}
         onCardClick={onHistoryCardClick}
-        summaryCardItemBackgroundColor={historyCardItemBackgroundColor}
-        summaryCardItemTextColor={historyCardItemTextColor}
-        summaryTabsBackgroundColor={creation?.summaryTabsBackgroundColor}
-        summaryTabsBorderColor={creation?.summaryTabsBorderColor}
-        summaryContentBackgroundColor={creation?.summaryContentBackgroundColor}
-        summaryEndCardType={creation?.endCardType === 'grid' ? 'grid' : 'list'}
         scoped={true}
       />
 
-      {effectiveCardsCounterEnabled && (
+      {cardsCounterUIConfig?.enabled && (
         <Positioned
-          x={`${effectiveCardsCounterLeftPosition}%`}
-          y={`${100 - effectiveCardsCounterPosition}%`}
+          x={`${cardsCounterUIConfig.positionLeft}%`}
+          y={`${100 - cardsCounterUIConfig.positionBottom}%`}
           zIndex={100}
         >
           <CardsCounter
-            enableCardsCounter={effectiveCardsCounterEnabled}
-            cardsCounterText={effectiveCardsCounterText}
+            cardsCounterUIConfig={cardsCounterUIConfig}
             currentCardIndex={currentCardIndex}
             totalCards={filteredCards.length}
           />

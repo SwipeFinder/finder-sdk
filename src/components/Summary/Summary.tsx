@@ -14,9 +14,7 @@ import { NavigationUIConfig, SummaryUIConfig } from '../../types/FeedUIConfig';
 
 export interface SummaryProps {
   /** Cards grouped by swipe direction */
-  cardsByDirection: {
-    [key in SwipeDirection]: Card[];
-  };
+  cardsByDirection: { [key in SwipeDirection]: Card[] };
   /** Navigation UI configuration */
   navigationUIConfig: NavigationUIConfig;
   /** Summary UI configuration */

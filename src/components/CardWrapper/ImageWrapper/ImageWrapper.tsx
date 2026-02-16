@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { ImageCard as ImageCardType } from '../../../types/card';
-import styles from './ImageComponent.module.css';
+import styles from './ImageWrapper.module.css';
 
 export interface ImageWrapperProps {
   card: ImageCardType;

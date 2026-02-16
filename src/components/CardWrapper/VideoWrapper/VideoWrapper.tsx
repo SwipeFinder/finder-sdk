@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { VideoCard as VideoCardType } from '../../../types/card';
-import styles from './VideoComponent.module.css';
+import styles from './VideoWrapper.module.css';
 
 export interface VideoWrapperProps {
   card: VideoCardType;

@@ -1,6 +1,6 @@
 import React from 'react';
 import { CardBase } from '../../types/card';
-import styles from './Card.module.css';
+import styles from './CardWrapper.module.css';
 import { CardUIConfig } from '../../types/FeedUIConfig';
 
 export interface CardProps {
