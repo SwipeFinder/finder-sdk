@@ -1,3 +1,5 @@
+export type SwipeDirection = 'right' | 'left' | 'up' | 'down';
+
 export interface SummaryUIConfig {
   /** Whether summary is enabled - default is true */
   enabled: boolean;  
@@ -129,6 +131,11 @@ export interface LogoUIConfig {
 
 export interface NavigationUIConfig {
   type: 'vertical-emojis' | 'side-emojis' | 'side-arrows';
+
+  /** Swipeoptions */
+  options: {
+    [key in SwipeDirection]: { enabled: boolean, gesture: boolean, label: string };
+  }
   
 	/** Navigation button size in pixels - default is 40 */
 	size: number;
@@ -171,8 +178,6 @@ export interface NavigationDemoTooltipUIConfig {
 export interface CardTitleUIConfig {
   /** Whether card title are enabled - default is true */
   enabled: boolean;
-  /** Card title text - default is 'Card title' */
-  text: string;
   /** Card title text size in pixels - default is 12 */
   textSize: number;
   /** Card title position from bottom in percentage - default is 10 */

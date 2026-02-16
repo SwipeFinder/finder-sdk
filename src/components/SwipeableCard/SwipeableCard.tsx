@@ -1,17 +1,21 @@
 import React, { useRef, useEffect, useState, useCallback, forwardRef, useImperativeHandle } from 'react';
 import { motion, useMotionValue, animate } from 'motion/react';
 import { Card } from '../../types/card';
-import { ImageCard } from '../ImageCard/ImageCard';
-import { VideoCard } from '../VideoCard/VideoCard';
+import { CardWrapper } from '../CardWrapper/CardWrapper';
+import { ImageWrapper } from '../CardWrapper/ImageWrapper/ImageWrapper';
+import { VideoWrapper } from '../CardWrapper/VideoWrapper/VideoWrapper';
 import styles from './SwipeableCard.module.css';
 import { SwipeOptionConfig } from '../../types/swipe';
-import { ImageCard as ImageCardType } from '../../types/card';
+import { CardUIConfig } from '../../types/FeedUIConfig';
+import { isVideoCard } from '../../guards/cardType.guard';
 
 export interface SwipeableCardProps {
   /** Card data to render */
   card: Card;
   /** Card index in the stack */
   cardIndex?: number;
+  /** Card UI configuration */
+  cardUIConfig: CardUIConfig;
   /** Whether the card is currently active/visible */
   isActive?: boolean;
   /** Creation configuration */
@@ -81,6 +85,7 @@ const getSwipeDirection = (deltaX: number, deltaY: number, capitalize = false): 
 export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
   card,
   cardIndex = 0,
+  cardUIConfig,
   isActive = false,
   creation,
   isAnimating = false,
@@ -132,34 +137,6 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
       down: swipeOptions.down.label,
     };
   }, [getSwipeOptions]);
-
-  // Determine if card is video type
-  const isVideoCard = card.type === 'video' && card.videoUrl;
-
-  // Get inner gradient from creation
-  const innerGradient = creation?.innerGradient || 'bottom';
-  const normalizedGradient = innerGradient === 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.8) 100%)'
-    ? 'bottom'
-    : innerGradient;
-  
-  // Get inner gradient color from creation (extract from gradient string or use direct value)
-  const getInnerGradientColor = (): string => {
-    if (creation?.innerGradientColor) {
-      // If it's a color value like '#000000', use it directly
-      if (creation.innerGradientColor.startsWith('#')) {
-        return creation.innerGradientColor;
-      }
-      // If it's a gradient string, try to extract the color
-      const gradientMatch = creation.innerGradientColor.match(/rgba?\([^)]+\)/);
-      if (gradientMatch) {
-        return gradientMatch[0];
-      }
-      return creation.innerGradientColor;
-    }
-    return 'rgba(0, 0, 0, 1)';
-  };
-  
-  const innerGradientColor = getInnerGradientColor();
 
   // Handle drag during swipe
   const handleDrag = useCallback((_: any, info: any) => {
@@ -347,44 +324,41 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
       }}
       whileDrag={{ cursor: 'grabbing' }}
     >
-      {isVideoCard ? (
-        <VideoCard
-          card={card}
-          cardIndex={cardIndex}
-          isActive={isActive}
-          isMuted={isMuted}
-          volume={volume}
-          onVideoReady={(videoElement) => {
-            if (onVideoReady) {
-              onVideoReady(videoElement, card.id);
-            }
-          }}
-          onPlayRequested={(videoElement) => {
-            if (onPlayRequested) {
-              onPlayRequested(videoElement, card.id);
-            }
-          }}
-          ready={ready}
-          innerGradient={normalizedGradient as 'none' | 'top' | 'bottom' | 'top-and-bottom'}
-          innerGradientColor={innerGradientColor}
-          cardTitleSize={creation?.cardTitleSize}
-          cardTitlePosition={creation?.cardTitlePosition}
-        />
-      ) : (
-        <ImageCard
-          card={card as ImageCardType}
-          onImageReady={(imageElement) => {
-            if (onImageReady) {
-              onImageReady(imageElement, card.id);
-            }
-          }}
-          ready={ready}
-          innerGradient={normalizedGradient as 'none' | 'top' | 'bottom' | 'top-and-bottom'}
-          innerGradientColor={innerGradientColor}
-          cardTitleSize={creation?.cardTitleSize}
-          cardTitlePosition={creation?.cardTitlePosition}
-        />
-      )}
+      <CardWrapper
+        card={card}
+        cardUIConfig={cardUIConfig}
+      >
+        {isVideoCard(card) ? (
+          <VideoWrapper
+            card={card}
+            cardIndex={cardIndex}
+            isActive={isActive}
+            isMuted={isMuted}
+            volume={volume}
+            onVideoReady={(videoElement) => {
+              if (onVideoReady) {
+                onVideoReady(videoElement, card.id);
+              }
+            }}
+            onPlayRequested={(videoElement) => {
+              if (onPlayRequested) {
+                onPlayRequested(videoElement, card.id);
+              }
+            }}
+            ready={ready}
+          />
+        ) : (
+          <ImageWrapper
+            card={card}
+            onImageReady={(imageElement) => {
+              if (onImageReady) {
+                onImageReady(imageElement, card.id);
+              }
+            }}
+            ready={ready}
+          />
+        )}
+      </CardWrapper>
 
       {/* Swipe headline */}
       <div
@@ -396,5 +370,3 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
     </motion.div>
   );
 });
-
-SwipeableCard.displayName = 'SwipeableCard';

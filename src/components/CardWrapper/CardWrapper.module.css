@@ -1,4 +1,4 @@
-/* Image Card Styles */
+/* Card base styles */
 .card {
   position: absolute;
   width: 100%;
@@ -13,12 +13,6 @@
   transform-origin: 50% 100%;
   will-change: transform;
   z-index: 1;
-}
-
-.card img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 .cardContent {
@@ -58,7 +52,7 @@
 .cardName {
   position: absolute;
   left: 0;
-  bottom: 20px;
+  bottom: 10%;
   font-weight: bold;
   font-size: 22px;
   padding: 0 20px;
@@ -66,10 +60,4 @@
   width: 100%;
   text-align: left;
   white-space: pre-wrap;
-}
-
-.cardBio {
-  font-size: 16px;
-  margin-top: 8px;
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
 }

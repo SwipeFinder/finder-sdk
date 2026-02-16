@@ -1,0 +1,89 @@
+import React from 'react';
+import { CardBase } from '../../types/card';
+import styles from './Card.module.css';
+import { CardUIConfig } from '../../types/FeedUIConfig';
+
+export interface CardProps {
+  /** Card data for id and title */
+  card: CardBase;
+
+  /** Card UI configuration */
+  cardUIConfig: CardUIConfig;
+
+  /** Additional CSS class name */
+  className?: string;
+  /** Children to render inside the card (image or video) */
+  children: React.ReactNode;
+}
+
+/**
+ * Card component - Wrapper component for card content (image or video)
+ * Handles common card features: gradients, title, and styling
+ */
+export const CardWrapper: React.FC<CardProps> = ({
+  card,
+  cardUIConfig,
+  className = '',
+  children,
+}) => {
+  const { gradient, title } = cardUIConfig;
+
+  const gradientColor = gradient.color || 'rgba(0, 0, 0, 1)';
+  // Determine gradient classes
+  const getGradientClasses = (): { showTop: boolean; showBottom: boolean } => {
+    if (!gradient.type) {
+      return { showTop: false, showBottom: false };
+    }
+
+    const gradientValue = gradient.type.toLowerCase();
+    return {
+      showTop: gradientValue === 'top' || gradientValue === 'top-and-bottom',
+      showBottom: gradientValue === 'bottom' || gradientValue === 'top-and-bottom',
+    };
+  };
+
+  const gradients = getGradientClasses();
+
+  return (
+    <div
+      id={card.id || undefined}
+      className={`${styles.card} ${className}`.trim()}
+    >
+      {/* Card content (image or video) */}
+      {children}
+
+      {/* Gradients */}
+      {gradients.showBottom && (
+        <div
+          className={styles.gradientBottom}
+          style={{
+            background: `linear-gradient(transparent, ${gradientColor})`,
+          }}
+        />
+      )}
+      {gradients.showTop && (
+        <div
+          className={styles.gradientTop}
+          style={{
+            background: `linear-gradient(${gradientColor}, transparent)`,
+          }}
+        />
+      )}
+
+      {/* Card Content */}
+      {title.enabled && (
+        <div className={styles.cardContent}>
+          <div
+            className={styles.cardName}
+            style={{
+              fontSize: `${title.textSize}px`,
+              bottom: `${title.positionBottom}%`,
+            }}
+          >
+            {card.title || ''}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

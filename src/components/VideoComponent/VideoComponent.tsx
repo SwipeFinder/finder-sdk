@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { VideoCard as VideoCardType } from '../../types/card';
-import styles from './VideoCard.module.css';
+import { VideoCard as VideoCardType } from '../../../types/card';
+import styles from './VideoComponent.module.css';
 
-export interface VideoCardProps {
+export interface VideoComponentProps {
   card: VideoCardType;
   cardIndex?: number;
   /** Whether the card is currently active/visible */
@@ -13,14 +13,6 @@ export interface VideoCardProps {
   volume?: number;
   /** Whether the video should start loading */
   ready?: boolean;
-  /** Inner gradient configuration */
-  innerGradient?: 'none' | 'top' | 'bottom' | 'top-and-bottom';
-  /** Inner gradient color (default: rgba(0, 0, 0, 1)) */
-  innerGradientColor?: string;
-  /** Card title font size in pixels */
-  cardTitleSize?: number;
-  /** Card title position from bottom in percentage */
-  cardTitlePosition?: number;
   /** Additional CSS class name */
   className?: string;
   /** Callback when video is ready to play */
@@ -30,11 +22,11 @@ export interface VideoCardProps {
 }
 
 /**
- * VideoCard component - Only supports HLS format videos (.m3u8)
+ * VideoComponent - Only supports HLS format videos (.m3u8)
  * The component uses the hls-video custom element which requires HLS video streams
  * This is a pure component that receives all configuration via props
  */
-export const VideoCard: React.FC<VideoCardProps> = ({
+export const VideoComponent: React.FC<VideoComponentProps> = ({
   card,
   cardIndex = 0,
   isActive = false,
@@ -43,10 +35,6 @@ export const VideoCard: React.FC<VideoCardProps> = ({
   onVideoReady,
   onPlayRequested,
   ready = true,
-  innerGradient,
-  innerGradientColor = 'rgba(0, 0, 0, 1)',
-  cardTitleSize = 22,
-  cardTitlePosition = 10,
   className = '',
 }) => {
   const videoRef = useRef<any>(null);
@@ -99,30 +87,11 @@ export const VideoCard: React.FC<VideoCardProps> = ({
     videoElement.muted = isMuted;
   }, [card.videoUrl, card.videoThumbnail, isMuted]);
 
-  // Determine gradient classes
-  const getGradientClasses = (): { showTop: boolean; showBottom: boolean } => {
-    if (!innerGradient) {
-      return { showTop: false, showBottom: false };
-    }
-
-    const gradientValue = innerGradient.toLowerCase();
-    return {
-      showTop: gradientValue === 'top' || gradientValue === 'top-and-bottom',
-      showBottom: gradientValue === 'bottom' || gradientValue === 'top-and-bottom',
-    };
-  };
-
-  const gradients = getGradientClasses();
-
   // Determine preload strategy
   const preload = cardIndex === 0 || cardIndex === 1 ? 'none' : 'auto';
 
   return (
-    <div
-      id={card.id || undefined}
-      className={`${styles.card} ${className}`.trim()}
-    >
-      {/* Video Container */}
+    <>
       {card.videoUrl && ready && (
         <div className={styles.videoContainer}>
           {/* @ts-ignore - hls-video is a custom element */}
@@ -139,37 +108,6 @@ export const VideoCard: React.FC<VideoCardProps> = ({
           />
         </div>
       )}
-
-      {/* Gradients */}
-      {gradients.showBottom && (
-        <div 
-          className={styles.gradientBottom}
-          style={{
-            background: `linear-gradient(transparent, ${innerGradientColor})`,
-          }}
-        />
-      )}
-      {gradients.showTop && (
-        <div 
-          className={styles.gradientTop}
-          style={{
-            background: `linear-gradient(${innerGradientColor}, transparent)`,
-          }}
-        />
-      )}
-
-      {/* Card Content */}
-      <div className={styles.cardContent}>
-        <div
-          className={styles.cardName}
-          style={{
-            fontSize: `${cardTitleSize}px`,
-            bottom: `${cardTitlePosition}%`,
-          }}
-        >
-          {card.title || ''}
-        </div>
-      </div>
-    </div>
+    </>
   );
 };
