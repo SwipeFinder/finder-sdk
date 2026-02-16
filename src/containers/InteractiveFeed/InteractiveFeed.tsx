@@ -75,17 +75,33 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   className = '',
   ...restProps
 }) => {
-  const { currentCardIndex, setCurrentCardIndex, swipeHistory, getCardsByDirection, isMuted, volume, toggleMute, setVolume, showLogo, logoVisible } = useAppState();
+  const { 
+    currentCardIndex, 
+    setCurrentCardIndex, 
+    swipeHistory, 
+    getCardsByDirection, 
+    isMuted, 
+    volume, 
+    toggleMute, 
+    setVolume, 
+    showLogo, 
+    logoVisible,
+    filteredCards,
+    selectedCategories,
+    setCards,
+    setSelectedCategories,
+  } = useAppState();
 
   useEffect(() => {
     if (logoUIConfig?.url && logoUIConfig.autoHideTimeout > 0) {
       showLogo(logoUIConfig.autoHideTimeout);
     }
   }, [logoUIConfig, showLogo]);
-  // State for all cards (unfiltered) and filtered cards
-  const [allCards, setAllCards] = useState<Card[]>(initialCards);
-  const [filteredCards, setFilteredCards] = useState<Card[]>(initialCards);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+
+  // Update cards in context when initial cards change
+  useEffect(() => {
+    setCards(initialCards);
+  }, [initialCards, setCards]);
 
   // State for history drawer
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
@@ -93,39 +109,15 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   // State for filters drawer
   const [isFiltersDrawerOpen, setIsFiltersDrawerOpen] = useState(false);
 
-  // Update filtered cards when initial cards change
-  useEffect(() => {
-    setAllCards(initialCards);
-    setFilteredCards(initialCards);
-    setSelectedCategories([]); // Reset selected categories when cards change
-  }, [initialCards]);
-
   // Handle filter changes
   const handleFilterChange = useCallback((selectedCategoryIds: string[]) => {
     setSelectedCategories(selectedCategoryIds);
-
-    // Filter cards based on selected categories
-    let newFilteredCards: Card[];
-    if (selectedCategoryIds.length === 0) {
-      // If no categories selected, show all cards
-      newFilteredCards = [...allCards];
-    } else {
-      // Filter cards by selected categories
-      newFilteredCards = allCards.filter(card => {
-        return card.categoryId && selectedCategoryIds.includes(card.categoryId);
-      });
-    }
-
-    setFilteredCards(newFilteredCards);
-
-    // Reset current card index when filters change
-    setCurrentCardIndex(0);
 
     // Call external callback if provided
     if (onFilterChange) {
       onFilterChange(selectedCategoryIds);
     }
-  }, [allCards, setCurrentCardIndex, onFilterChange]);
+  }, [setSelectedCategories, onFilterChange]);
 
   // Show history button after first swipe (when currentCardIndex > 0)
   const shouldShowHistoryButton = useMemo(() => {

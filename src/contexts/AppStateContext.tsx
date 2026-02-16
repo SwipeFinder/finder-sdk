@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
 import { Card } from '../types/card';
 
 type SwipeDirection = 'left' | 'right' | 'up' | 'down';
@@ -19,6 +19,9 @@ interface AppStateContextType {
   isMuted: boolean;
   volume: number;
   logoVisible: boolean;
+  allCards: Card[];
+  filteredCards: Card[];
+  selectedCategories: string[];
   // Actions
   setCurrentCardIndex: (index: number) => void;
   addSwipeToHistory: (direction: SwipeDirection, card: Card) => void;
@@ -32,6 +35,8 @@ interface AppStateContextType {
   setVolume: (value: number) => void;
   toggleMute: () => void;
   showLogo: (timeout: number) => void;
+  setCards: (cards: Card[]) => void;
+  setSelectedCategories: (categoryIds: string[]) => void;
 }
 
 const AppStateContext = createContext<AppStateContextType | undefined>(undefined);
@@ -56,6 +61,9 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
   const [isMuted, setIsMuted] = useState<boolean>(initialMuted);
   const [volume, setVolume] = useState<number>(initialVolume);
   const [logoVisible, setLogoVisible] = useState<boolean>(true);
+  const [allCards, setAllCards] = useState<Card[]>([]);
+  const [filteredCards, setFilteredCards] = useState<Card[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   /**
    * Adds a swipe to history
    * If card already exists in history, removes previous entry and adds new one
@@ -120,7 +128,38 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
     setTimeout(() => {
       setLogoVisible(true);
     }, timeout);
-  }, [setLogoVisible]);
+  }, []);
+
+  /**
+   * Set cards and update filtered cards
+   */
+  const setCards = useCallback((cards: Card[]): void => {
+    setAllCards(cards);
+    setFilteredCards(cards);
+    setSelectedCategories([]); // Reset selected categories when cards change
+  }, []);
+
+  /**
+   * Update filtered cards when selected categories change
+   */
+  useEffect(() => {
+    let newFilteredCards: Card[];
+    if (selectedCategories.length === 0) {
+      // If no categories selected, show all cards
+      newFilteredCards = [...allCards];
+    } else {
+      // Filter cards by selected categories
+      newFilteredCards = allCards.filter(card => {
+        return card.categoryId && selectedCategories.includes(card.categoryId);
+      });
+    }
+    setFilteredCards(newFilteredCards);
+    
+    // Reset current card index when filters change (only if we have cards)
+    if (allCards.length > 0) {
+      setCurrentCardIndex(0);
+    }
+  }, [selectedCategories, allCards]);
 
   const value: AppStateContextType = {
     currentCardIndex,
@@ -132,6 +171,9 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
     isMuted,
     volume,
     logoVisible,
+    allCards,
+    filteredCards,
+    selectedCategories,
     setCurrentCardIndex,
     addSwipeToHistory,
     clearSwipeHistory,
@@ -144,6 +186,8 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
     setVolume: handleVolumeChange,
     toggleMute,
     showLogo,
+    setCards,
+    setSelectedCategories,
   };
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
