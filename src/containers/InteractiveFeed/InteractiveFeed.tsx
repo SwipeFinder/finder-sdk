@@ -11,7 +11,7 @@ import { Positioned } from '../../components/Positioned/Positioned';
 import { useAppState } from '../../contexts/AppStateContext';
 import { Card } from '../../types/card';
 import { Category } from '../../types/category';
-import { CardsCounterUIConfig, NavigationUIConfig, SummaryUIConfig } from '../../types/FeedUIConfig';
+import { CardsCounterUIConfig, NavigationUIConfig, SummaryUIConfig, LogoUIConfig } from '../../types/FeedUIConfig';
 import styles from './InteractiveFeed.module.css';
 
 export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted' | 'volume' | 'cards'> {
@@ -87,18 +87,8 @@ export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted'
   navigationUIConfig: NavigationUIConfig;
   /** Summary UI configuration */
   summaryUIConfig: SummaryUIConfig;
-  /** Logo auto-hide timeout in milliseconds (0 or undefined = no auto-hide) */
-  logoAutoHideTimeout?: number;
-  /** Logo visibility state */
-  logoVisible?: boolean;
-  /** Logo position X in percentage */
-  logoPositionX?: number;
-  /** Logo position Y in percentage */
-  logoPositionY?: number;
-  /** Logo size in pixels */
-  logoSize?: number;
-  /** Logo URL */
-  logoUrl?: string;
+  /** Logo UI configuration */
+  logoUIConfig?: LogoUIConfig;
   /** Additional CSS class name */
   className?: string;
 }
@@ -147,22 +137,17 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   cardsCounterUIConfig,
   navigationUIConfig,
   summaryUIConfig,
-  logoPositionX = 15,
-  logoPositionY = 15,
-  logoSize = 100,
-  logoUrl,
-  logoAutoHideTimeout,
+  logoUIConfig,
   className = '',
   ...restProps
 }) => {
   const { currentCardIndex, setCurrentCardIndex, swipeHistory, getCardsByDirection, isMuted, volume, toggleMute, setVolume, showLogo, logoVisible } = useAppState();
   
   useEffect(() => {
-    if (logoUrl && logoAutoHideTimeout !== undefined && logoAutoHideTimeout > 0) {
-        console.log('showLogo', logoAutoHideTimeout);
-      showLogo(logoAutoHideTimeout);
+    if (logoUIConfig?.url && logoUIConfig.autoHideTimeout > 0) {
+      showLogo(logoUIConfig.autoHideTimeout);
     }
-  }, [logoUrl, logoAutoHideTimeout, showLogo]);
+  }, [logoUIConfig, showLogo]);
   // State for all cards (unfiltered) and filtered cards
   const [allCards, setAllCards] = useState<Card[]>(initialCards);
   const [filteredCards, setFilteredCards] = useState<Card[]>(initialCards);
@@ -386,16 +371,15 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         </Positioned>
       )}
 
-      {logoUrl && (
+      {logoUIConfig?.enabled && (
         <Positioned
-          x={`${logoPositionX}%`}
-          y={`${logoPositionY}%`}
+          x={`${logoUIConfig.positionX}%`}
+          y={`${logoUIConfig.positionY}%`}
           centered
           zIndex={100}
         >
           <Logo
-            logoUrl={logoUrl}
-            logoSize={logoSize}
+            logoUIConfig={logoUIConfig}
             visible={logoVisible}
           />
         </Positioned>
