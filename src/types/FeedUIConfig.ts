@@ -198,10 +198,23 @@ export interface CardUIConfig {
   gradient: CardGradientUIConfig;
 }
 
+export interface VolumeControlUIConfig {
+  /** Whether volume control are enabled - default is true */
+  enabled: boolean;
+  /** Volume control size in pixels - default is 40 */
+  size: number;
+  /** Volume control position - default is 'top-right' */
+  position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+
+}
+
 
 export interface FeedUIConfig {
   /** Initial volume (0-1) - default is 0.5, 0 is initially muted */
   initialVolume: number;
+
+  /** Volume control UI configuration */
+  volumeControl: VolumeControlUIConfig;
 
   /** Summary UI configuration */
   summary: SummaryUIConfig;

@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Drawer } from '../Drawer/Drawer';
 import { Summary } from '../Summary/Summary';
 import { SwipeHistoryEntry, SwipeDirection } from '../../types/swipe';
-import { NavigationUIConfig, SummaryUIConfig } from '../../types/FeedUIConfig';
+import { NavigationUIConfig, SummaryUIConfig, HistoryUIConfig } from '../../types/FeedUIConfig';
 import styles from './HistoryDrawer.module.css';
 
 export interface HistoryDrawerProps {
@@ -14,16 +14,12 @@ export interface HistoryDrawerProps {
   swipeHistory: SwipeHistoryEntry[];
   /** Function to get cards by direction */
   getCardsByDirection: (direction: SwipeDirection) => any[];
+  /** History UI configuration */
+  historyUIConfig: HistoryUIConfig;
   /** Navigation UI configuration */
   navigationUIConfig: NavigationUIConfig;
   /** Summary UI configuration */
   summaryUIConfig: SummaryUIConfig;
-  /** Drawer height */
-  height?: string;
-  /** Drawer max height */
-  maxHeight?: string;
-  /** Close button text */
-  closeButtonText?: string;
   /** Callback when a card is clicked */
   onCardClick?: (
     cardId: string | undefined,
@@ -45,15 +41,15 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
   onClose,
   swipeHistory,
   getCardsByDirection,
+  historyUIConfig,
   navigationUIConfig,
   summaryUIConfig,
-  height = '70%',
-  maxHeight = '90%',
-  closeButtonText = 'Close',
   onCardClick,
   className = '',
   scoped = false,
 }) => {
+  const { drawerHeight, drawerMaxHeight, drawerCloseButtonText } = historyUIConfig;
+  
   // Get cards grouped by direction
   const cardsByDirection = useMemo(() => {
     return {
@@ -70,11 +66,11 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
     <Drawer
       isOpen={isOpen}
       onClose={onClose}
-      height={height}
-      maxHeight={maxHeight}
+      height={`${drawerHeight}%`}
+      maxHeight={`${drawerMaxHeight}%`}
       showHandle={true}
       showCloseButton={true}
-      closeButtonText={closeButtonText}
+      closeButtonText={drawerCloseButtonText}
       scoped={scoped}
       className={`${styles.historyDrawer} ${className}`.trim()}
     >

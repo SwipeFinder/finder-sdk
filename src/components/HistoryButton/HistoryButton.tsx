@@ -1,26 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import playCardIcon from '../../assets/icons/play-cards.svg';
 import styles from './HistoryButton.module.css';
+import { HistoryUIConfig } from '../../types/FeedUIConfig';
 
 export interface HistoryButtonProps {
-  /** Whether local history is enabled */
-  enabled?: boolean;
+  /** History UI configuration */
+  historyUIConfig: HistoryUIConfig;
   /** Whether the button should be shown */
   show?: boolean;
-  /** Button size in pixels */
-  buttonSize?: number;
-  /** Button color */
-  buttonColor?: string;
-  /** Tooltip text */
-  tooltipText?: string;
-  /** Tooltip text size in pixels */
-  tooltipTextSize?: number;
-  /** Tooltip text color */
-  tooltipTextColor?: string;
-  /** Tooltip background color */
-  tooltipBackgroundColor?: string;
-  /** Tooltip timeout in milliseconds */
-  tooltipTimeout?: number;
   /** Callback when history button is clicked */
   onOpenHistory?: () => void;
   /** Additional CSS class name */
@@ -28,18 +15,13 @@ export interface HistoryButtonProps {
 }
 
 export const HistoryButton: React.FC<HistoryButtonProps> = ({
-  enabled = true,
+  historyUIConfig,
   show = false,
-  buttonSize = 40,
-  buttonColor = '#415c77',
-  tooltipText,
-  tooltipTextSize = 12,
-  tooltipTextColor = '#000000',
-  tooltipBackgroundColor = '#FFFFFF',
-  tooltipTimeout = 3000,
   onOpenHistory,
   className = '',
 }) => {
+  const { enabled, buttonSize, buttonColor, tooltipText, tooltipTextSize, tooltipTextColor, tooltipBackgroundColor, tooltipTimeout } = historyUIConfig;
+  
   const [showTooltip, setShowTooltip] = useState(false);
   const tooltipTimeoutRef = useRef<number | null>(null);
 

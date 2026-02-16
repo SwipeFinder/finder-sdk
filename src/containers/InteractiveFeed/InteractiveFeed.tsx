@@ -11,7 +11,7 @@ import { Positioned } from '../../components/Positioned/Positioned';
 import { useAppState } from '../../contexts/AppStateContext';
 import { Card } from '../../types/card';
 import { Category } from '../../types/category';
-import { CardsCounterUIConfig, NavigationUIConfig, SummaryUIConfig, LogoUIConfig } from '../../types/FeedUIConfig';
+import { CardsCounterUIConfig, NavigationUIConfig, SummaryUIConfig, LogoUIConfig, HistoryUIConfig } from '../../types/FeedUIConfig';
 import styles from './InteractiveFeed.module.css';
 
 export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted' | 'volume' | 'cards'> {
@@ -23,46 +23,16 @@ export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted'
   volumeControlEnabled?: boolean;
   /** Volume control position */
   volumeControlPosition?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
-  /** Whether history button is enabled */
-  historyEnabled?: boolean;
-  /** History button size in pixels */
-  historyButtonSize?: number;
-  /** History button color */
-  historyButtonColor?: string;
-  /** History button position from bottom in pixels */
-  historyButtonBottomPosition?: number;
-  /** History button position from left in pixels */
-  historyButtonLeftPosition?: number;
-  /** History button tooltip text */
-  historyTooltipText?: string;
-  /** History button tooltip text size in pixels */
-  historyTooltipTextSize?: number;
-  /** History button tooltip text color */
-  historyTooltipTextColor?: string;
-  /** History button tooltip background color */
-  historyTooltipBackgroundColor?: string;
-  /** History button tooltip timeout in milliseconds */
-  historyTooltipTimeout?: number;
+  /** History UI configuration */
+  historyUIConfig: HistoryUIConfig;
   /** Callback when history button is clicked */
   onOpenHistory?: () => void;
-  /** Whether to group history by direction (deprecated - now always uses Summary) */
-  historyGroupByDirection?: boolean;
-  /** History drawer height */
-  historyDrawerHeight?: string;
-  /** History drawer max height */
-  historyDrawerMaxHeight?: string;
-  /** History drawer close button text */
-  historyDrawerCloseButtonText?: string;
   /** Callback when a card in history is clicked */
   onHistoryCardClick?: (
     cardId: string | undefined,
     cardUrl: string | undefined,
     cardPosition: number | undefined
   ) => void;
-  /** History card item background color */
-  historyCardItemBackgroundColor?: string;
-  /** History card item text color */
-  historyCardItemTextColor?: string;
   /** Whether filters are enabled */
   filtersEnabled?: boolean;
   /** Filters button position from left in percentage */
@@ -88,7 +58,7 @@ export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted'
   /** Summary UI configuration */
   summaryUIConfig: SummaryUIConfig;
   /** Logo UI configuration */
-  logoUIConfig?: LogoUIConfig;
+  logoUIConfig: LogoUIConfig;
   /** Additional CSS class name */
   className?: string;
 }
@@ -105,24 +75,9 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   maxVisibleCards = 2,
   volumeControlEnabled = true,
   volumeControlPosition = 'top-right',
-  historyEnabled = true,
-  historyButtonSize = 40,
-  historyButtonColor = '#415c77',
-  historyButtonBottomPosition = 20,
-  historyButtonLeftPosition = 50,
-  historyTooltipText,
-  historyTooltipTextSize = 12,
-  historyTooltipTextColor = '#000000',
-  historyTooltipBackgroundColor = '#FFFFFF',
-  historyTooltipTimeout = 3000,
+  historyUIConfig,
   onOpenHistory,
-  historyGroupByDirection = false,
-  historyDrawerHeight = '70%',
-  historyDrawerMaxHeight = '90%',
-  historyDrawerCloseButtonText,
   onHistoryCardClick,
-  historyCardItemBackgroundColor,
-  historyCardItemTextColor,
   filtersEnabled = true,
   filtersButtonLeftPosition,
   filtersButtonBottomPosition,
@@ -142,7 +97,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   ...restProps
 }) => {
   const { currentCardIndex, setCurrentCardIndex, swipeHistory, getCardsByDirection, isMuted, volume, toggleMute, setVolume, showLogo, logoVisible } = useAppState();
-  
+
   useEffect(() => {
     if (logoUIConfig?.url && logoUIConfig.autoHideTimeout > 0) {
       showLogo(logoUIConfig.autoHideTimeout);
@@ -152,10 +107,10 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   const [allCards, setAllCards] = useState<Card[]>(initialCards);
   const [filteredCards, setFilteredCards] = useState<Card[]>(initialCards);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  
+
   // State for history drawer
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
-  
+
   // State for filters drawer
   const [isFiltersDrawerOpen, setIsFiltersDrawerOpen] = useState(false);
 
@@ -169,7 +124,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   // Handle filter changes
   const handleFilterChange = useCallback((selectedCategoryIds: string[]) => {
     setSelectedCategories(selectedCategoryIds);
-    
+
     // Filter cards based on selected categories
     let newFilteredCards: Card[];
     if (selectedCategoryIds.length === 0) {
@@ -181,12 +136,12 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         return card.categoryId && selectedCategoryIds.includes(card.categoryId);
       });
     }
-    
+
     setFilteredCards(newFilteredCards);
-    
+
     // Reset current card index when filters change
     setCurrentCardIndex(0);
-    
+
     // Call external callback if provided
     if (onFilterChange) {
       onFilterChange(selectedCategoryIds);
@@ -195,16 +150,8 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
 
   // Show history button after first swipe (when currentCardIndex > 0)
   const shouldShowHistoryButton = useMemo(() => {
-    return historyEnabled && currentCardIndex > 0;
-  }, [historyEnabled, currentCardIndex]);
-
-  // Get history tooltip text from creation if not provided
-  const effectiveHistoryTooltipText = useMemo(() => {
-    if (historyTooltipText !== undefined) {
-      return historyTooltipText;
-    }
-    return creation?.localHistoryTooltipText || '';
-  }, [historyTooltipText, creation]);
+    return currentCardIndex > 0;
+  }, [currentCardIndex]);
 
   // Get filters configuration from creation if not provided
   const effectiveFiltersEnabled = useMemo(() => {
@@ -283,7 +230,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         onCardSwiped={onCardSwiped}
         {...restProps}
       />
-      
+
       <VolumeControl
         volumeControl={volumeControlEnabled}
         size={30}
@@ -294,23 +241,16 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         position={volumeControlPosition}
       />
 
-      {shouldShowHistoryButton && (
+      {historyUIConfig.enabled && (
         <Positioned
-          x={`${historyButtonLeftPosition}%`}
-          y={`${100 - historyButtonBottomPosition}%`}
+          x={`${historyUIConfig.buttonLeftPosition}%`}
+          y={`${100 - historyUIConfig.buttonBottomPosition}%`}
           centered
           zIndex={1000}
         >
           <HistoryButton
-            enabled={historyEnabled}
+            historyUIConfig={historyUIConfig}
             show={shouldShowHistoryButton}
-            buttonSize={historyButtonSize}
-            buttonColor={historyButtonColor}
-            tooltipText={effectiveHistoryTooltipText}
-            tooltipTextSize={historyTooltipTextSize}
-            tooltipTextColor={historyTooltipTextColor}
-            tooltipBackgroundColor={historyTooltipBackgroundColor}
-            tooltipTimeout={historyTooltipTimeout}
             onOpenHistory={handleOpenHistory}
           />
         </Positioned>
@@ -343,21 +283,21 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         scoped={true}
       />
 
-      <HistoryDrawer
-        isOpen={isHistoryDrawerOpen}
-        onClose={handleCloseHistoryDrawer}
-        swipeHistory={swipeHistory}
-        getCardsByDirection={getCardsByDirection}
-        navigationUIConfig={navigationUIConfig}
-        summaryUIConfig={summaryUIConfig}
-        height={historyDrawerHeight}
-        maxHeight={historyDrawerMaxHeight}
-        closeButtonText={historyDrawerCloseButtonText}
-        onCardClick={onHistoryCardClick}
-        scoped={true}
-      />
+      {historyUIConfig.enabled && (
+        <HistoryDrawer
+          isOpen={isHistoryDrawerOpen}
+          onClose={handleCloseHistoryDrawer}
+          swipeHistory={swipeHistory}
+          getCardsByDirection={getCardsByDirection}
+          historyUIConfig={historyUIConfig}
+          navigationUIConfig={navigationUIConfig}
+          summaryUIConfig={summaryUIConfig}
+          onCardClick={onHistoryCardClick}
+          scoped={true}
+        />
+      )}
 
-      {cardsCounterUIConfig?.enabled && (
+      {cardsCounterUIConfig.enabled && (
         <Positioned
           x={`${cardsCounterUIConfig.positionLeft}%`}
           y={`${100 - cardsCounterUIConfig.positionBottom}%`}
@@ -371,7 +311,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         </Positioned>
       )}
 
-      {logoUIConfig?.enabled && (
+      {logoUIConfig.enabled && (
         <Positioned
           x={`${logoUIConfig.positionX}%`}
           y={`${logoUIConfig.positionY}%`}
