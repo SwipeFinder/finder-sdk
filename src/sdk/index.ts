@@ -8,27 +8,29 @@ import '../global.css';
 // Extract optional config props from MainBootstrapProps (excluding required service props and IDs)
 export type SwipeFinderConfig = Omit<
   MainBootstrapProps,
-  'monitorService' | 'dataService' | 'campaignId' | 'campaignCreativeSetId' | 'creationId'
+  'monitorService' | 'dataService' | 'backendUrl' | 'campaignId' | 'campaignCreativeSetId' | 'finderId'
 >;
 
 export interface SwipeFinderOptions extends SwipeFinderConfig {
+  /** Backend URL for API calls */
+  backendUrl: string;
   /** Campaign ID */
   campaignId: string;
   /** Campaign creative set ID */
   campaignCreativeSetId: string;
-  /** Creation ID */
-  creationId: string;
+  /** Finder ID */
+  finderId: string;
   /** DOM element where MainBootstrap will be rendered */
   element: HTMLElement;
 }
 
 /**
  * Initialize SwipeFinder SDK
- * @param options - Configuration options including campaign IDs and DOM element
+ * @param options - Configuration options including backend URL, campaign IDs, finder ID and DOM element
  * @returns Cleanup function to unmount the React app
  */
 export function initSwipeFinder(options: SwipeFinderOptions): () => void {
-  const { campaignId, campaignCreativeSetId, creationId, element, ...config } = options;
+  const { backendUrl, campaignId, campaignCreativeSetId, finderId, element, ...config } = options;
 
   // Validate element
   if (!element || !(element instanceof HTMLElement)) {
@@ -46,9 +48,10 @@ export function initSwipeFinder(options: SwipeFinderOptions): () => void {
     React.createElement(MainBootstrap, {
       monitorService,
       dataService,
+      backendUrl,
       campaignId,
       campaignCreativeSetId,
-      creationId,
+      finderId,
       ...config,
     })
   );

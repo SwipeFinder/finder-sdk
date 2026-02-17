@@ -8,6 +8,7 @@ import { MonitorService } from '../../services/MonitorService';
 import { DataService } from '../../services/DataService';
 import { Card } from '../../types/card';
 import { Category } from '../../types/category';
+import { FinderUIConfig } from '../../types/FeedUIConfig';
 import styles from './MainBootstrap.module.css';
 
 export interface MainBootstrapProps extends Omit<SwippingJourneyProps, 'cards' | 'creation' | 'categories'> {
@@ -15,18 +16,20 @@ export interface MainBootstrapProps extends Omit<SwippingJourneyProps, 'cards' |
   monitorService: MonitorService;
   /** Data service instance */
   dataService: DataService;
+  /** Backend URL for API calls */
+  backendUrl: string;
   /** Initial cards to load - if not provided, will be loaded from dataService */
   initialCards?: Card[];
-  /** Initial creation to load - if not provided, will be loaded from dataService */
-  initialCreation?: any | null;
+  /** Initial finder to load - if not provided, will be loaded from dataService */
+  initialFinder?: FinderUIConfig | null;
   /** Initial categories to load - if not provided, will be loaded from dataService */
   initialCategories?: Category[];
-  /** Campaign ID for monitoring - if not provided, will be extracted from URL params or window */
+  /** Campaign ID for monitoring - if not provided, will be extracted from URL params */
   campaignId?: string | null;
-  /** Campaign creative set ID for monitoring - if not provided, will be extracted from URL params or window */
+  /** Campaign creative set ID for monitoring - if not provided, will be extracted from URL params */
   campaignCreativeSetId?: string | null;
-  /** Creation ID - if not provided, will be extracted from URL params or window */
-  creationId?: string | null;
+  /** Finder ID - if not provided, will be extracted from URL params */
+  finderId?: string | null;
   /** Additional CSS class name */
   className?: string;
 }
@@ -35,13 +38,13 @@ export interface MainBootstrapProps extends Omit<SwippingJourneyProps, 'cards' |
  * Inner component that reads from contexts and passes props to SwippingJourney
  */
 const SwippingJourneyWithContext: React.FC<Omit<SwippingJourneyProps, 'cards' | 'creation' | 'categories'>> = (props) => {
-  const { filteredCards, creation, categories } = useData();
+  const { filteredCards, finder, categories } = useData();
 
   return (
     <SwippingJourney
       {...props}
       cards={filteredCards}
-      creation={creation}
+      creation={finder}
       categories={categories}
     />
   );
@@ -54,26 +57,27 @@ const SwippingJourneyWithContext: React.FC<Omit<SwippingJourneyProps, 'cards' | 
 export const MainBootstrap: React.FC<MainBootstrapProps> = ({
   monitorService,
   dataService,
+  backendUrl,
   initialCards = [],
-  initialCreation = null,
+  initialFinder = null,
   initialCategories = [],
   campaignId: providedCampaignId,
   campaignCreativeSetId: providedCampaignCreativeSetId,
-  creationId: providedCreationId,
+  finderId: providedFinderId,
   className = '',
   ...swippingJourneyProps
 }) => {
-  // Get campaign metadata from URL params or window if not provided
+  // Get campaign metadata from URL params if not provided
   const getCampaignMetadata = (): {
     campaignId: string | null;
     campaignCreativeSetId: string | null;
-    creationId: string | null;
+    finderId: string | null;
   } => {
     if (typeof window === 'undefined') {
       return {
         campaignId: providedCampaignId || null,
         campaignCreativeSetId: providedCampaignCreativeSetId || null,
-        creationId: providedCreationId || null,
+        finderId: providedFinderId || null,
       };
     }
 
@@ -81,31 +85,30 @@ export const MainBootstrap: React.FC<MainBootstrapProps> = ({
     const campaignId =
       providedCampaignId ||
       urlParams.get('campaignId') ||
-      (window as any).SWIPEFINDER_CAMPAIGN_ID ||
       null;
     const campaignCreativeSetId =
       providedCampaignCreativeSetId ||
       urlParams.get('campaignCreativeSetId') ||
-      (window as any).SWIPEFINDER_CAMPAIGN_CREATIVE_SET_ID ||
       null;
-    const creationId =
-      providedCreationId ||
+    const finderId =
+      providedFinderId ||
+      urlParams.get('finderId') ||
       urlParams.get('creative') ||
-      (window as any).SWIPEFINDER_CREATION_ID ||
       null;
 
-    return { campaignId, campaignCreativeSetId, creationId };
+    return { campaignId, campaignCreativeSetId, finderId };
   };
 
-  const { campaignId, campaignCreativeSetId, creationId } = getCampaignMetadata();
+  const { campaignId, campaignCreativeSetId, finderId } = getCampaignMetadata();
 
   return (
     <div className={styles.mainBootstrap}>
       <DataProvider
         dataService={dataService}
-        creationId={creationId}
+        finderId={finderId}
+        backendUrl={backendUrl}
         initialCards={initialCards}
-        initialCreation={initialCreation}
+        initialFinder={initialFinder}
         initialCategories={initialCategories}
       >
         <AppStateProvider
@@ -114,9 +117,7 @@ export const MainBootstrap: React.FC<MainBootstrapProps> = ({
         >
           <MonitoringProvider
             monitorService={monitorService}
-            campaignId={campaignId}
-            campaignCreativeSetId={campaignCreativeSetId}
-            creationId={creationId}
+            finderId={finderId}
           >
             <SwippingJourneyWithContext {...swippingJourneyProps} />
           </MonitoringProvider>

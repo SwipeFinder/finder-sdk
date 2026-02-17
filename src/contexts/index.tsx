@@ -14,38 +14,30 @@ export interface AppProvidersProps {
   children: ReactNode;
   monitorService: MonitorService;
   dataService: DataService;
+  /** Backend URL for API calls */
+  backendUrl: string;
+  /** Finder ID */
+  finderId: string;
 }
 
-export const AppProviders: React.FC<AppProvidersProps> = ({ children, monitorService, dataService }) => {
-  // Get campaign metadata from URL params or window
-  const getCampaignMetadata = (): {
-    campaignId: string | null;
-    campaignCreativeSetId: string | null;
-    creationId: string | null;
-  } => {
-    if (typeof window === 'undefined') {
-      return { campaignId: null, campaignCreativeSetId: null, creationId: null };
-    }
-
-    const urlParams = new URLSearchParams(window.location.search);
-    const campaignId = urlParams.get('campaignId') || (window as any).SWIPEFINDER_CAMPAIGN_ID || null;
-    const campaignCreativeSetId = urlParams.get('campaignCreativeSetId') || (window as any).SWIPEFINDER_CAMPAIGN_CREATIVE_SET_ID || null;
-    const creationId = urlParams.get('creative') || (window as any).SWIPEFINDER_CREATION_ID || null;
-
-    return { campaignId, campaignCreativeSetId, creationId };
-  };
-
-  const { campaignId, campaignCreativeSetId, creationId } = getCampaignMetadata();
-
+export const AppProviders: React.FC<AppProvidersProps> = ({ 
+  children, 
+  monitorService, 
+  dataService,
+  backendUrl,
+  finderId,
+}) => {
   return (
-    <DataProvider dataService={dataService} creationId={creationId}>
+    <DataProvider 
+      dataService={dataService} 
+      finderId={finderId}
+      backendUrl={backendUrl}
+    >
       <AppStateProvider>
         <UIProvider>
           <MonitoringProvider 
             monitorService={monitorService}
-            campaignId={campaignId}
-            campaignCreativeSetId={campaignCreativeSetId}
-            creationId={creationId}
+            finderId={finderId}
           >
             {children}
           </MonitoringProvider>

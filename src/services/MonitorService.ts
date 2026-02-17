@@ -9,9 +9,7 @@ export interface MonitorService {
    */
   sendEvent(params: {
     sessionId: string;
-    campaignId: string;
-    creativeSetId?: string;
-    creativeId?: string;
+    finderId: string;
     event: string;
     cardId?: string;
     cardViewDuration?: number;
@@ -41,9 +39,7 @@ export class DefaultMonitorService implements MonitorService {
    */
   sendEvent(params: {
     sessionId: string;
-    campaignId: string;
-    creativeSetId?: string;
-    creativeId?: string;
+    finderId: string;
     event: string;
     cardId?: string;
     cardViewDuration?: number;
@@ -57,9 +53,7 @@ export class DefaultMonitorService implements MonitorService {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          campaign_id: params.campaignId,
-          creative_set_id: params.creativeSetId,
-          creative_id: params.creativeId,
+          finder_id: params.finderId,
           event_type: params.event,
           session_id: params.sessionId,
           card_id: params.cardId,

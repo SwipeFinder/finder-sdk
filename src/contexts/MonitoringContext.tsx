@@ -20,15 +20,11 @@ const MonitoringContext = createContext<MonitoringContextType | undefined>(undef
 interface MonitoringProviderProps {
   children: ReactNode;
   monitorService: MonitorService;
-  campaignId?: string | null;
-  campaignCreativeSetId?: string | null;
-  creationId?: string | null;
+  finderId: string;
 }
 
 interface BufferedEvent {
-  campaignId: string;
-  creativeSetId?: string;
-  creativeId?: string;
+  finderId: string;
   event: string;
   cardId?: string;
   cardViewDuration?: number;
@@ -39,9 +35,7 @@ interface BufferedEvent {
 export const MonitoringProvider: React.FC<MonitoringProviderProps> = ({ 
   children, 
   monitorService,
-  campaignId,
-  campaignCreativeSetId,
-  creationId,
+  finderId,
 }) => {
   // Generate session ID once
   const [sessionId] = useState(() => crypto.randomUUID());
@@ -63,16 +57,14 @@ export const MonitoringProvider: React.FC<MonitoringProviderProps> = ({
     eventBufferCopy.forEach(event => {
       monitorService.sendEvent({
         sessionId,
-        campaignId: event.campaignId,
-        creativeSetId: event.creativeSetId,
-        creativeId: event.creativeId,
+        finderId,
         event: event.event,
         cardId: event.cardId,
         cardViewDuration: event.cardViewDuration,
         direction: event.direction,
       });
     });
-  }, [monitorService, sessionId]);
+  }, [monitorService, sessionId, finderId]);
 
   /**
    * Set consent as granted and flush buffered events
@@ -88,9 +80,6 @@ export const MonitoringProvider: React.FC<MonitoringProviderProps> = ({
    * Send monitoring event (with consent checking and buffering)
    */
   const sendMonitorEvent = useCallback((params: {
-    campaignId: string;
-    creativeSetId?: string;
-    creativeId?: string;
     event: string;
     cardId?: string;
     cardViewDuration?: number;
@@ -100,9 +89,7 @@ export const MonitoringProvider: React.FC<MonitoringProviderProps> = ({
       // Send directly if consent is granted
       monitorService.sendEvent({
         sessionId,
-        campaignId: params.campaignId,
-        creativeSetId: params.creativeSetId,
-        creativeId: params.creativeId,
+        finderId,
         event: params.event,
         cardId: params.cardId,
         cardViewDuration: params.cardViewDuration,
@@ -112,6 +99,7 @@ export const MonitoringProvider: React.FC<MonitoringProviderProps> = ({
       // Buffer event if consent not yet granted
       eventBufferRef.current.push({
         ...params,
+        finderId,
         timestamp: Date.now(),
       });
     }
@@ -122,32 +110,26 @@ export const MonitoringProvider: React.FC<MonitoringProviderProps> = ({
    * Send creative impression event
    */
   const sendCreativeImpressionEvent = useCallback(() => {
-    if (campaignId) {
+    if (finderId) {
       sendMonitorEvent({
-        campaignId,
-        creativeSetId: campaignCreativeSetId || undefined,
-        creativeId: creationId || undefined,
         event: 'impression',
       });
     }
-  }, [campaignId, campaignCreativeSetId, creationId, sendMonitorEvent]);
+  }, [finderId, sendMonitorEvent]);
 
   /**
    * Send impression event for a card
    */
   const sendImpressionEvent = useCallback((cardId: string) => {
-    if (campaignId) {
+    if (finderId) {
       // Record impression start time
       cardImpressionStartTimesRef.current[cardId] = Date.now();
       sendMonitorEvent({
-        campaignId,
-        creativeSetId: campaignCreativeSetId || undefined,
-        creativeId: creationId || undefined,
         event: 'impression',
         cardId,
       });
     }
-  }, [campaignId, campaignCreativeSetId, creationId, sendMonitorEvent]);
+  }, [finderId, sendMonitorEvent]);
 
   /**
    * Start tracking card impression
@@ -160,7 +142,7 @@ export const MonitoringProvider: React.FC<MonitoringProviderProps> = ({
    * Send swipe event for a card
    */
   const sendSwipeEvent = useCallback((cardId: string, direction: string) => {
-    if (campaignId) {
+    if (finderId) {
       // Calculate impression duration
       let impressionDuration = 0;
       if (cardImpressionStartTimesRef.current[cardId]) {
@@ -169,45 +151,36 @@ export const MonitoringProvider: React.FC<MonitoringProviderProps> = ({
       }
 
       sendMonitorEvent({
-        campaignId,
-        creativeSetId: campaignCreativeSetId || undefined,
-        creativeId: creationId || undefined,
         event: 'swipe',
         cardId,
         direction,
         cardViewDuration: Math.round(impressionDuration),
       });
     }
-  }, [campaignId, campaignCreativeSetId, creationId, sendMonitorEvent]);
+  }, [finderId, sendMonitorEvent]);
 
   /**
    * Send click event for a card
    */
   const sendClickEvent = useCallback((cardId: string) => {
-    if (campaignId) {
+    if (finderId) {
       sendMonitorEvent({
-        campaignId,
-        creativeSetId: campaignCreativeSetId || undefined,
-        creativeId: creationId || undefined,
         event: 'click',
         cardId,
       });
     }
-  }, [campaignId, campaignCreativeSetId, creationId, sendMonitorEvent]);
+  }, [finderId, sendMonitorEvent]);
 
   /**
    * Send button click event
    */
   const sendButtonClickEvent = useCallback(() => {
-    if (campaignId) {
+    if (finderId) {
       sendMonitorEvent({
-        campaignId,
-        creativeSetId: campaignCreativeSetId || undefined,
-        creativeId: creationId || undefined,
         event: 'click',
       });
     }
-  }, [campaignId, campaignCreativeSetId, creationId, sendMonitorEvent]);
+  }, [finderId, sendMonitorEvent]);
 
   const value: MonitoringContextType = useMemo(() => ({
     sessionId,

@@ -216,8 +216,7 @@ export interface VolumeControlUIConfig {
 
 }
 
-
-export interface FeedUIConfig {
+export interface FinderUIConfig {
   /** Initial volume (0-1) - default is 0.5, 0 is initially muted */
   initialVolume: number;
 

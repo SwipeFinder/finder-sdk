@@ -1,12 +1,14 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
-import { Card, Creation, Category } from '../lib/types';
+import { Card } from '../types/card';
+import { Category } from '../types/category';
+import { FinderUIConfig } from '../types/FeedUIConfig';
 import { DataService } from '../services/DataService';
 
 interface DataContextType {
   // State
   cards: Card[];
   filteredCards: Card[];
-  creation: Creation | null;
+  finder: FinderUIConfig | null;
   categories: Category[];
   loading: boolean;
   error: string | null;
@@ -14,11 +16,11 @@ interface DataContextType {
   // Actions
   setCards: (cards: Card[]) => void;
   setFilteredCards: (cards: Card[]) => void;
-  setCreation: (creation: Creation | null) => void;
+  setFinder: (finder: FinderUIConfig | null) => void;
   setCategories: (categories: Category[]) => void;
   filterCards: (categoryIds: string[]) => void;
   resetFilters: () => void;
-  loadCreative: () => Promise<void>;
+  loadFinder: () => Promise<void>;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -26,58 +28,55 @@ const DataContext = createContext<DataContextType | undefined>(undefined);
 interface DataProviderProps {
   children: ReactNode;
   dataService: DataService;
-  creationId?: string | null;
+  finderId?: string | null;
+  backendUrl?: string;
   initialCards?: Card[];
-  initialCreation?: Creation | null;
+  initialFinder?: FinderUIConfig | null;
   initialCategories?: Category[];
 }
 
 export const DataProvider: React.FC<DataProviderProps> = ({ 
   children,
   dataService,
-  creationId,
+  finderId,
+  backendUrl,
   initialCards = [],
-  initialCreation = null,
+  initialFinder = null,
   initialCategories = [],
 }) => {
   const [cards, setCards] = useState<Card[]>(initialCards);
   const [filteredCards, setFilteredCards] = useState<Card[]>(initialCards);
-  const [creation, setCreation] = useState<Creation | null>(initialCreation);
+  const [finder, setFinder] = useState<FinderUIConfig | null>(initialFinder);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   /**
-   * Load creative from API or globals
+   * Load finder from API
    */
-  const loadCreative = useCallback(async (): Promise<void> => {
+  const loadFinder = useCallback(async (): Promise<void> => {
+    if (!finderId || !backendUrl) {
+      setError('finderId and backendUrl are required to load finder');
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
     try {
-      if (creationId) {
-        // Load from API
-        const result = await dataService.loadCreativeFromApi(creationId);
-        setCreation(result.creative);
-        setCards(result.cards);
-        setFilteredCards(result.cards);
-        setCategories(result.categories);
-      } else {
-        // Load from globals
-        const result = dataService.loadCreativeFromGlobals();
-        setCreation(result.creative);
-        setCards(result.cards);
-        setFilteredCards(result.cards);
-        setCategories(result.categories);
-      }
+      const result = await dataService.loadFinderFromApi(finderId, backendUrl);
+      setFinder(result.finder);
+      setCards(result.cards);
+      setFilteredCards(result.cards);
+      setCategories(result.categories);
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to load creative';
+      const errorMessage = err instanceof Error ? err.message : 'Failed to load finder';
       setError(errorMessage);
-      console.error('Error loading creative:', err);
+      console.error('Error loading finder:', err);
     } finally {
       setLoading(false);
     }
-  }, [dataService, creationId]);
+  }, [dataService, finderId, backendUrl]);
 
   /**
    * Filters cards by category IDs
@@ -103,17 +102,17 @@ export const DataProvider: React.FC<DataProviderProps> = ({
   const value: DataContextType = {
     cards,
     filteredCards,
-    creation,
+    finder,
     categories,
     loading,
     error,
     setCards,
     setFilteredCards,
-    setCreation,
+    setFinder,
     setCategories,
     filterCards,
     resetFilters,
-    loadCreative,
+    loadFinder,
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

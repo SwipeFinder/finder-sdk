@@ -7,7 +7,7 @@ export type CardBase = {
   price?: number;
   currency?: string;
   position?: number;
-  categoryId?: string;
+  categoryIds?: string[];
 };
 
 
