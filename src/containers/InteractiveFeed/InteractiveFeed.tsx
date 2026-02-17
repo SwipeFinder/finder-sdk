@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState, useEffect, useRef } from 'react';
-import { SwipeableFeed, SwipeableFeedProps } from '../SwipeableFeed/SwipeableFeed';
+import { SwipeableFeed, SwipeableFeedProps } from '../../components/SwipeableFeed/SwipeableFeed';
 import { VolumeControl } from '../../components/VolumeControl/VolumeControl';
 import { HistoryButton } from '../../components/HistoryButton/HistoryButton';
 import { HistoryDrawer } from '../../components/HistoryDrawer/HistoryDrawer';
@@ -9,6 +9,7 @@ import { CardsCounter } from '../../components/CardsCounter/CardsCounter';
 import { Logo } from '../../components/Logo/Logo';
 import { Positioned } from '../../components/Positioned/Positioned';
 import { useAppState } from '../../contexts/AppStateContext';
+import { useMonitoring } from '../../contexts/MonitoringContext';
 import { Card } from '../../types/card';
 import { Category } from '../../types/category';
 import { CardsCounterUIConfig, NavigationUIConfig, SummaryUIConfig, LogoUIConfig, HistoryUIConfig, FiltersUIConfig, VolumeControlUIConfig, FinderUIConfig } from '../../types/FeedUIConfig';
@@ -75,7 +76,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   summaryUIConfig,
   logoUIConfig,
   className = '',
-  ...restProps
+  id,
 }) => {
   const { 
     currentCardIndex, 
@@ -92,7 +93,17 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
     selectedCategories,
     setCards,
     setSelectedCategories,
+    addSwipeToHistory,
+    setIsAnimating,
+    isAnimating,
+    setNoMoreCards,
   } = useAppState();
+
+  const {
+    sendSwipeEvent,
+    sendImpressionEvent,
+    startCardImpression,
+  } = useMonitoring();
 
   useEffect(() => {
     if (logoUIConfig?.url && logoUIConfig.autoHideTimeout > 0) {
@@ -163,9 +174,18 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         maxVisibleCards={maxVisibleCards}
         isMuted={isMuted}
         volume={volume}
+        currentCardIndex={currentCardIndex}
+        setCurrentCardIndex={setCurrentCardIndex}
+        addSwipeToHistory={addSwipeToHistory}
+        setIsAnimating={setIsAnimating}
+        isAnimating={isAnimating}
+        setNoMoreCards={setNoMoreCards}
+        sendSwipeEvent={sendSwipeEvent}
+        sendImpressionEvent={sendImpressionEvent}
+        startCardImpression={startCardImpression}
         onAllCardsSwiped={onAllCardsSwiped}
         onCardSwiped={onCardSwiped}
-        {...restProps}
+        id={id}
       />
 
       {volumeControlUIConfig.enabled && (

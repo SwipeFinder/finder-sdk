@@ -1,11 +1,9 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Card } from '../../types/card';
-import { SwipeableCard } from '../../components/SwipeableCard/SwipeableCard';
-import { VerticalEmojisButtons, VerticalEmojisButton } from '../../components/VerticalEmojisButtons/VerticalEmojisButtons';
-import { SideEmojisButtons, SideEmojisButton } from '../../components/SideEmojisButtons/SideEmojisButtons';
-import { SideArrowsButtons, SideArrowsButton } from '../../components/SideArrowsButtons/SideArrowsButtons';
-import { useAppState } from '../../contexts/AppStateContext';
-import { useMonitoring } from '../../contexts/MonitoringContext';
+import { SwipeableCard } from '../SwipeableCard/SwipeableCard';
+import { VerticalEmojisButtons, VerticalEmojisButton } from '../VerticalEmojisButtons/VerticalEmojisButtons';
+import { SideEmojisButtons, SideEmojisButton } from '../SideEmojisButtons/SideEmojisButtons';
+import { SideArrowsButtons, SideArrowsButton } from '../SideArrowsButtons/SideArrowsButtons';
 import yesEmojiSrc from '../../assets/emoji/regular/yes.svg';
 import noEmojiSrc from '../../assets/emoji/regular/no.svg';
 import maybeEmojiSrc from '../../assets/emoji/regular/maybe.svg';
@@ -29,6 +27,24 @@ export interface SwipeableFeedProps {
   isMuted?: boolean;
   /** Video volume (0-1, for video cards) */
   volume?: number;
+  /** Current card index */
+  currentCardIndex: number;
+  /** Set current card index */
+  setCurrentCardIndex: (index: number) => void;
+  /** Add swipe to history */
+  addSwipeToHistory: (direction: SwipeDirection, card: Card) => void;
+  /** Set animating state */
+  setIsAnimating: (value: boolean) => void;
+  /** Whether animation is in progress */
+  isAnimating: boolean;
+  /** Set no more cards state */
+  setNoMoreCards: (value: boolean) => void;
+  /** Send swipe event for monitoring */
+  sendSwipeEvent: (cardId: string, direction: string) => void;
+  /** Send impression event for monitoring */
+  sendImpressionEvent: (cardId: string) => void;
+  /** Start card impression tracking */
+  startCardImpression: (cardId: string) => void;
   /** Callback when all cards are swiped */
   onAllCardsSwiped?: () => void;
   /** Callback when a card is swiped */
@@ -49,12 +65,19 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   maxVisibleCards = 2,
   isMuted = true,
   volume = 0.5,
+  currentCardIndex,
+  setCurrentCardIndex,
+  addSwipeToHistory,
+  setIsAnimating,
+  isAnimating,
+  setNoMoreCards,
+  sendSwipeEvent,
+  sendImpressionEvent,
+  startCardImpression,
   onAllCardsSwiped,
   onCardSwiped,
   id = 'swipeableFeed',
 }) => {
-  const { currentCardIndex, setCurrentCardIndex, addSwipeToHistory, setIsAnimating, isAnimating, setNoMoreCards } = useAppState();
-  const { sendSwipeEvent, sendImpressionEvent, startCardImpression } = useMonitoring();
   const [hasSwipedOnce, setHasSwipedOnce] = useState(false);
   const [swipeDirection, setSwipeDirection] = useState<'left' | 'right' | 'up' | 'down' | null>(null);
   const [isCardReady, setIsCardReady] = useState<Record<number, boolean>>({});
