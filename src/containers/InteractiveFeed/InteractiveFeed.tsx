@@ -11,7 +11,7 @@ import { Positioned } from '../../components/Positioned/Positioned';
 import { useAppState } from '../../contexts/AppStateContext';
 import { Card } from '../../types/card';
 import { Category } from '../../types/category';
-import { CardsCounterUIConfig, NavigationUIConfig, SummaryUIConfig, LogoUIConfig, HistoryUIConfig, FiltersUIConfig, VolumeControlUIConfig } from '../../types/FeedUIConfig';
+import { CardsCounterUIConfig, NavigationUIConfig, SummaryUIConfig, LogoUIConfig, HistoryUIConfig, FiltersUIConfig, VolumeControlUIConfig, FinderUIConfig } from '../../types/FeedUIConfig';
 import styles from './InteractiveFeed.module.css';
 
 export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted' | 'volume' | 'cards'> {
@@ -19,6 +19,8 @@ export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted'
   cards: Card[];
   /** Available categories for filtering */
   categories?: Category[];
+  /** Finder UI configuration */
+  finderUiConfig: FinderUIConfig;
   /** History UI configuration */
   historyUIConfig: HistoryUIConfig;
   /** Callback when history button is clicked */
@@ -56,7 +58,7 @@ export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted'
 export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   cards: initialCards,
   categories = [],
-  creation,
+  finderUiConfig,
   buttonStyle = 'vertical-emojis',
   maxVisibleCards = 2,
   volumeControlUIConfig,
@@ -156,7 +158,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
     <div className={styles.interactiveFeed}>
       <SwipeableFeed
         cards={filteredCards}
-        creation={creation}
+        finderUiConfig={finderUiConfig}
         buttonStyle={buttonStyle}
         maxVisibleCards={maxVisibleCards}
         isMuted={isMuted}
