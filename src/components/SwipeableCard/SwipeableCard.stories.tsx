@@ -3,6 +3,7 @@ import { useState, useCallback } from 'react';
 import { fn } from '@storybook/test';
 import { SwipeableCard } from './SwipeableCard';
 import { Card } from '../../types/card';
+import { CardUIConfig } from '../../types/FeedUIConfig';
 
 const meta: Meta<typeof SwipeableCard> = {
   title: 'Components/SwipeableCard',
@@ -72,56 +73,17 @@ const sampleVideoCard: Card = {
   position: 2,
 };
 
-// Sample creation with all swipe options enabled
-const defaultCreation: any = {
-  _id: '1',
-  name: 'Test Creation',
-  type: 'swipe',
-  tooltipTextColor: '#000000',
-  defaultMode: 'active' as any,
-  swipeOptions: {
-    right: { enabled: true, label: 'Like', gesture: true },
-    left: { enabled: true, label: 'Dislike', gesture: true },
-    up: { enabled: true, label: 'Maybe', gesture: true },
-    down: { enabled: true, label: 'Seen', gesture: true },
+// Default card UI config
+const defaultCardUIConfig: CardUIConfig = {
+  title: {
+    enabled: true,
+    textSize: 12,
+    positionBottom: 10,
   },
-  enableFilters: false,
-  enableLocalHistory: false,
-  enableSmallEmoji: false,
-  size: 'medium',
-  localHistoryButtonColor: '#415c77',
-  localHistoryButtonSize: 40,
-  localHistoryButtonPosition: 20,
-  enableSwiping: true,
-  swipedTooltipText: 'Swiped',
-  activeModeStyle: 'default',
-  innerGradient: 'bottom',
-  innerGradientColor: '#000000',
-  cardButtonPosition: 20,
-  cardButtonBackgroundColor: '#007bff',
-  cardButtonBackgroundColorTransition: '#0056b3',
-  cardButtonTextColor: '#ffffff',
-  summaryTabsBackgroundColor: '#ffffff',
-  summaryTabsBorderColor: '#e0e0e0',
-  summaryCardItemBackgroundColor: '#f5f5f5',
-  summaryCardItemTextColor: '#000000',
-  summaryContentBackgroundColor: '#ffffff',
-  cardButtonFontSize: 16,
-  enableCardsCounter: false,
-  cardsCounterPosition: 20,
-  cardsCounterText: 'Cards',
-  endCardTitle: 'No more cards',
-  endCardType: 'list',
-  cardTitleSize: 24,
-  cardTitlePosition: 20,
-  emojiButtonSize: 50,
-  emojiButtonsVerticalPosition: 50,
-  emojiButtonsHorizontalPosition: 20,
-  filtersPosition: 100,
-  texts: { _id: '1' },
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
-  __v: 0,
+  gradient: {
+    type: 'bottom',
+    color: '#000000',
+  },
 };
 
 // Helper function to setup video playback (for video cards)
@@ -249,7 +211,7 @@ export const ImageCard: Story = {
     card: sampleImageCard,
     cardIndex: 0,
     isActive: true,
-    creation: defaultCreation,
+    cardUIConfig: defaultCardUIConfig,
     isMuted: true,
     volume: 0.5,
     ready: true,
@@ -270,7 +232,7 @@ export const VideoCard: Story = {
     card: sampleVideoCard,
     cardIndex: 0,
     isActive: true,
-    creation: defaultCreation,
+    cardUIConfig: defaultCardUIConfig,
     isMuted: true,
     volume: 0.5,
     ready: true,
@@ -291,23 +253,15 @@ export const HorizontalSwipeOnly: Story = {
     card: sampleImageCard,
     cardIndex: 0,
     isActive: true,
-    creation: {
-      ...defaultCreation,
-      swipeOptions: {
-        right: { enabled: true, label: 'Like', gesture: true },
-        left: { enabled: true, label: 'Dislike', gesture: true },
-        up: { enabled: false, label: 'Maybe', gesture: false },
-        down: { enabled: false, label: 'Seen', gesture: false },
-      },
-    },
+    cardUIConfig: defaultCardUIConfig,
     isMuted: true,
     volume: 0.5,
     ready: true,
     zIndex: 999,
     onSwipeLeft: fn(),
     onSwipeRight: fn(),
-    onSwipeUp: fn(),
-    onSwipeDown: fn(),
+    onSwipeUp: undefined,
+    onSwipeDown: undefined,
     onVideoReady: fn(),
     onPlayRequested: fn(),
     onImageReady: fn(),
@@ -320,21 +274,13 @@ export const VerticalSwipeOnly: Story = {
     card: sampleImageCard,
     cardIndex: 0,
     isActive: true,
-    creation: {
-      ...defaultCreation,
-      swipeOptions: {
-        right: { enabled: false, label: 'Like', gesture: false },
-        left: { enabled: false, label: 'Dislike', gesture: false },
-        up: { enabled: true, label: 'Maybe', gesture: true },
-        down: { enabled: true, label: 'Seen', gesture: true },
-      },
-    },
+    cardUIConfig: defaultCardUIConfig,
     isMuted: true,
     volume: 0.5,
     ready: true,
     zIndex: 999,
-    onSwipeLeft: fn(),
-    onSwipeRight: fn(),
+    onSwipeLeft: undefined,
+    onSwipeRight: undefined,
     onSwipeUp: fn(),
     onSwipeDown: fn(),
     onVideoReady: fn(),
@@ -349,15 +295,7 @@ export const CustomDirectionLabels: Story = {
     card: sampleImageCard,
     cardIndex: 0,
     isActive: true,
-    creation: {
-      ...defaultCreation,
-      swipeOptions: {
-        right: { enabled: true, label: 'LOVE IT', gesture: true },
-        left: { enabled: true, label: 'PASS', gesture: true },
-        up: { enabled: true, label: 'SAVE', gesture: true },
-        down: { enabled: true, label: 'VIEWED', gesture: true },
-      },
-    },
+    cardUIConfig: defaultCardUIConfig,
     isMuted: true,
     volume: 0.5,
     ready: true,
@@ -378,7 +316,7 @@ export const InactiveCard: Story = {
     card: sampleImageCard,
     cardIndex: 1,
     isActive: false,
-    creation: defaultCreation,
+    cardUIConfig: defaultCardUIConfig,
     isMuted: true,
     volume: 0.5,
     ready: true,
@@ -399,7 +337,7 @@ export const NotReady: Story = {
     card: sampleImageCard,
     cardIndex: 0,
     isActive: true,
-    creation: defaultCreation,
+    cardUIConfig: defaultCardUIConfig,
     isMuted: true,
     volume: 0.5,
     ready: false,
@@ -459,7 +397,7 @@ export const DuringAnimation: Story = {
     card: sampleImageCard,
     cardIndex: 0,
     isActive: true,
-    creation: defaultCreation,
+    cardUIConfig: defaultCardUIConfig,
     isMuted: true,
     volume: 0.5,
     ready: true,
@@ -480,7 +418,7 @@ export const UnmutedVideo: Story = {
     card: sampleVideoCard,
     cardIndex: 0,
     isActive: true,
-    creation: defaultCreation,
+    cardUIConfig: defaultCardUIConfig,
     isMuted: false,
     volume: 0.7,
     ready: true,
@@ -501,9 +439,12 @@ export const CustomGradient: Story = {
     card: sampleImageCard,
     cardIndex: 0,
     isActive: true,
-    creation: {
-      ...defaultCreation,
-      innerGradient: 'top-and-bottom',
+    cardUIConfig: {
+      ...defaultCardUIConfig,
+      gradient: {
+        type: 'top-and-bottom',
+        color: '#000000',
+      },
     },
     isMuted: true,
     volume: 0.5,
@@ -525,9 +466,12 @@ export const NoGradient: Story = {
     card: sampleImageCard,
     cardIndex: 0,
     isActive: true,
-    creation: {
-      ...defaultCreation,
-      innerGradient: 'none',
+    cardUIConfig: {
+      ...defaultCardUIConfig,
+      gradient: {
+        type: 'none',
+        color: '#000000',
+      },
     },
     isMuted: true,
     volume: 0.5,
@@ -552,10 +496,13 @@ export const CustomTitleSize: Story = {
     },
     cardIndex: 0,
     isActive: true,
-    creation: {
-      ...defaultCreation,
-      cardTitleSize: 32,
-      cardTitlePosition: 40,
+    cardUIConfig: {
+      ...defaultCardUIConfig,
+      title: {
+        enabled: true,
+        textSize: 32,
+        positionBottom: 40,
+      },
     },
     isMuted: true,
     volume: 0.5,
@@ -624,7 +571,7 @@ export const StackedCards: Story = {
                 card={card}
                 cardIndex={idx}
                 isActive={isActive}
-                creation={defaultCreation}
+                cardUIConfig={defaultCardUIConfig}
                 isAnimating={isAnimating && isActive}
                 onSwipeLeft={onSwipeLeft}
                 onSwipeRight={onSwipeRight}
