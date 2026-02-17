@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
 import { Card } from '../types/card';
+import { useData } from './DataContext';
 
 type SwipeDirection = 'left' | 'right' | 'up' | 'down';
 type SwipeHistoryEntry = {
@@ -43,23 +44,20 @@ const AppStateContext = createContext<AppStateContextType | undefined>(undefined
 
 interface AppStateProviderProps {
   children: ReactNode;
-  initialMuted?: boolean;
-  initialVolume?: number;
 }
 
 export const AppStateProvider: React.FC<AppStateProviderProps> = ({ 
-  children,
-  initialMuted = true,
-  initialVolume = 0.5,
+  children
 }) => {
+  const { finder, isInitiallyLoaded } = useData();
   const [currentCardIndex, setCurrentCardIndex] = useState<number>(0);
   const [swipeHistory, setSwipeHistory] = useState<SwipeHistoryEntry[]>([]);
   const [isAnimating, setIsAnimating] = useState<boolean>(false);
   const [demoActive, setDemoActive] = useState<boolean>(true);
   const [noMoreCards, setNoMoreCards] = useState<boolean>(false);
   const [userHasInteracted, setUserHasInteracted] = useState<boolean>(false);
-  const [isMuted, setIsMuted] = useState<boolean>(initialMuted);
-  const [volume, setVolume] = useState<number>(initialVolume);
+  const [isMuted, setIsMuted] = useState<boolean>(true);
+  const [volume, setVolume] = useState<number>(0.5);
   const [logoVisible, setLogoVisible] = useState<boolean>(true);
   const [allCards, setAllCards] = useState<Card[]>([]);
   const [filteredCards, setFilteredCards] = useState<Card[]>([]);
@@ -68,6 +66,16 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
    * Adds a swipe to history
    * If card already exists in history, removes previous entry and adds new one
    */
+
+
+
+  useEffect(() => {
+    if (isInitiallyLoaded && finder) {
+      setIsMuted(finder.initialVolume === 0);
+      setVolume(finder.initialVolume);
+    }
+  }, [isInitiallyLoaded, finder]);
+
   const addSwipeToHistory = useCallback((direction: SwipeDirection, card: Card): void => {
     setSwipeHistory(prev => {
       // Check if card already exists in history
@@ -150,7 +158,7 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
     } else {
       // Filter cards by selected categories
       newFilteredCards = allCards.filter(card => {
-        return card.categoryId && selectedCategories.includes(card.categoryId);
+        return card.categoryIds && card.categoryIds.some(categoryId => selectedCategories.includes(categoryId));
       });
     }
     setFilteredCards(newFilteredCards);

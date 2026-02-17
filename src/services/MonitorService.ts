@@ -1,26 +1,4 @@
-/**
- * MonitorService - Service interface for monitoring/analytics
- * Pure service that handles event tracking without global dependencies
- */
-export interface MonitorService {
-  /**
-   * Send monitoring event to API
-   * @param params - Event parameters
-   */
-  sendEvent(params: {
-    sessionId: string;
-    finderId: string;
-    event: string;
-    cardId?: string;
-    cardViewDuration?: number;
-    direction?: string;
-  }): void;
-}
-
-/**
- * DefaultMonitorService - Default implementation that makes HTTP calls
- */
-export class DefaultMonitorService implements MonitorService {
+export class MonitorService {
   /**
    * Get monitor URL from window
    */

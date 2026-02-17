@@ -12,14 +12,15 @@ import maybeEmojiSrc from '../../assets/emoji/regular/maybe.svg';
 import seenEmojiSrc from '../../assets/emoji/regular/seen.svg';
 import styles from './SwipeableFeed.module.css';
 import { SwipeDirection } from '../../types/swipe';
+import { FinderUIConfig } from '../../types/FeedUIConfig';
 
 export type ButtonStyle = 'vertical-emojis' | 'side-emojis' | 'side-arrows';
 
 export interface SwipeableFeedProps {
   /** Cards to display */
   cards: Card[];
-  /** Creation configuration */
-  creation?: any | null;
+  /** Finder UI configuration */
+  finderUiConfig: FinderUIConfig;
   /** Button style to use */
   buttonStyle?: ButtonStyle;
   /** Maximum number of visible cards in the stack */
@@ -32,8 +33,6 @@ export interface SwipeableFeedProps {
   onAllCardsSwiped?: () => void;
   /** Callback when a card is swiped */
   onCardSwiped?: (card: Card, direction: SwipeDirection) => void;
-  /** Additional CSS class name */
-  className?: string;
   /** Container element ID */
   id?: string;
 }
@@ -45,14 +44,13 @@ export interface SwipeableFeedProps {
  */
 export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   cards,
-  creation,
+  finderUiConfig,
   buttonStyle = 'vertical-emojis',
   maxVisibleCards = 2,
   isMuted = true,
   volume = 0.5,
   onAllCardsSwiped,
   onCardSwiped,
-  className = '',
   id = 'swipeableFeed',
 }) => {
   const { currentCardIndex, setCurrentCardIndex, addSwipeToHistory, setIsAnimating, isAnimating, setNoMoreCards } = useAppState();
@@ -125,7 +123,6 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
 
   // Check if there are more cards
   const hasMoreCards = currentCardIndex < cards.length;
-  const isLastCard = currentCardIndex >= cards.length - 1;
 
   // Handle swipe in a direction
   const handleSwipe = useCallback((direction: SwipeDirection) => {
@@ -333,22 +330,22 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
 
   // Get swipe options from creation
   const swipeOptions = useMemo(() => {
-    return creation?.swipeOptions || {
+    return finderUiConfig.navigation.options || {
       right: { enabled: true, gesture: true, label: 'RIGHT' },
       left: { enabled: true, gesture: true, label: 'LEFT' },
       up: { enabled: true, gesture: false, label: 'UP' },
       down: { enabled: true, gesture: false, label: 'DOWN' },
     };
-  }, [creation]);
+  }, [finderUiConfig.navigation.options]);
 
   // Prepare button configurations based on button style
   const buttonConfig = useMemo(() => {
     const baseConfig = {
-      tooltipText: creation?.tooltipText,
-      tooltipTextColor: creation?.tooltipTextColor,
-      tooltipTextSize: creation?.tooltipTextSize,
-      tooltipBackgroundColor: creation?.tooltipBackgroundColor,
-      tooltipKeep: creation?.tooltipKeep,
+      tooltipText: finderUiConfig.navigationDemoTooltip.text,
+      tooltipTextColor: finderUiConfig.navigationDemoTooltip.textColor,
+      tooltipTextSize: finderUiConfig.navigationDemoTooltip.textSize,
+      tooltipBackgroundColor: finderUiConfig.navigationDemoTooltip.backgroundColor,
+      tooltipKeep: finderUiConfig.navigationDemoTooltip.keep,
       onButtonClick: handleButtonClick,
       isAnimating,
       visible: hasMoreCards,
@@ -405,8 +402,8 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
           props: {
             ...baseConfig,
             buttons,
-            verticalPosition: creation?.emojiButtonsVerticalPosition,
-            horizontalPosition: creation?.emojiButtonsHorizontalPosition,
+            verticalPosition: finderUiConfig.navigation.positionTop,
+            horizontalPosition: finderUiConfig.navigation.positionRight,
           },
         };
       }
@@ -486,9 +483,9 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
           props: {
             ...baseConfig,
             buttons,
-            ctaText: creation?.tooltipText,
-            isDemoMode: Boolean(creation?.tooltipText && !hasSwipedOnce),
-            tooltipBottomOffset: creation?.tooltipBottomOffset,
+            ctaText: finderUiConfig.navigationDemoTooltip.text,
+            isDemoMode: Boolean(finderUiConfig.navigationDemoTooltip.text && !hasSwipedOnce),
+            tooltipBottomOffset: finderUiConfig.navigationDemoTooltip.bottomOffset,
           },
         };
       }
@@ -498,7 +495,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     }
   }, [
     buttonStyle,
-    creation,
+    finderUiConfig.navigation.options,
     swipeOptions,
     handleButtonClick,
     isAnimating,
@@ -562,11 +559,11 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
 
           return (
             <SwipeableCard
-              key={card.id || `card-${cardIndex}`}
+              key={card.id}
               card={card}
+              cardUIConfig={finderUiConfig.card}
               cardIndex={cardIndex}
               isActive={isActive}
-              creation={creation}
               isAnimating={isAnimating && isActive}
               animateDirection={isActive ? swipeDirection : null}
               onSwipeLeft={isInteractive ? handleSwipeLeft : undefined}

@@ -1,8 +1,8 @@
 import React from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { MainBootstrap, MainBootstrapProps } from '../containers/MainBootstrap/MainBootstrap';
-import { DefaultMonitorService } from '../services/MonitorService';
-import { DefaultDataService } from '../services/DataService';
+import { MonitorService } from '../services/MonitorService';
+import { DataService } from '../services/DataService';
 import '../global.css';
 
 // Extract optional config props from MainBootstrapProps (excluding required service props and IDs)
@@ -38,8 +38,8 @@ export function initSwipeFinder(options: SwipeFinderOptions): () => void {
   }
 
   // Create service instances
-  const monitorService = new DefaultMonitorService();
-  const dataService = new DefaultDataService();
+  const monitorService = new MonitorService();
+  const dataService = new DataService();
 
   // Create React root and render
   const root: Root = createRoot(element);

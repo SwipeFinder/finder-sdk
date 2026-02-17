@@ -179,6 +179,10 @@ export interface NavigationDemoTooltipUIConfig {
 	timeout: number;
 	/** Navigation button tooltip keep - default is false */
 	keep: boolean;
+
+  /** Applicable only for 'vertical-emojis' type */
+	/** Navigation button tooltip bottom offset in percentage */
+	bottomOffset: number;
 }
 
 export interface CardTitleUIConfig {

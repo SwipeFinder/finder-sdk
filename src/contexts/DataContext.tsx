@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, ReactNode, useRef } from 'react';
 import { Card } from '../types/card';
 import { Category } from '../types/category';
 import { FinderUIConfig } from '../types/FeedUIConfig';
@@ -7,19 +7,15 @@ import { DataService } from '../services/DataService';
 interface DataContextType {
   // State
   cards: Card[];
-  filteredCards: Card[];
   finder: FinderUIConfig | null;
   categories: Category[];
   loading: boolean;
   error: string | null;
-  
+  isInitiallyLoaded: boolean;
   // Actions
   setCards: (cards: Card[]) => void;
-  setFilteredCards: (cards: Card[]) => void;
   setFinder: (finder: FinderUIConfig | null) => void;
   setCategories: (categories: Category[]) => void;
-  filterCards: (categoryIds: string[]) => void;
-  resetFilters: () => void;
   loadFinder: () => Promise<void>;
 }
 
@@ -44,8 +40,8 @@ export const DataProvider: React.FC<DataProviderProps> = ({
   initialFinder = null,
   initialCategories = [],
 }) => {
+  const isInitiallyLoaded = useRef<boolean>(false);
   const [cards, setCards] = useState<Card[]>(initialCards);
-  const [filteredCards, setFilteredCards] = useState<Card[]>(initialCards);
   const [finder, setFinder] = useState<FinderUIConfig | null>(initialFinder);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [loading, setLoading] = useState(false);
@@ -67,7 +63,6 @@ export const DataProvider: React.FC<DataProviderProps> = ({
       const result = await dataService.loadFinderFromApi(finderId, backendUrl);
       setFinder(result.finder);
       setCards(result.cards);
-      setFilteredCards(result.cards);
       setCategories(result.categories);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to load finder';
@@ -75,43 +70,22 @@ export const DataProvider: React.FC<DataProviderProps> = ({
       console.error('Error loading finder:', err);
     } finally {
       setLoading(false);
+      isInitiallyLoaded.current = true;
     }
   }, [dataService, finderId, backendUrl]);
 
-  /**
-   * Filters cards by category IDs
-   */
-  const filterCards = useCallback((categoryIds: string[]): void => {
-    if (categoryIds.length === 0) {
-      setFilteredCards(cards);
-    } else {
-      const filtered = cards.filter(card => 
-        card.categoryId && categoryIds.includes(card.categoryId)
-      );
-      setFilteredCards(filtered);
-    }
-  }, [cards]);
 
-  /**
-   * Resets filters to show all cards
-   */
-  const resetFilters = useCallback((): void => {
-    setFilteredCards(cards);
-  }, [cards]);
 
   const value: DataContextType = {
     cards,
-    filteredCards,
     finder,
     categories,
     loading,
     error,
+    isInitiallyLoaded: isInitiallyLoaded.current,
     setCards,
-    setFilteredCards,
     setFinder,
     setCategories,
-    filterCards,
-    resetFilters,
     loadFinder,
   };
 
