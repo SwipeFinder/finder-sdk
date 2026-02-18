@@ -18,7 +18,14 @@ export interface SwipeableCardProps {
   cardUIConfig: CardUIConfig;
   /** Whether the card is currently active/visible */
   isActive?: boolean;
-  /** Creation configuration */
+  /** Swipe options configuration */
+  swipeOptions?: {
+    right: SwipeOptionConfig;
+    left: SwipeOptionConfig;
+    up: SwipeOptionConfig;
+    down: SwipeOptionConfig;
+  };
+  /** Creation configuration (deprecated, use swipeOptions instead) */
   creation?: any | null;
   /** Whether swipe animation is currently in progress */
   isAnimating?: boolean;
@@ -87,6 +94,7 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
   cardIndex = 0,
   cardUIConfig,
   isActive = false,
+  swipeOptions: propSwipeOptions,
   creation,
   isAnimating = false,
   animateDirection,
@@ -112,20 +120,27 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
   const lastHeadlineOpacityRef = useRef(0);
   const dragAxisRef = useRef<'x' | 'y' | null>(null);
 
-  // Get swipe options from creation or defaults
+  // Get swipe options from props, creation, or defaults
   const getSwipeOptions = useCallback((): {
     right: SwipeOptionConfig;
     left: SwipeOptionConfig;
     up: SwipeOptionConfig;
     down: SwipeOptionConfig;
   } => {
-    return creation?.swipeOptions || {
+    if (propSwipeOptions) {
+      return propSwipeOptions;
+    }
+    if (creation?.swipeOptions) {
+      return creation.swipeOptions;
+    }
+    // Default: all directions enabled with gestures
+    return {
       right: { enabled: true, gesture: true, label: 'RIGHT' },
       left: { enabled: true, gesture: true, label: 'LEFT' },
-      up: { enabled: true, gesture: false, label: 'UP' },
-      down: { enabled: true, gesture: false, label: 'DOWN' },
+      up: { enabled: true, gesture: true, label: 'UP' },
+      down: { enabled: true, gesture: true, label: 'DOWN' },
     };
-  }, [creation]);
+  }, [propSwipeOptions, creation]);
 
   // Get direction labels from creation
   const getDirectionLabels = useCallback(() => {

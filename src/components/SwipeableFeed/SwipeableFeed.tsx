@@ -587,6 +587,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
               cardUIConfig={finderUiConfig.card}
               cardIndex={cardIndex}
               isActive={isActive}
+              swipeOptions={swipeOptions}
               isAnimating={isAnimating && isActive}
               animateDirection={isActive ? swipeDirection : null}
               onSwipeLeft={isInteractive ? handleSwipeLeft : undefined}
