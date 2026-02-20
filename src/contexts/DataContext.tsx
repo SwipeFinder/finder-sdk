@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode, useRef } from 'react';
+import React, { createContext, useContext, useState, useCallback, ReactNode, useRef, useEffect } from 'react';
 import { Card } from '../types/card';
 import { Category } from '../types/category';
 import { FinderUIConfig } from '../types/FeedUIConfig';
@@ -74,7 +74,9 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     }
   }, [dataService, finderId, backendUrl]);
 
-
+  useEffect(() => {
+    loadFinder();
+  }, [loadFinder]);
 
   const value: DataContextType = {
     cards,

@@ -31,10 +31,28 @@ export class DataService {
 
       const apiData: ApiResponse = await response.json();
 
+      // Map API response fields to Card type
+      // API returns 'image' and 'video' fields, but Card type expects 'imageUrl' and 'videoUrl'
+      const mappedCards = apiData.cards.items.map((card: any) => {
+        if (card.type === 'image') {
+          const { image, ...rest } = card;
+          return {
+            ...rest,
+            imageUrl: image || card.imageUrl || '',
+          };
+        } else if (card.type === 'video') {
+          const { video, ...rest } = card;
+          return {
+            ...rest,
+            videoUrl: video || card.videoUrl || '',
+          };
+        }
+        return card;
+      });
 
       return {
         finder: apiData.finder,
-        cards: apiData.cards.items,
+        cards: mappedCards,
         categories: apiData.categories,
       };
     } catch (error) {

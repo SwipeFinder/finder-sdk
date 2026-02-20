@@ -63,8 +63,6 @@ export interface HistoryUIConfig {
   drawerMaxHeight: number;
   /** History drawer close button text - default is 'Close' */
   drawerCloseButtonText: string;
-  /** History drawer on card click callback */
-  onCardClick: (cardId: string) => void;
   /** History drawer item background color - default is '#F2F2F2' */
   drawerItemBackgroundColor: string;
   /** History drawer item text color - default is '#181818' */

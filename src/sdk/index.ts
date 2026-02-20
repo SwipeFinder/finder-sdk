@@ -14,10 +14,6 @@ export type SwipeFinderConfig = Omit<
 export interface SwipeFinderOptions extends SwipeFinderConfig {
   /** Backend URL for API calls */
   backendUrl: string;
-  /** Campaign ID */
-  campaignId: string;
-  /** Campaign creative set ID */
-  campaignCreativeSetId: string;
   /** Finder ID */
   finderId: string;
   /** DOM element where MainBootstrap will be rendered */
@@ -30,7 +26,7 @@ export interface SwipeFinderOptions extends SwipeFinderConfig {
  * @returns Cleanup function to unmount the React app
  */
 export function initSwipeFinder(options: SwipeFinderOptions): () => void {
-  const { backendUrl, campaignId, campaignCreativeSetId, finderId, element, ...config } = options;
+  const { backendUrl, finderId, element, ...config } = options;
 
   // Validate element
   if (!element || !(element instanceof HTMLElement)) {
@@ -49,8 +45,6 @@ export function initSwipeFinder(options: SwipeFinderOptions): () => void {
       monitorService,
       dataService,
       backendUrl,
-      campaignId,
-      campaignCreativeSetId,
       finderId,
       ...config,
     })
