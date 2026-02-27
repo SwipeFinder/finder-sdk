@@ -4,6 +4,7 @@ import { SwipeableCard } from '../SwipeableCard/SwipeableCard';
 import { VerticalEmojisButtons, VerticalEmojisButton } from '../VerticalEmojisButtons/VerticalEmojisButtons';
 import { SideEmojisButtons, SideEmojisButton } from '../SideEmojisButtons/SideEmojisButtons';
 import { SideArrowsButtons, SideArrowsButton } from '../SideArrowsButtons/SideArrowsButtons';
+import { SwipeTutorialOverlay } from '../SwipeTutorialOverlay/SwipeTutorialOverlay';
 import yesEmojiSrc from '../../assets/emoji/regular/yes.svg';
 import noEmojiSrc from '../../assets/emoji/regular/no.svg';
 import maybeEmojiSrc from '../../assets/emoji/regular/maybe.svg';
@@ -49,6 +50,12 @@ export interface SwipeableFeedProps {
   onAllCardsSwiped?: () => void;
   /** Callback when a card is swiped */
   onCardSwiped?: (card: Card, direction: SwipeDirection) => void;
+  /** Whether swipe tutorial overlay is enabled */
+  swipeTutorialEnabled?: boolean;
+  /** Swipe tutorial animation duration in milliseconds */
+  swipeTutorialDuration?: number;
+  /** Swipe tutorial start delay in milliseconds */
+  swipeTutorialStartDelay?: number;
   /** Container element ID */
   id?: string;
 }
@@ -76,11 +83,15 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   startCardImpression,
   onAllCardsSwiped,
   onCardSwiped,
+  swipeTutorialEnabled = false,
+  swipeTutorialDuration = 3000,
+  swipeTutorialStartDelay = 500,
   id = 'swipeableFeed',
 }) => {
   const [hasSwipedOnce, setHasSwipedOnce] = useState(false);
   const [swipeDirection, setSwipeDirection] = useState<'left' | 'right' | 'up' | 'down' | null>(null);
   const [isCardReady, setIsCardReady] = useState<Record<number, boolean>>({});
+  const [tutorialXOffset, setTutorialXOffset] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Helper function to setup video playback
@@ -157,6 +168,8 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     // Mark as animating
     setIsAnimating(true);
     setHasSwipedOnce(true);
+    // Reset tutorial offset when user swipes
+    setTutorialXOffset(0);
 
     // Send monitoring event
     if (currentCard.id) {
@@ -276,6 +289,11 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     }
   }, [isAnimating, hasMoreCards, handleSwipe]);
 
+  // Handle tutorial card movement
+  const handleTutorialCardMove = useCallback((x: number) => {
+    setTutorialXOffset(x);
+  }, []);
+
   // Mark card as ready
   const markCardReady = useCallback((cardId: string) => {
     const cardIndex = cards.findIndex(c => c.id === cardId);
@@ -350,6 +368,11 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
       }
     }
   }, [cards, currentCardIndex, startCardImpression, sendImpressionEvent]); // Only run on mount or when cards change
+
+  // Reset tutorial offset when card index changes
+  useEffect(() => {
+    setTutorialXOffset(0);
+  }, [currentCardIndex]);
 
   // Get swipe options from creation
   const swipeOptions = useMemo(() => {
@@ -601,11 +624,26 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
               volume={volume}
               ready={true}
               zIndex={zIndex}
+              tutorialXOffset={isActive ? tutorialXOffset : 0}
             />
           );
         })}
       </div>
       {renderButtons()}
+      {/* Swipe Tutorial Overlay - only show on active card, when enabled, and before first swipe */}
+      {swipeTutorialEnabled && 
+       hasMoreCards && 
+       !hasSwipedOnce && 
+       displayedCards.length > 0 && (
+        <div className={styles.swipeTutorialContainer}>
+          <SwipeTutorialOverlay
+            visible={true}
+            onCardMove={handleTutorialCardMove}
+            animationDuration={swipeTutorialDuration}
+            startDelay={swipeTutorialStartDelay}
+          />
+        </div>
+      )}
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState, useCallback, forwardRef, useImperativeHandle } from 'react';
-import { motion, useMotionValue, animate } from 'motion/react';
+import { motion, useMotionValue, animate, useTransform } from 'motion/react';
 import { Card } from '../../types/card';
 import { CardWrapper } from '../CardWrapper/CardWrapper';
 import { ImageWrapper } from '../CardWrapper/ImageWrapper/ImageWrapper';
@@ -55,6 +55,8 @@ export interface SwipeableCardProps {
   className?: string;
   /** Z-index for the card */
   zIndex?: number;
+  /** Tutorial X offset (for swipe tutorial overlay) */
+  tutorialXOffset?: number;
 }
 
 // Swipe configuration constants
@@ -110,6 +112,7 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
   ready = true,
   className = '',
   zIndex,
+  tutorialXOffset = 0,
 }, ref) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const xMV = useMotionValue(0);
@@ -119,6 +122,9 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
   const lastDirectionRef = useRef<string | null>(null);
   const lastHeadlineOpacityRef = useRef(0);
   const dragAxisRef = useRef<'x' | 'y' | null>(null);
+  
+  // Combine x motion value with tutorial offset
+  const combinedX = useTransform(xMV, (x) => x + tutorialXOffset);
 
   // Get swipe options from props, creation, or defaults
   const getSwipeOptions = useCallback((): {
@@ -331,7 +337,7 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
       onDragEnd={handleDragEnd}
       className={`${styles.swipeableCard} ${className}`.trim()}
       style={{
-        x: xMV,
+        x: combinedX,
         y: yMV,
         opacity: opacityMV,
         zIndex: zIndex,
