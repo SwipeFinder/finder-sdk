@@ -94,7 +94,7 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
         // 1. Hand moves slightly right (hint - about 20px) - use start icon
         setCurrentHandIcon(handStartIcon);
         await handControls.start({
-          x: 20,
+          x: 0,
           transition: {
             duration: 0.4,
             ease: 'easeOut',
@@ -108,7 +108,7 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
         setCurrentHandIcon(handYesIcon);
         await Promise.all([
           handControls.start({
-            x: 150,
+            x: 90,
             transition: {
               duration: animationDuration / 1000,
               ease: 'easeOut',
@@ -175,7 +175,7 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
         setCurrentHandIcon(handNoIcon);
         await Promise.all([
           handControls.start({
-            x: -150,
+            x: -90,
             transition: {
               duration: animationDuration / 1000,
               ease: 'easeOut',
