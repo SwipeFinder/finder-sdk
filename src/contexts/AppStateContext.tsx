@@ -69,9 +69,11 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
 
 
 
+  // Apply initial volume from finder config.
+  // Video always starts muted (required by browser autoplay policy),
+  // so we only update the volume level here — isMuted stays true.
   useEffect(() => {
     if (isInitiallyLoaded && finder) {
-      setIsMuted(finder.initialVolume === 0);
       setVolume(finder.initialVolume);
     }
   }, [isInitiallyLoaded, finder]);

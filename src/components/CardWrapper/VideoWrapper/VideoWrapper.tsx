@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import 'hls-video-element';
 import { VideoCard as VideoCardType } from '../../../types/card';
 import styles from './VideoWrapper.module.css';
 
@@ -56,9 +57,16 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
   }, [isActive, ready]); // Only depend on isActive and ready, not onPlayRequested to avoid infinite loops
 
   // Update video properties when props change
+  // Only unmute after video is already playing to avoid breaking autoplay policy
   useEffect(() => {
     if (videoRef.current && ready) {
-      videoRef.current.muted = isMuted;
+      if (isMuted) {
+        // Muting is always safe
+        videoRef.current.muted = true;
+      } else if (!videoRef.current.paused) {
+        // Only unmute if video is already playing
+        videoRef.current.muted = false;
+      }
       if (videoRef.current.volume !== undefined) {
         videoRef.current.volume = volume;
       }
@@ -79,16 +87,10 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
       videoElement.poster = card.videoThumbnail;
       videoElement.setAttribute('poster', card.videoThumbnail);
     }
+  }, [card.videoUrl, card.videoThumbnail]);
 
-    // Ensure autoplay is false (browsers require user interaction)
-    videoElement.autoplay = false;
-
-    // Set initial mute state from prop
-    videoElement.muted = isMuted;
-  }, [card.videoUrl, card.videoThumbnail, isMuted]);
-
-  // Determine preload strategy
-  const preload = cardIndex === 0 || cardIndex === 1 ? 'none' : 'auto';
+  // Determine preload strategy - first card should preload to enable autoplay
+  const preload = cardIndex === 0 ? 'auto' : 'none';
 
   return (
     <>
@@ -100,7 +102,7 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
             id={`video-card-${card.id}`}
             class={styles.cardVideo}
             src={card.videoUrl}
-            muted={isMuted}
+            muted
             loop={true}
             playsInline={true}
             preload={preload}

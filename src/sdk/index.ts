@@ -3,6 +3,7 @@ import { createRoot, Root } from 'react-dom/client';
 import { MainBootstrap, MainBootstrapProps } from '../containers/MainBootstrap/MainBootstrap';
 import { MonitorService } from '../services/MonitorService';
 import { DataService } from '../services/DataService';
+import { ApiResponse } from '../types/api';
 import '../global.css';
 
 // Extract optional config props from MainBootstrapProps (excluding required service props and IDs)
@@ -18,6 +19,11 @@ export interface SwipeFinderOptions extends SwipeFinderConfig {
   finderId: string;
   /** DOM element where MainBootstrap will be rendered */
   element: HTMLElement;
+  /**
+   * Pre-loaded data matching the API response structure (`ApiResponse`).
+   * When provided, the component will use this data instead of fetching from the backend.
+   */
+  data?: ApiResponse;
 }
 
 /**
@@ -26,7 +32,7 @@ export interface SwipeFinderOptions extends SwipeFinderConfig {
  * @returns Cleanup function to unmount the React app
  */
 export function initSwipeFinder(options: SwipeFinderOptions): () => void {
-  const { backendUrl, finderId, element, ...config } = options;
+  const { backendUrl, finderId, element, data, ...config } = options;
 
   // Validate element
   if (!element || !(element instanceof HTMLElement)) {
@@ -46,6 +52,7 @@ export function initSwipeFinder(options: SwipeFinderOptions): () => void {
       dataService,
       backendUrl,
       finderId,
+      data,
       ...config,
     })
   );
@@ -58,3 +65,4 @@ export function initSwipeFinder(options: SwipeFinderOptions): () => void {
 
 // Export types for consumers
 export type { MainBootstrapProps } from '../containers/MainBootstrap/MainBootstrap';
+export type { ApiResponse } from '../types/api';

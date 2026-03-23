@@ -3,6 +3,7 @@ import { MainBootstrap } from '../containers/MainBootstrap/MainBootstrap';
 import { MonitorService } from '../services/MonitorService';
 import { DataService } from '../services/DataService';
 import type { SwipeFinderConfig } from './index';
+import type { ApiResponse } from '../types/api';
 import '../global.css';
 
 export interface SwipeFinderProps extends SwipeFinderConfig {
@@ -12,6 +13,12 @@ export interface SwipeFinderProps extends SwipeFinderConfig {
   finderId: string;
   /** Additional CSS class name */
   className?: string;
+  /**
+   * Pre-loaded data matching the API response structure (`ApiResponse`).
+   * When provided, the component will use this data instead of fetching from the backend.
+   * Updating this prop will reactively update the component's internal state.
+   */
+  data?: ApiResponse;
 }
 
 /**
@@ -32,11 +39,28 @@ export interface SwipeFinderProps extends SwipeFinderConfig {
  *   );
  * }
  * ```
+ *
+ * @example With pre-loaded data (skips API call):
+ * ```tsx
+ * import { SwipeFinder } from 'finder-sdk/react';
+ * import type { ApiResponse } from 'finder-sdk/react';
+ *
+ * function App({ apiData }: { apiData: ApiResponse }) {
+ *   return (
+ *     <SwipeFinder
+ *       backendUrl="https://api.example.com"
+ *       finderId="my-finder-id"
+ *       data={apiData}
+ *     />
+ *   );
+ * }
+ * ```
  */
 export const SwipeFinder: React.FC<SwipeFinderProps> = ({
   backendUrl,
   finderId,
   className,
+  data,
   ...config
 }) => {
   const monitorService = useMemo(() => new MonitorService(), []);
@@ -49,6 +73,7 @@ export const SwipeFinder: React.FC<SwipeFinderProps> = ({
       backendUrl={backendUrl}
       finderId={finderId}
       className={className}
+      data={data}
       {...config}
     />
   );
@@ -57,4 +82,5 @@ export const SwipeFinder: React.FC<SwipeFinderProps> = ({
 // Re-export types for convenience
 export type { SwipeFinderConfig };
 export type { MainBootstrapProps } from '../containers/MainBootstrap/MainBootstrap';
+export type { ApiResponse } from '../types/api';
 

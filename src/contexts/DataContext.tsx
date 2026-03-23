@@ -3,6 +3,7 @@ import { Card } from '../types/card';
 import { Category } from '../types/category';
 import { FinderUIConfig } from '../types/FeedUIConfig';
 import { DataService } from '../services/DataService';
+import { ApiResponse } from '../types/api';
 
 interface DataContextType {
   // State
@@ -26,6 +27,8 @@ interface DataProviderProps {
   dataService: DataService;
   finderId?: string | null;
   backendUrl?: string;
+  /** Pre-loaded data matching the API response structure. When provided, no API call is made. */
+  data?: ApiResponse;
   initialCards?: Card[];
   initialFinder?: FinderUIConfig | null;
   initialCategories?: Category[];
@@ -36,16 +39,47 @@ export const DataProvider: React.FC<DataProviderProps> = ({
   dataService,
   finderId,
   backendUrl,
+  data,
   initialCards = [],
   initialFinder = null,
   initialCategories = [],
 }) => {
   const isInitiallyLoaded = useRef<boolean>(false);
-  const [cards, setCards] = useState<Card[]>(initialCards);
-  const [finder, setFinder] = useState<FinderUIConfig | null>(initialFinder);
-  const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const [cards, setCards] = useState<Card[]>(() => {
+    if (data) {
+      return dataService.processApiResponse(data).cards;
+    }
+    return initialCards;
+  });
+  const [finder, setFinder] = useState<FinderUIConfig | null>(() => {
+    if (data) {
+      return dataService.processApiResponse(data).finder;
+    }
+    return initialFinder;
+  });
+  const [categories, setCategories] = useState<Category[]>(() => {
+    if (data) {
+      return dataService.processApiResponse(data).categories;
+    }
+    return initialCategories;
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  /**
+   * When `data` prop changes, update internal state from it.
+   */
+  useEffect(() => {
+    if (data) {
+      const processed = dataService.processApiResponse(data);
+      setFinder(processed.finder);
+      setCards(processed.cards);
+      setCategories(processed.categories);
+      setLoading(false);
+      setError(null);
+      isInitiallyLoaded.current = true;
+    }
+  }, [data, dataService]);
 
   /**
    * Load finder from API
@@ -74,9 +108,14 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     }
   }, [dataService, finderId, backendUrl]);
 
+  /**
+   * Only fetch from API if no `data` prop is provided.
+   */
   useEffect(() => {
-    loadFinder();
-  }, [loadFinder]);
+    if (!data) {
+      loadFinder();
+    }
+  }, [loadFinder, data]);
 
   const value: DataContextType = {
     cards,

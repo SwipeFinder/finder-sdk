@@ -116,6 +116,9 @@ const sdkConfig = {
   root: 'src',
   publicDir: '../public',
   base: './',
+  define: {
+    'process.env.NODE_ENV': JSON.stringify('production'),
+  },
   build: {
     outDir: '../dist',
     emptyOutDir: false, // Don't empty dist when building SDK (preserve main app build)
@@ -158,6 +161,9 @@ const reactConfig = {
   root: 'src',
   publicDir: '../public',
   base: './',
+  define: {
+    'process.env.NODE_ENV': JSON.stringify('production'),
+  },
   build: {
     outDir: '../dist',
     emptyOutDir: false,
