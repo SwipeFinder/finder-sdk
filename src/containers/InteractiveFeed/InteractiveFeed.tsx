@@ -15,7 +15,21 @@ import { Category } from '../../types/category';
 import { CardsCounterUIConfig, NavigationUIConfig, SummaryUIConfig, LogoUIConfig, HistoryUIConfig, FiltersUIConfig, VolumeControlUIConfig, FinderUIConfig } from '../../types/FeedUIConfig';
 import styles from './InteractiveFeed.module.css';
 
-export interface InteractiveFeedProps extends Omit<SwipeableFeedProps, 'isMuted' | 'volume' | 'cards'> {
+export interface InteractiveFeedProps extends Omit<
+  SwipeableFeedProps,
+  | 'cards'
+  | 'isMuted'
+  | 'volume'
+  | 'currentCardIndex'
+  | 'setCurrentCardIndex'
+  | 'addSwipeToHistory'
+  | 'setIsAnimating'
+  | 'isAnimating'
+  | 'setNoMoreCards'
+  | 'sendSwipeEvent'
+  | 'sendImpressionEvent'
+  | 'startCardImpression'
+> {
   /** Cards to display */
   cards: Card[];
   /** Available categories for filtering */

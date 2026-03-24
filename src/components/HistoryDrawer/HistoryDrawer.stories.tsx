@@ -162,7 +162,7 @@ type StoryArgs = Omit<HistoryDrawerProps, 'isOpen' | 'onClose' | 'getCardsByDire
 
 // Wrapper component to manage drawer open state
 const HistoryDrawerWrapper = (args: StoryArgs) => {
-  const [isOpen, setIsOpen] = useState(args.isOpen ?? false);
+  const [isOpen, setIsOpen] = useState(false);
   
   // Create getCardsByDirection function from swipe history
   const getCardsByDirection = useMemo(() => {

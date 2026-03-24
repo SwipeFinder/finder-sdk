@@ -80,7 +80,6 @@ export const sampleCards: Card[] = [
       drawerHeight: 70,
       drawerMaxHeight: 90,
       drawerCloseButtonText: 'Close',
-      onCardClick: () => {},
       drawerItemBackgroundColor: '#F2F2F2',
       drawerItemTextColor: '#181818',
       drawerContentBackgroundColor: '#ffffff',

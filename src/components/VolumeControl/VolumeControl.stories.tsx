@@ -25,10 +25,6 @@ const meta: Meta<typeof VolumeControl> = {
       defaultValue: 0.5,
       description: 'Volume level (0-1)',
     },
-    visible: {
-      control: 'boolean',
-      description: 'Whether the control is visible',
-    },
     className: {
       control: 'text',
       description: 'Additional CSS class name',
@@ -40,20 +36,6 @@ const meta: Meta<typeof VolumeControl> = {
     onVolumeChange: {
       action: 'volumeChange',
       description: 'Callback when volume should be changed',
-    },
-    'volumeControlUIConfig.size': {
-      control: { type: 'range', min: 0, max: 100, step: 1 },
-      defaultValue: 30,
-      description: 'Size of the volume control in pixels',
-    },
-    'volumeControlUIConfig.volumeControl': {
-      control: 'boolean',
-      description: 'Whether the volume control is enabled',
-    },
-    'volumeControlUIConfig.position': {
-      control: 'select',
-      options: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
-      description: 'Position of the volume control button',
     },
   },
 };
