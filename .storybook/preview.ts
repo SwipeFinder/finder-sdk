@@ -13,6 +13,12 @@ if (typeof window !== 'undefined' && !customElements.get('hls-video')) {
 const preview: Preview = {
   parameters: {
     actions: { argTypesRegex: '^on[A-Z].*' },
+    options: {
+      storySort: {
+        method: 'alphabetical',
+        order: ['SDK', 'Containers', 'Components'],
+      },
+    },
     controls: {
       matchers: {
         color: /(background|color)$/i,
