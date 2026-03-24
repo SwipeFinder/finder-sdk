@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { HistoryButton } from './HistoryButton';
 import { Positioned } from '../Positioned/Positioned';
 import { HistoryUIConfig } from '../../types/FeedUIConfig';
+import { defaultHistoryUIConfig } from '../../../storybook/fixtures';
 
 const meta: Meta<typeof HistoryButton> = {
   title: 'Components/HistoryButton',
@@ -64,27 +65,7 @@ const HistoryButtonWrapper = (args: StoryArgs) => {
   );
 };
 
-const baseHistoryUIConfig: HistoryUIConfig = {
-  enabled: true,
-  buttonSize: 40,
-  buttonColor: '#415c77',
-  tooltipText: 'View your swipe history',
-  tooltipTextSize: 12,
-  tooltipTextColor: '#000000',
-  tooltipBackgroundColor: '#FFFFFF',
-  tooltipTimeout: 3000,
-  buttonBottomPosition: 20,
-  buttonLeftPosition: 50,
-  drawerHeight: 70,
-  drawerMaxHeight: 90,
-  drawerCloseButtonText: 'Close',
-  drawerItemBackgroundColor: '#F2F2F2',
-  drawerItemTextColor: '#181818',
-  drawerContentBackgroundColor: '#FFFFFF',
-  drawerTabsBackgroundColor: '#f5f5f5',
-  drawerTabsBorderColor: '#e0e0e0',
-  drawerEndCardType: 'list',
-};
+const baseHistoryUIConfig: HistoryUIConfig = defaultHistoryUIConfig;
 
 export const Default: Story = {
   render: (args) => <HistoryButtonWrapper {...args} />,

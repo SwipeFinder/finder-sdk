@@ -3,6 +3,7 @@ import React from 'react';
 import { Logo, LogoProps } from './Logo';
 import { Positioned } from '../Positioned/Positioned';
 import { LogoUIConfig } from '../../types/FeedUIConfig';
+import { defaultLogoUIConfig } from '../../../storybook/fixtures';
 
 const meta: Meta<typeof Logo> = {
   title: 'Components/Logo',
@@ -87,13 +88,10 @@ type ExtendedLogoArgs = LogoProps & {
   logoAutoHideTimeout?: number;
 };
 
-// Default logoUIConfig - all values configurable
-const defaultLogoUIConfig: LogoUIConfig = {
-  enabled: true,
+const storyDefaultLogoUIConfig: LogoUIConfig = {
+  ...defaultLogoUIConfig,
   url: 'https://picsum.photos/150/150?random=1',
   size: 150,
-  positionX: 15,
-  positionY: 15,
   autoHideTimeout: 3000,
 };
 
@@ -101,12 +99,12 @@ const defaultLogoUIConfig: LogoUIConfig = {
 const LogoWrapper = (args: ExtendedLogoArgs) => {
   // Build logoUIConfig from individual args or use provided config
   const logoUIConfig: LogoUIConfig = args.logoUIConfig || {
-    enabled: args.logoEnabled ?? defaultLogoUIConfig.enabled,
-    url: args.logoUrl ?? defaultLogoUIConfig.url,
-    size: args.logoSize ?? defaultLogoUIConfig.size,
-    positionX: args.logoPositionX ?? defaultLogoUIConfig.positionX,
-    positionY: args.logoPositionY ?? defaultLogoUIConfig.positionY,
-    autoHideTimeout: args.logoAutoHideTimeout ?? defaultLogoUIConfig.autoHideTimeout,
+    enabled: args.logoEnabled ?? storyDefaultLogoUIConfig.enabled,
+    url: args.logoUrl ?? storyDefaultLogoUIConfig.url,
+    size: args.logoSize ?? storyDefaultLogoUIConfig.size,
+    positionX: args.logoPositionX ?? storyDefaultLogoUIConfig.positionX,
+    positionY: args.logoPositionY ?? storyDefaultLogoUIConfig.positionY,
+    autoHideTimeout: args.logoAutoHideTimeout ?? storyDefaultLogoUIConfig.autoHideTimeout,
   };
 
   return (

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { fn } from '@storybook/test';
 import React, { useEffect, useState } from 'react';
 import { VolumeControl } from './VolumeControl';
-import { VolumeControlUIConfig } from '../../types/FeedUIConfig';
+import { defaultVolumeControlUIConfig } from '../../../storybook/fixtures';
 
 const meta: Meta<typeof VolumeControl> = {
   title: 'Components/VolumeControl',
@@ -87,13 +87,6 @@ const VolumeControlWrapper = (args: any) => {
       />
     </div>
   );
-};
-
-const defaultVolumeControlUIConfig: VolumeControlUIConfig = {
-  enabled: true,
-  size: 30,
-  position: 'top-right',
-  volumeControl: true,
 };
 
 export const Default: Story = {

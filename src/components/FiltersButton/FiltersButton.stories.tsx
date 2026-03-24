@@ -4,6 +4,7 @@ import { FiltersButton, FiltersButtonProps } from './FiltersButton';
 import { Positioned } from '../Positioned/Positioned';
 import { Category } from '../../types/category';
 import { FiltersUIConfig } from '../../types/FeedUIConfig';
+import { defaultFiltersUIConfig, sampleCategories as baseSampleCategories } from '../../../storybook/fixtures';
 
 const meta: Meta<typeof FiltersButton> = {
   title: 'Components/FiltersButton',
@@ -102,29 +103,7 @@ type ExtendedFiltersButtonArgs = FiltersButtonProps & {
   filtersShowIcon?: boolean;
 };
 
-// Default filtersUIConfig - all values configurable
-const defaultFiltersUIConfig: FiltersUIConfig = {
-  enabled: true,
-  buttonText: 'Filters',
-  buttonColor: '#415c77',
-  buttonLeftPosition: 50,
-  buttonBottomPosition: 20,
-  iconSize: 16,
-  textColor: '#FFFFFF',
-  showIcon: true,
-  drawerCloseButtonText: 'Close',
-  drawerCategoriesTitle: 'Categories',
-};
-
-// Sample categories
-const sampleCategories: Category[] = [
-  { id: '1', name: 'Electronics' },
-  { id: '2', name: 'Clothing' },
-  { id: '3', name: 'Home & Garden' },
-  { id: '4', name: 'Sports' },
-  { id: '5', name: 'Books' },
-  { id: '6', name: 'Toys' },
-];
+const sampleCategories: Category[] = baseSampleCategories;
 
 // Wrapper component for interactive stories
 const FiltersButtonWrapper = (args: ExtendedFiltersButtonArgs) => {

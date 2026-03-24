@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { CardsCounter, CardsCounterProps } from './CardsCounter';
 import { Positioned } from '../Positioned/Positioned';
 import { CardsCounterUIConfig } from '../../types/FeedUIConfig';
+import { defaultCardsCounterUIConfig } from '../../../storybook/fixtures';
 
 const meta: Meta<typeof CardsCounter> = {
   title: 'Components/CardsCounter',
@@ -75,9 +76,8 @@ type ExtendedCardsCounterArgs = CardsCounterProps & {
 };
 
 
-// Default cardsCounterUIConfig - all values configurable
-const defaultCardsCounterUIConfig: CardsCounterUIConfig = {
-  enabled: true,
+const storyDefaultCardsCounterUIConfig: CardsCounterUIConfig = {
+  ...defaultCardsCounterUIConfig,
   text: 'Card',
   textSize: 16,
   positionBottom: 10,
@@ -88,11 +88,11 @@ const defaultCardsCounterUIConfig: CardsCounterUIConfig = {
 const CardsCounterWrapper = (args: ExtendedCardsCounterArgs) => {
   // Build cardsCounterUIConfig from individual args or use provided config
   const cardsCounterUIConfig: CardsCounterUIConfig = args.cardsCounterUIConfig || {
-    enabled: args.cardsCounterEnabled ?? defaultCardsCounterUIConfig.enabled,
-    text: args.cardsCounterText ?? defaultCardsCounterUIConfig.text,
-    textSize: args.cardsCounterTextSize ?? defaultCardsCounterUIConfig.textSize,
-    positionBottom: args.cardsCounterPositionBottom ?? defaultCardsCounterUIConfig.positionBottom,
-    positionLeft: args.cardsCounterPositionLeft ?? defaultCardsCounterUIConfig.positionLeft,
+    enabled: args.cardsCounterEnabled ?? storyDefaultCardsCounterUIConfig.enabled,
+    text: args.cardsCounterText ?? storyDefaultCardsCounterUIConfig.text,
+    textSize: args.cardsCounterTextSize ?? storyDefaultCardsCounterUIConfig.textSize,
+    positionBottom: args.cardsCounterPositionBottom ?? storyDefaultCardsCounterUIConfig.positionBottom,
+    positionLeft: args.cardsCounterPositionLeft ?? storyDefaultCardsCounterUIConfig.positionLeft,
   };
 
   const [currentIndex, setCurrentIndex] = useState(args.currentCardIndex ?? 0);
@@ -266,10 +266,10 @@ export const Disabled: Story = {
   render: (args: ExtendedCardsCounterArgs) => {
     const cardsCounterUIConfig: CardsCounterUIConfig = args.cardsCounterUIConfig || {
       enabled: args.cardsCounterEnabled ?? false,
-      text: args.cardsCounterText ?? defaultCardsCounterUIConfig.text,
-      textSize: args.cardsCounterTextSize ?? defaultCardsCounterUIConfig.textSize,
-      positionBottom: args.cardsCounterPositionBottom ?? defaultCardsCounterUIConfig.positionBottom,
-      positionLeft: args.cardsCounterPositionLeft ?? defaultCardsCounterUIConfig.positionLeft,
+      text: args.cardsCounterText ?? storyDefaultCardsCounterUIConfig.text,
+      textSize: args.cardsCounterTextSize ?? storyDefaultCardsCounterUIConfig.textSize,
+      positionBottom: args.cardsCounterPositionBottom ?? storyDefaultCardsCounterUIConfig.positionBottom,
+      positionLeft: args.cardsCounterPositionLeft ?? storyDefaultCardsCounterUIConfig.positionLeft,
     };
 
     return (

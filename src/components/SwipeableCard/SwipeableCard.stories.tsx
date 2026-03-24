@@ -4,6 +4,7 @@ import { fn } from '@storybook/test';
 import { SwipeableCard } from './SwipeableCard';
 import { Card } from '../../types/card';
 import { CardUIConfig } from '../../types/FeedUIConfig';
+import { defaultCardUIConfig as baseCardUIConfig } from '../../../storybook/fixtures';
 
 const meta: Meta<typeof SwipeableCard> = {
   title: 'Components/SwipeableCard',
@@ -74,17 +75,7 @@ const sampleVideoCard: Card = {
 };
 
 // Default card UI config
-const defaultCardUIConfig: CardUIConfig = {
-  title: {
-    enabled: true,
-    textSize: 12,
-    positionBottom: 10,
-  },
-  gradient: {
-    type: 'bottom',
-    color: '#000000',
-  },
-};
+const defaultCardUIConfig: CardUIConfig = baseCardUIConfig;
 
 // Helper function to setup video playback (for video cards)
 const setupVideoPlayback = async (videoElement: any): Promise<void> => {

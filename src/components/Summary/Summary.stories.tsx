@@ -2,6 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { Summary, SummaryProps } from './Summary';
 import { Card } from '../../types/card';
 import { NavigationUIConfig, SummaryUIConfig } from '../../types/FeedUIConfig';
+import {
+  defaultNavigationUIConfig as baseNavigationUIConfig,
+  defaultSummaryUIConfig as baseSummaryUIConfig,
+} from '../../../storybook/fixtures';
 
 const meta: Meta<typeof Summary> = {
   title: 'Components/Summary',
@@ -272,34 +276,20 @@ const staticCardsByDirection = {
 
 // Preset navigationUIConfig - options can be easily changed
 const defaultNavigationUIConfig: NavigationUIConfig = {
-  type: 'vertical-emojis',
+  ...baseNavigationUIConfig,
   options: {
-    right: { enabled: true, label: 'Like', gesture: true },
-    left: { enabled: true, label: 'Dislike', gesture: true },
-    up: { enabled: true, label: 'Maybe', gesture: true },
-    down: { enabled: true, label: 'Seen', gesture: true },
+    right: { ...baseNavigationUIConfig.options.right, label: 'Like' },
+    left: { ...baseNavigationUIConfig.options.left, label: 'Dislike' },
+    up: { ...baseNavigationUIConfig.options.up, label: 'Maybe' },
+    down: { ...baseNavigationUIConfig.options.down, label: 'Seen' },
   },
-  size: 40,
-  backgroundColor: '#FFFFFF',
-  textColor: '#000000',
-  textSize: 12,
-  buttonsSpread: 100,
-  positionRight: 20,
-  positionTop: 20,
 };
 
 // Default summaryUIConfig - all values configurable
 const defaultSummaryUIConfig: SummaryUIConfig = {
-  enabled: true,
-  endCardType: 'list',
+  ...baseSummaryUIConfig,
   explanationVisible: false,
   explanationTexts: {},
-  tabsBackgroundColor: '#f5f5f5',
-  tabsBorderColor: '#e0e0e0',
-  cardItemBackgroundColor: '#F2F2F2',
-  cardItemTextColor: '#181818',
-  contentBackgroundColor: '#ffffff',
-  className: '',
 };
 
 const renderContainer = (args: ExtendedSummaryArgs) => {
