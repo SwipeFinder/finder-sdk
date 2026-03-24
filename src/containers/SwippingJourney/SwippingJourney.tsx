@@ -1,8 +1,8 @@
 import React, { useMemo, useState, useCallback, useEffect } from 'react';
-import { InteractiveFeed, InteractiveFeedProps } from '../InteractiveFeed/InteractiveFeed';
+import { InteractiveFeed } from '../InteractiveFeed/InteractiveFeed';
 import { Summary } from '../../components/Summary/Summary';
 import { useAppState } from '../../contexts/AppStateContext';
-import { FinderUIConfig, NavigationUIConfig, SummaryUIConfig } from '../../types/FeedUIConfig';
+import { FinderUIConfig } from '../../types/FeedUIConfig';
 import styles from './SwippingJourney.module.css';
 import { useData } from '../../contexts/DataContext';
 

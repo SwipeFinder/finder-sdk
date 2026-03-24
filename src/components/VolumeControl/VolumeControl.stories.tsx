@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { fn } from '@storybook/test';
 import React, { useEffect, useState } from 'react';
 import { VolumeControl } from './VolumeControl';
+import { VolumeControlUIConfig } from '../../types/FeedUIConfig';
 
 const meta: Meta<typeof VolumeControl> = {
   title: 'Components/VolumeControl',
@@ -19,24 +20,14 @@ const meta: Meta<typeof VolumeControl> = {
       control: 'boolean',
       description: 'Whether the control is visible',
     },
-    size: {
-      control: { type: 'range', min: 0, max: 100, step: 1 },
-      defaultValue: 30,
-      description: 'Size of the volume control in pixels',
-    },
-    volumeControl: {
-      control: 'boolean',
-      description: 'Whether the volume control is enabled',
-    },
     volume: {
       control: { type: 'range', min: 0, max: 1, step: 0.01 },
       defaultValue: 0.5,
       description: 'Volume level (0-1)',
     },
-    position: {
-      control: 'select',
-      options: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
-      description: 'Position of the volume control button',
+    visible: {
+      control: 'boolean',
+      description: 'Whether the control is visible',
     },
     className: {
       control: 'text',
@@ -49,6 +40,20 @@ const meta: Meta<typeof VolumeControl> = {
     onVolumeChange: {
       action: 'volumeChange',
       description: 'Callback when volume should be changed',
+    },
+    'volumeControlUIConfig.size': {
+      control: { type: 'range', min: 0, max: 100, step: 1 },
+      defaultValue: 30,
+      description: 'Size of the volume control in pixels',
+    },
+    'volumeControlUIConfig.volumeControl': {
+      control: 'boolean',
+      description: 'Whether the volume control is enabled',
+    },
+    'volumeControlUIConfig.position': {
+      control: 'select',
+      options: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+      description: 'Position of the volume control button',
     },
   },
 };
@@ -102,15 +107,20 @@ const VolumeControlWrapper = (args: any) => {
   );
 };
 
+const defaultVolumeControlUIConfig: VolumeControlUIConfig = {
+  enabled: true,
+  size: 30,
+  position: 'top-right',
+  volumeControl: true,
+};
+
 export const Default: Story = {
   render: VolumeControlWrapper,
   args: {
+    volumeControlUIConfig: defaultVolumeControlUIConfig,
     isMuted: true,
     volume: 0.5,
-    size: 30,
     visible: true,
-    position: 'top-right',  
-    volumeControl: true,
     onToggleMute: fn(),
     onVolumeChange: fn(),
   },

@@ -7,8 +7,10 @@ import { Category } from '../../types/category';
 import { AppStateProvider } from '../../contexts/AppStateContext';
 import { MonitoringProvider } from '../../contexts/MonitoringContext';
 import { DataProvider } from '../../contexts/DataContext';
-import { DefaultMonitorService } from '../../services/MonitorService';
-import { DefaultDataService } from '../../services/DataService';
+import { UIProvider } from '../../contexts/UIContext';
+import { MonitorService } from '../../services/MonitorService';
+import { DataService } from '../../services/DataService';
+import { FinderUIConfig } from '../../types/FeedUIConfig';
 
 const meta: Meta<typeof SwippingJourney> = {
   title: 'Containers/SwippingJourney',
@@ -19,19 +21,24 @@ const meta: Meta<typeof SwippingJourney> = {
   tags: ['autodocs'],
   decorators: [
     (Story) => {
-      const monitorService = new DefaultMonitorService();
-      const dataService = new DefaultDataService();
+      const monitorService = new StoryMonitorService();
+      const dataService = new StoryDataService();
 
       return (
-        <DataProvider dataService={dataService} creationId={null}>
+        <DataProvider
+          dataService={dataService}
+          finderId="storybook-finder"
+          backendUrl="https://api.example.com"
+          initialCards={sampleCards}
+          initialFinder={sampleFinder}
+          initialCategories={sampleCategories}
+        >
           <AppStateProvider>
-            <MonitoringProvider
-              monitorService={monitorService}
-              campaignId="test-campaign"
-              creationId="test-creation"
-            >
-              <Story />
-            </MonitoringProvider>
+            <UIProvider>
+              <MonitoringProvider monitorService={monitorService} finderId="storybook-finder">
+                <Story />
+              </MonitoringProvider>
+            </UIProvider>
           </AppStateProvider>
         </DataProvider>
       );
@@ -51,7 +58,7 @@ const sampleCards: Card[] = [
     imageUrl: 'https://picsum.photos/300/600?random=1',
     url: 'https://example.com/1',
     position: 1,
-    categoryId: 'category-a',
+    categoryIds: ['category-a'],
   },
   {
     id: '2',
@@ -60,7 +67,7 @@ const sampleCards: Card[] = [
     imageUrl: 'https://picsum.photos/300/600?random=2',
     url: 'https://example.com/2',
     position: 2,
-    categoryId: 'category-b',
+    categoryIds: ['category-b'],
   },
   {
     id: '3',
@@ -70,7 +77,7 @@ const sampleCards: Card[] = [
     videoThumbnail: 'https://image.mux.com/x36xhzz/thumbnail.jpg',
     url: 'https://example.com/3',
     position: 3,
-    categoryId: 'category-a',
+    categoryIds: ['category-a'],
   },
   {
     id: '4',
@@ -79,7 +86,7 @@ const sampleCards: Card[] = [
     imageUrl: 'https://picsum.photos/300/600?random=4',
     url: 'https://example.com/4',
     position: 4,
-    categoryId: 'category-c',
+    categoryIds: ['category-c'],
   },
   {
     id: '5',
@@ -89,7 +96,7 @@ const sampleCards: Card[] = [
     videoThumbnail: 'https://image.mux.com/x36xhzz/thumbnail.jpg',
     url: 'https://example.com/5',
     position: 5,
-    categoryId: 'category-b',
+    categoryIds: ['category-b'],
   },
 ];
 
@@ -99,64 +106,124 @@ const sampleCategories: Category[] = [
   { id: 'category-c', name: 'Category C' },
 ];
 
-// Default creation config
-const defaultCreation: any = {
-  _id: 'test-creation',
-  name: 'Test Creative',
-  type: 'default',
-  swipeOptions: {
-    right: { enabled: true, gesture: true, label: 'LIKE' },
-    left: { enabled: true, gesture: true, label: 'NOPE' },
-    up: { enabled: true, gesture: true, label: 'SAVE' },
-    down: { enabled: true, gesture: true, label: 'SKIP' },
+const sampleFinder: FinderUIConfig = {
+  initialVolume: 0.5,
+  volumeControl: { enabled: true, size: 40, position: 'top-right', volumeControl: true },
+  summary: {
+    enabled: true,
+    endCardType: 'list',
+    explanationVisible: false,
+    explanationTexts: {
+      right: 'These are the cards you liked',
+      left: 'These are the cards you disliked',
+      up: 'These are the cards you saved',
+      down: 'These are the cards you skipped',
+    },
+    tabsBackgroundColor: '#f0f0f0',
+    tabsBorderColor: '#ccc',
+    cardItemBackgroundColor: '#ffffff',
+    cardItemTextColor: '#333',
+    contentBackgroundColor: '#f9f9f9',
+    className: '',
   },
-  enableFilters: true,
-  filtersButtonText: 'Filter Cards',
-  filtersCategoriesTitle: 'Card Categories',
-  filtersButtonColor: '#28a745',
-  filtersPosition: 120,
-  filtersCloseButtonText: 'Done',
-  categories: sampleCategories,
-  enableLocalHistory: true,
-  enableSmallEmoji: false,
-  size: '300x600',
-  localHistoryButtonColor: '#415c77',
-  localHistoryButtonSize: 40,
-  localHistoryButtonPosition: 20,
-  localHistoryTooltipText: 'View your swipe history',
-  tooltipTextColor: '#000000',
-  innerGradient: 'bottom',
-  innerGradientColor: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.8) 100%)',
-  cardButtonPosition: 10,
-  cardButtonBackgroundColor: '#007bff',
-  cardButtonBackgroundColorTransition: 'background-color 0.3s ease',
-  cardButtonTextColor: '#ffffff',
-  summaryTabsBackgroundColor: '#f0f0f0',
-  summaryTabsBorderColor: '#ccc',
-  summaryCardItemBackgroundColor: '#ffffff',
-  summaryCardItemTextColor: '#333',
-  summaryContentBackgroundColor: '#f9f9f9',
-  cardTitleSize: 24,
-  cardTitlePosition: 30,
-  emojiButtonSize: 50,
-  emojiButtonsVerticalPosition: 100,
-  emojiButtonsHorizontalPosition: 10,
-  cardButtonFontSize: 16,
-  enableCardsCounter: true,
-  cardsCounterPosition: 10,
-  cardsCounterText: 'Card',
-  endCardTitle: 'Summary',
-  endCardType: 'list',
-  summaryTabExplainationVisible: false,
-  summaryTabOptionRightExplainationText: 'These are the cards you liked',
-  summaryTabOptionLeftExplainationText: 'These are the cards you disliked',
-  summaryTabOptionUpExplainationText: 'These are the cards you saved',
-  summaryTabOptionDownExplainationText: 'These are the cards you skipped',
-  texts: { _id: 'texts-1' },
-  createdAt: '2023-01-01T00:00:00Z',
-  updatedAt: '2023-01-01T00:00:00Z',
-  __v: 0,
+  history: {
+    enabled: true,
+    buttonSize: 40,
+    buttonColor: '#415c77',
+    tooltipText: 'View your swipe history',
+    tooltipTextSize: 12,
+    tooltipTextColor: '#000000',
+    tooltipBackgroundColor: '#FFFFFF',
+    tooltipTimeout: 3000,
+    buttonBottomPosition: 20,
+    buttonLeftPosition: 50,
+    drawerHeight: 70,
+    drawerMaxHeight: 90,
+    drawerCloseButtonText: 'Close',
+    drawerItemBackgroundColor: '#F2F2F2',
+    drawerItemTextColor: '#181818',
+    drawerContentBackgroundColor: '#ffffff',
+    drawerTabsBackgroundColor: '#f5f5f5',
+    drawerTabsBorderColor: '#e0e0e0',
+    drawerEndCardType: 'list',
+  },
+  filters: {
+    enabled: true,
+    buttonText: 'Filter Cards',
+    buttonColor: '#28a745',
+    buttonLeftPosition: 50,
+    buttonBottomPosition: 12,
+    iconSize: 16,
+    textColor: '#FFFFFF',
+    showIcon: true,
+    drawerCloseButtonText: 'Done',
+    drawerCategoriesTitle: 'Card Categories',
+  },
+  cardsCounter: {
+    enabled: true,
+    text: 'Card',
+    textSize: 12,
+    positionBottom: 95,
+    positionLeft: 5,
+  },
+  logo: {
+    enabled: false,
+    url: '',
+    size: 60,
+    positionX: 15,
+    positionY: 15,
+    autoHideTimeout: 0,
+  },
+  navigation: {
+    type: 'vertical-emojis',
+    options: {
+      right: { enabled: true, gesture: true, label: 'LIKE' },
+      left: { enabled: true, gesture: true, label: 'NOPE' },
+      up: { enabled: true, gesture: true, label: 'SAVE' },
+      down: { enabled: true, gesture: true, label: 'SKIP' },
+    },
+    size: 50,
+    backgroundColor: '#FFFFFF',
+    textColor: '#000000',
+    textSize: 12,
+    buttonsSpread: 100,
+    positionRight: 8,
+    positionTop: 50,
+  },
+  navigationDemoTooltip: {
+    enabled: true,
+    text: 'Try swiping',
+    textColor: '#111111',
+    textSize: 12,
+    backgroundColor: '#ffffff',
+    timeout: 3000,
+    keep: false,
+    bottomOffset: 16,
+  },
+  card: {
+    title: { enabled: true, textSize: 24, positionBottom: 30 },
+    gradient: {
+      type: 'bottom',
+      color: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.8) 100%)',
+    },
+  },
 };
+
+class StoryDataService extends DataService {
+  override async loadFinderFromApi() {
+    return {
+      finder: sampleFinder,
+      cards: sampleCards,
+      categories: sampleCategories,
+    };
+  }
+}
+
+class StoryMonitorService extends MonitorService {
+  override sendEvent(): void {
+    // no-op in Storybook
+  }
+}
 
 const renderContainer = (args: SwippingJourneyProps) => (
   <div style={{ width: '300px', height: '600px', border: '1px solid #ccc', borderRadius: '8px', overflow: 'hidden', position: 'relative' }}>
@@ -167,13 +234,8 @@ const renderContainer = (args: SwippingJourneyProps) => (
 export const Default: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards,
-    categories: sampleCategories,
-    creation: defaultCreation,
-    buttonStyle: 'vertical-emojis',
-    maxVisibleCards: 2,
+    finderUiConfig: sampleFinder,
     summaryEnabled: true,
-    onCardSwiped: fn(),
     onAllCardsSwiped: fn(),
     onSummaryCardClick: fn(),
     onSummaryShareClick: fn(),
@@ -183,13 +245,8 @@ export const Default: Story = {
 export const SummaryDisabled: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards,
-    categories: sampleCategories,
-    creation: defaultCreation,
-    buttonStyle: 'vertical-emojis',
-    maxVisibleCards: 2,
+    finderUiConfig: sampleFinder,
     summaryEnabled: false,
-    onCardSwiped: fn(),
     onAllCardsSwiped: fn(),
     onSummaryCardClick: fn(),
     onSummaryShareClick: fn(),
@@ -199,17 +256,14 @@ export const SummaryDisabled: Story = {
 export const GridSummary: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards,
-    categories: sampleCategories,
-    creation: {
-      ...defaultCreation,
-      endCardType: 'grid',
+    finderUiConfig: {
+      ...sampleFinder,
+      summary: {
+        ...sampleFinder.summary,
+        endCardType: 'grid',
+      },
     },
-    buttonStyle: 'vertical-emojis',
-    maxVisibleCards: 2,
     summaryEnabled: true,
-    summaryEndCardType: 'grid',
-    onCardSwiped: fn(),
     onAllCardsSwiped: fn(),
     onSummaryCardClick: fn(),
     onSummaryShareClick: fn(),
@@ -219,17 +273,14 @@ export const GridSummary: Story = {
 export const WithExplanations: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards,
-    categories: sampleCategories,
-    creation: {
-      ...defaultCreation,
-      summaryTabExplainationVisible: true,
+    finderUiConfig: {
+      ...sampleFinder,
+      summary: {
+        ...sampleFinder.summary,
+        explanationVisible: true,
+      },
     },
-    buttonStyle: 'vertical-emojis',
-    maxVisibleCards: 2,
     summaryEnabled: true,
-    summaryExplanationVisible: true,
-    onCardSwiped: fn(),
     onAllCardsSwiped: fn(),
     onSummaryCardClick: fn(),
     onSummaryShareClick: fn(),
@@ -239,18 +290,18 @@ export const WithExplanations: Story = {
 export const CustomSummaryColors: Story = {
   render: renderContainer,
   args: {
-    cards: sampleCards,
-    categories: sampleCategories,
-    creation: defaultCreation,
-    buttonStyle: 'vertical-emojis',
-    maxVisibleCards: 2,
+    finderUiConfig: {
+      ...sampleFinder,
+      summary: {
+        ...sampleFinder.summary,
+        tabsBackgroundColor: '#e3f2fd',
+        tabsBorderColor: '#90caf9',
+        cardItemBackgroundColor: '#fce4ec',
+        cardItemTextColor: '#880e4f',
+        contentBackgroundColor: '#f3e5f5',
+      },
+    },
     summaryEnabled: true,
-    summaryTabsBackgroundColor: '#e3f2fd',
-    summaryTabsBorderColor: '#90caf9',
-    summaryCardItemBackgroundColor: '#fce4ec',
-    summaryCardItemTextColor: '#880e4f',
-    summaryContentBackgroundColor: '#f3e5f5',
-    onCardSwiped: fn(),
     onAllCardsSwiped: fn(),
     onSummaryCardClick: fn(),
     onSummaryShareClick: fn(),

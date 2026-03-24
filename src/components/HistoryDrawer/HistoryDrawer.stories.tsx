@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { fn } from '@storybook/test';
 import React, { useState, useMemo } from 'react';
-import { HistoryDrawer } from './HistoryDrawer';
+import { HistoryDrawer, HistoryDrawerProps } from './HistoryDrawer';
 import { SwipeHistoryEntry, SwipeDirection, SwipeOptionConfig } from '../../types/swipe';
 import { Card } from '../../types/card';
+import { HistoryUIConfig, NavigationUIConfig, SummaryUIConfig } from '../../types/FeedUIConfig';
 
 
 const meta: Meta<typeof HistoryDrawer> = {
@@ -93,7 +94,6 @@ const sampleHistory: SwipeHistoryEntry[] = [
   },
 ];
 
-// Default swipe options
 const defaultSwipeOptions: {
   right: SwipeOptionConfig;
   left: SwipeOptionConfig;
@@ -106,8 +106,62 @@ const defaultSwipeOptions: {
   down: { enabled: true, gesture: true, label: 'SKIP' },
 };
 
-// Wrapper component to manage drawer state
-const HistoryDrawerWrapper = (args: any) => {
+const historyUIConfig: HistoryUIConfig = {
+  enabled: true,
+  buttonSize: 40,
+  buttonColor: '#415c77',
+  tooltipText: 'History',
+  tooltipTextSize: 12,
+  tooltipTextColor: '#000000',
+  tooltipBackgroundColor: '#FFFFFF',
+  tooltipTimeout: 3000,
+  buttonBottomPosition: 20,
+  buttonLeftPosition: 50,
+  drawerHeight: 70,
+  drawerMaxHeight: 90,
+  drawerCloseButtonText: 'Close',
+  drawerItemBackgroundColor: '#F2F2F2',
+  drawerItemTextColor: '#181818',
+  drawerContentBackgroundColor: '#ffffff',
+  drawerTabsBackgroundColor: '#f5f5f5',
+  drawerTabsBorderColor: '#e0e0e0',
+  drawerEndCardType: 'list',
+};
+
+const navigationUIConfig: NavigationUIConfig = {
+  type: 'vertical-emojis',
+  options: defaultSwipeOptions,
+  size: 50,
+  backgroundColor: '#FFFFFF',
+  textColor: '#000000',
+  textSize: 12,
+  buttonsSpread: 100,
+  positionRight: 8,
+  positionTop: 50,
+};
+
+const summaryUIConfig: SummaryUIConfig = {
+  enabled: true,
+  endCardType: 'list',
+  explanationVisible: false,
+  explanationTexts: {
+    right: 'These are the cards you liked',
+    left: 'These are the cards you disliked',
+    up: 'These are the cards you saved',
+    down: 'These are the cards you skipped',
+  },
+  tabsBackgroundColor: '#f0f0f0',
+  tabsBorderColor: '#ccc',
+  cardItemBackgroundColor: '#ffffff',
+  cardItemTextColor: '#333',
+  contentBackgroundColor: '#f9f9f9',
+  className: '',
+};
+
+type StoryArgs = Omit<HistoryDrawerProps, 'isOpen' | 'onClose' | 'getCardsByDirection'>;
+
+// Wrapper component to manage drawer open state
+const HistoryDrawerWrapper = (args: StoryArgs) => {
   const [isOpen, setIsOpen] = useState(args.isOpen ?? false);
   
   // Create getCardsByDirection function from swipe history
@@ -145,7 +199,6 @@ const HistoryDrawerWrapper = (args: any) => {
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
         getCardsByDirection={getCardsByDirection}
-        swipeOptions={args.swipeOptions || defaultSwipeOptions}
       />
     </div>
   );
@@ -155,10 +208,9 @@ export const Default: Story = {
   render: HistoryDrawerWrapper,
   args: {
     swipeHistory: sampleHistory,
-    swipeOptions: defaultSwipeOptions,
-    height: '70%',
-    maxHeight: '90%',
-    closeButtonText: 'Close',
+    historyUIConfig,
+    navigationUIConfig,
+    summaryUIConfig,
     onCardClick: fn(),
   },
 };
@@ -167,11 +219,12 @@ export const GridLayout: Story = {
   render: HistoryDrawerWrapper,
   args: {
     swipeHistory: sampleHistory,
-    swipeOptions: defaultSwipeOptions,
-    summaryEndCardType: 'grid',
-    height: '70%',
-    maxHeight: '90%',
-    closeButtonText: 'Close',
+    historyUIConfig,
+    navigationUIConfig,
+    summaryUIConfig: {
+      ...summaryUIConfig,
+      endCardType: 'grid',
+    },
     onCardClick: fn(),
   },
 };
@@ -180,10 +233,9 @@ export const Empty: Story = {
   render: HistoryDrawerWrapper,
   args: {
     swipeHistory: [],
-    swipeOptions: defaultSwipeOptions,
-    height: '70%',
-    maxHeight: '90%',
-    closeButtonText: 'Close',
+    historyUIConfig,
+    navigationUIConfig,
+    summaryUIConfig,
     onCardClick: fn(),
   },
 };
@@ -192,15 +244,16 @@ export const WithCustomColors: Story = {
   render: HistoryDrawerWrapper,
   args: {
     swipeHistory: sampleHistory,
-    swipeOptions: defaultSwipeOptions,
-    height: '70%',
-    maxHeight: '90%',
-    closeButtonText: 'Close',
-    summaryCardItemBackgroundColor: '#e3f2fd',
-    summaryCardItemTextColor: '#1976d2',
-    summaryTabsBackgroundColor: '#f0f0f0',
-    summaryTabsBorderColor: '#ccc',
-    summaryContentBackgroundColor: '#ffffff',
+    historyUIConfig,
+    navigationUIConfig,
+    summaryUIConfig: {
+      ...summaryUIConfig,
+      cardItemBackgroundColor: '#e3f2fd',
+      cardItemTextColor: '#1976d2',
+      tabsBackgroundColor: '#f0f0f0',
+      tabsBorderColor: '#ccc',
+      contentBackgroundColor: '#ffffff',
+    },
     onCardClick: fn(),
   },
 };
@@ -248,10 +301,12 @@ export const LargeHistory: Story = {
         timestamp: Date.now() - 700,
       },
     ],
-    swipeOptions: defaultSwipeOptions,
-    height: '80%',
-    maxHeight: '90%',
-    closeButtonText: 'Close',
+    historyUIConfig: {
+      ...historyUIConfig,
+      drawerHeight: 80,
+    },
+    navigationUIConfig,
+    summaryUIConfig,
     onCardClick: fn(),
   },
 };

@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { HistoryButton } from './HistoryButton';
 import { Positioned } from '../Positioned/Positioned';
+import { HistoryUIConfig } from '../../types/FeedUIConfig';
 
 const meta: Meta<typeof HistoryButton> = {
   title: 'Components/HistoryButton',
@@ -15,24 +16,22 @@ const meta: Meta<typeof HistoryButton> = {
 export default meta;
 type Story = StoryObj<typeof HistoryButton>;
 
+type StoryArgs = {
+  historyUIConfig: HistoryUIConfig;
+  show?: boolean;
+};
+
 // Wrapper component for interactive stories
-const HistoryButtonWrapper = (args: any) => {
+const HistoryButtonWrapper = (args: StoryArgs) => {
   const [show, setShow] = useState(args.show ?? false);
-  const buttonBottomPosition = args.buttonBottomPosition ?? 20;
-  const buttonLeftPosition = args.buttonLeftPosition ?? 50;
+  const { historyUIConfig } = args;
+  const buttonBottomPosition = historyUIConfig.buttonBottomPosition;
+  const buttonLeftPosition = historyUIConfig.buttonLeftPosition;
 
   // Sync show state with args when Storybook controls change
   useEffect(() => {
     setShow(args.show ?? false);
   }, [args.show]);
-
-  const handleOpenHistory = () => {
-    console.log('History button clicked!');
-    alert('History drawer would open here');
-  };
-
-  // Extract only HistoryButton props (exclude positioning props)
-  const { buttonBottomPosition: _, buttonLeftPosition: __, ...historyButtonProps } = args;
 
   return (
     <div
@@ -47,7 +46,7 @@ const HistoryButtonWrapper = (args: any) => {
         overflow: 'hidden',
       }}
     >
-      {args.enabled && show && (
+      {historyUIConfig.enabled && show && (
         <Positioned
           x={`${buttonLeftPosition}%`}
           y={`${100 - buttonBottomPosition}%`}
@@ -55,9 +54,9 @@ const HistoryButtonWrapper = (args: any) => {
           zIndex={1000}
         >
           <HistoryButton
-            {...historyButtonProps}
+            historyUIConfig={historyUIConfig}
             show={show}
-            onOpenHistory={handleOpenHistory}
+            onOpenHistory={() => {}}
           />
         </Positioned>
       )}
@@ -65,148 +64,125 @@ const HistoryButtonWrapper = (args: any) => {
   );
 };
 
+const baseHistoryUIConfig: HistoryUIConfig = {
+  enabled: true,
+  buttonSize: 40,
+  buttonColor: '#415c77',
+  tooltipText: 'View your swipe history',
+  tooltipTextSize: 12,
+  tooltipTextColor: '#000000',
+  tooltipBackgroundColor: '#FFFFFF',
+  tooltipTimeout: 3000,
+  buttonBottomPosition: 20,
+  buttonLeftPosition: 50,
+  drawerHeight: 70,
+  drawerMaxHeight: 90,
+  drawerCloseButtonText: 'Close',
+  drawerItemBackgroundColor: '#F2F2F2',
+  drawerItemTextColor: '#181818',
+  drawerContentBackgroundColor: '#FFFFFF',
+  drawerTabsBackgroundColor: '#f5f5f5',
+  drawerTabsBorderColor: '#e0e0e0',
+  drawerEndCardType: 'list',
+};
+
 export const Default: Story = {
   render: (args) => <HistoryButtonWrapper {...args} />,
   args: {
-    enabled: true,
     show: true,
-    buttonSize: 40,
-    buttonColor: '#415c77',
-    buttonBottomPosition: 20,
-    buttonLeftPosition: 50,
-    tooltipText: 'View your swipe history',
-    tooltipTextSize: 12,
-    tooltipTextColor: '#000000',
-    tooltipBackgroundColor: '#FFFFFF',
-    tooltipTimeout: 3000,
-  } as any,
+    historyUIConfig: baseHistoryUIConfig,
+  },
 };
 
 export const WithTooltip: Story = {
   render: (args) => <HistoryButtonWrapper {...args} />,
   args: {
-    enabled: true,
     show: true,
-    buttonSize: 40,
-    buttonColor: '#415c77',
-    buttonBottomPosition: 20,
-    buttonLeftPosition: 50,
-    tooltipText: 'View your swipe history',
-    tooltipTextSize: 12,
-    tooltipTextColor: '#000000',
-    tooltipBackgroundColor: '#FFFFFF',
-    tooltipTimeout: 5000,
-  } as any,
+    historyUIConfig: {
+      ...baseHistoryUIConfig,
+      tooltipTimeout: 5000,
+    },
+  },
 };
 
 export const CustomTooltipText: Story = {
   render: (args) => <HistoryButtonWrapper {...args} />,
   args: {
-    enabled: true,
     show: true,
-    buttonSize: 40,
-    buttonColor: '#415c77',
-    buttonBottomPosition: 20,
-    buttonLeftPosition: 50,
-    tooltipText: 'Tap to see<br>your history',
-    tooltipTextSize: 12,
-    tooltipTextColor: '#000000',
-    tooltipBackgroundColor: '#FFFFFF',
-    tooltipTimeout: 4000,
-  } as any,
+    historyUIConfig: {
+      ...baseHistoryUIConfig,
+      tooltipText: 'Tap to see<br>your history',
+      tooltipTimeout: 4000,
+    },
+  },
 };
 
 export const CustomSize: Story = {
   render: (args) => <HistoryButtonWrapper {...args} />,
   args: {
-    enabled: true,
     show: true,
-    buttonSize: 60,
-    buttonColor: '#415c77',
-    buttonBottomPosition: 20,
-    buttonLeftPosition: 50,
-    tooltipText: 'Large button',
-    tooltipTextSize: 12,
-    tooltipTextColor: '#000000',
-    tooltipBackgroundColor: '#FFFFFF',
-    tooltipTimeout: 3000,
-  } as any,
+    historyUIConfig: {
+      ...baseHistoryUIConfig,
+      buttonSize: 60,
+      tooltipText: 'Large button',
+    },
+  },
 };
 
 export const CustomColor: Story = {
   render: (args) => <HistoryButtonWrapper {...args} />,
   args: {
-    enabled: true,
     show: true,
-    buttonSize: 40,
-    buttonColor: '#ff6b6b',
-    buttonBottomPosition: 20,
-    buttonLeftPosition: 50,
-    tooltipText: 'Red button',
-    tooltipTextSize: 12,
-    tooltipTextColor: '#000000',
-    tooltipBackgroundColor: '#FFFFFF',
-    tooltipTimeout: 3000,
-  } as any,
+    historyUIConfig: {
+      ...baseHistoryUIConfig,
+      buttonColor: '#ff6b6b',
+      tooltipText: 'Red button',
+    },
+  },
 };
 
 export const CustomPosition: Story = {
   render: (args) => <HistoryButtonWrapper {...args} />,
   args: {
-    enabled: true,
     show: true,
-    buttonSize: 40,
-    buttonColor: '#415c77',
-    buttonBottomPosition: 50,
-    buttonLeftPosition: 50,
-    tooltipText: 'Higher position',
-    tooltipTextSize: 12,
-    tooltipTextColor: '#000000',
-    tooltipBackgroundColor: '#FFFFFF',
-    tooltipTimeout: 3000,
-  } as any,
+    historyUIConfig: {
+      ...baseHistoryUIConfig,
+      buttonBottomPosition: 50,
+      tooltipText: 'Higher position',
+    },
+  },
 };
 
 export const CustomTooltipStyle: Story = {
   render: (args) => <HistoryButtonWrapper {...args} />,
   args: {
-    enabled: true,
     show: true,
-    buttonSize: 40,
-    buttonColor: '#415c77',
-    buttonBottomPosition: 20,
-    buttonLeftPosition: 50,
-    tooltipText: 'Custom styled tooltip',
-    tooltipTextSize: 14,
-    tooltipTextColor: '#ffffff',
-    tooltipBackgroundColor: '#333333',
-    tooltipTimeout: 3000,
-  } as any,
+    historyUIConfig: {
+      ...baseHistoryUIConfig,
+      tooltipText: 'Custom styled tooltip',
+      tooltipTextSize: 14,
+      tooltipTextColor: '#ffffff',
+      tooltipBackgroundColor: '#333333',
+    },
+  },
 };
 
 export const LongTooltipText: Story = {
   render: (args) => <HistoryButtonWrapper {...args} />,
   args: {
-    enabled: true,
     show: true,
-    buttonSize: 40,
-    buttonColor: '#415c77',
-    buttonBottomPosition: 20,
-    buttonLeftPosition: 50,
-    tooltipText: 'This is a longer tooltip text that demonstrates how the component handles multiple lines of text',
-    tooltipTextSize: 12,
-    tooltipTextColor: '#000000',
-    tooltipBackgroundColor: '#FFFFFF',
-    tooltipTimeout: 5000,
-  } as any,
+    historyUIConfig: {
+      ...baseHistoryUIConfig,
+      tooltipText: 'This is a longer tooltip text that demonstrates how the component handles multiple lines of text',
+      tooltipTimeout: 5000,
+    },
+  },
 };
 
 export const Hidden: Story = {
-  render: (args: any) => {
-    const buttonBottomPosition = args.buttonBottomPosition ?? 20;
-    const buttonLeftPosition = args.buttonLeftPosition ?? 50;
-    const { buttonBottomPosition: _, buttonLeftPosition: __, ...historyButtonProps } = args;
-
+  render: (args) => {
+    const buttonBottomPosition = args.historyUIConfig.buttonBottomPosition;
+    const buttonLeftPosition = args.historyUIConfig.buttonLeftPosition;
     return (
       <div
         style={{
@@ -220,14 +196,14 @@ export const Hidden: Story = {
           overflow: 'hidden',
         }}
       >
-        {args.enabled && args.show && (
+        {args.historyUIConfig.enabled && args.show && (
           <Positioned
             x={`${buttonLeftPosition}%`}
             y={`${100 - buttonBottomPosition}%`}
             centered
             zIndex={1000}
           >
-            <HistoryButton {...historyButtonProps} />
+            <HistoryButton historyUIConfig={args.historyUIConfig} show={args.show} />
           </Positioned>
         )}
         <div
@@ -246,26 +222,15 @@ export const Hidden: Story = {
     );
   },
   args: {
-    enabled: true,
     show: false,
-    buttonSize: 40,
-    buttonColor: '#415c77',
-    buttonBottomPosition: 20,
-    buttonLeftPosition: 50,
-    tooltipText: 'View your swipe history',
-    tooltipTextSize: 12,
-    tooltipTextColor: '#000000',
-    tooltipBackgroundColor: '#FFFFFF',
-    tooltipTimeout: 3000,
-  } as any,
+    historyUIConfig: baseHistoryUIConfig,
+  },
 };
 
 export const Disabled: Story = {
-  render: (args: any) => {
-    const buttonBottomPosition = args.buttonBottomPosition ?? 20;
-    const buttonLeftPosition = args.buttonLeftPosition ?? 50;
-    const { buttonBottomPosition: _, buttonLeftPosition: __, ...historyButtonProps } = args;
-
+  render: (args) => {
+    const buttonBottomPosition = args.historyUIConfig.buttonBottomPosition;
+    const buttonLeftPosition = args.historyUIConfig.buttonLeftPosition;
     return (
       <div
         style={{
@@ -279,14 +244,14 @@ export const Disabled: Story = {
           overflow: 'hidden',
         }}
       >
-        {args.enabled && args.show && (
+        {args.historyUIConfig.enabled && args.show && (
           <Positioned
             x={`${buttonLeftPosition}%`}
             y={`${100 - buttonBottomPosition}%`}
             centered
             zIndex={1000}
           >
-            <HistoryButton {...historyButtonProps} />
+            <HistoryButton historyUIConfig={args.historyUIConfig} show={args.show} />
           </Positioned>
         )}
         <div
@@ -305,16 +270,10 @@ export const Disabled: Story = {
     );
   },
   args: {
-    enabled: false,
     show: true,
-    buttonSize: 40,
-    buttonColor: '#415c77',
-    buttonBottomPosition: 20,
-    buttonLeftPosition: 50,
-    tooltipText: 'View your swipe history',
-    tooltipTextSize: 12,
-    tooltipTextColor: '#000000',
-    tooltipBackgroundColor: '#FFFFFF',
-    tooltipTimeout: 3000,
-  } as any,
+    historyUIConfig: {
+      ...baseHistoryUIConfig,
+      enabled: false,
+    },
+  },
 };
