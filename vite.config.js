@@ -194,6 +194,11 @@ var SWIPEFINDER_DISABLE_AUTO_UNMUTE = ${process.env.SWIPEFINDER_DISABLE_AUTO_UNM
     {
       name: 'generate-env-js',
       closeBundle() {
+        // Skip env.js generation for Storybook builds
+        if (process.env.STORYBOOK === 'true') {
+          return;
+        }
+
         // Generate env.js with actual environment variables for build
         const envContent = `var SWIPEFINDER_BACKEND_URL = '${process.env.SWIPEFINDER_BACKEND_URL || 'http://localhost:3000'}';
 var SWIPEFINDER_CAMPAIGN_MONITOR_URL = '${process.env.SWIPEFINDER_CAMPAIGN_MONITOR_URL || 'https://swipefinder-campaign-monitor.dev-50f.workers.dev'}';
@@ -201,8 +206,12 @@ var SWIPEFINDER_CAMPAIGN_ID = '${process.env.SWIPEFINDER_CAMPAIGN_ID || ''}';
 var SWIPEFINDER_CAMPAIGN_VERIFY_CONSENT = ${process.env.SWIPEFINDER_CAMPAIGN_VERIFY_CONSENT === 'true' ? 'true' : 'false'};
 var SWIPEFINDER_SHOW_TOUCH_STATS = ${process.env.SWIPEFINDER_SHOW_TOUCH_STATS === 'true' ? 'true' : 'false'};
 var SWIPEFINDER_DISABLE_AUTO_UNMUTE = ${process.env.SWIPEFINDER_DISABLE_AUTO_UNMUTE === 'true' ? 'true' : 'false'};`;
-        
-        const destPath = resolve(__dirname, 'dist/env.js');
+
+        const distDir = resolve(__dirname, 'dist');
+        if (!fs.existsSync(distDir)) {
+          fs.mkdirSync(distDir, { recursive: true });
+        }
+        const destPath = resolve(distDir, 'env.js');
         fs.writeFileSync(destPath, envContent);
         console.log('✅ env.js generated with environment variables');
       }
