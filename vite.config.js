@@ -137,11 +137,16 @@ const sdkConfig = {
     },
     cssMinify: true,
     rollupOptions: {
-      // Don't externalize any dependencies - bundle everything including React/ReactDOM
-      external: [],
+      // Externalize React and ReactDOM - they should be provided by the consumer
+      external: ['react', 'react-dom', 'react/jsx-runtime'],
       output: {
         // Ensure everything is in one bundle
         manualChunks: undefined,
+        globals: {
+          'react': 'React',
+          'react-dom': 'ReactDOM',
+          'react/jsx-runtime': 'ReactJSXRuntime'
+        }
       }
     }
   },
