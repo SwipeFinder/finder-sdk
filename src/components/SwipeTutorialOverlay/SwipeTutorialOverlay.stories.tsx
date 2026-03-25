@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { SwipeTutorialOverlay } from './SwipeTutorialOverlay';
 import { motion } from 'motion/react';
+import { defaultFeedUIConfig } from '../../../storybook/fixtures';
 
 const meta: Meta<typeof SwipeTutorialOverlay> = {
   title: 'Components/SwipeTutorialOverlay',
@@ -15,105 +16,63 @@ const meta: Meta<typeof SwipeTutorialOverlay> = {
 export default meta;
 type Story = StoryObj<typeof SwipeTutorialOverlay>;
 
-export const Default: Story = {
-  render: (args) => {
-    const [cardX, setCardX] = useState(0);
-
-    return (
-      <div
-        style={{
-          position: 'relative',
-          width: '100%',
-          height: '600px',
-          backgroundColor: '#1a1a1a',
-          backgroundImage:
-            'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-          borderRadius: '8px',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Simulated card that moves with the hand */}
-        <motion.div
-          style={{
-            position: 'absolute',
-            width: '80%',
-            height: '80%',
-            left: '10%',
-            top: '10%',
-            backgroundColor: 'white',
-            borderRadius: '12px',
-            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.3)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '24px',
-            color: '#333',
-            x: cardX,
-          }}
-        >
-          Card Content
-        </motion.div>
-        <SwipeTutorialOverlay
-          {...args}
-          onCardMove={(x) => setCardX(x)}
-        />
-      </div>
-    );
+const baseArgs = {
+  swipeOptions: {
+    right: { enabled: true, gesture: true, label: 'YES' },
+    left: { enabled: true, gesture: true, label: 'NO' },
   },
+  tutorialUiConfig: defaultFeedUIConfig.tutorial,
+};
+
+export const Default: Story = {
+  render: (args) => (
+    <div
+      style={{
+        position: 'relative',
+        width: '100%',
+        height: '600px',
+        backgroundColor: '#1a1a1a',
+        backgroundImage:
+          'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        borderRadius: '8px',
+        overflow: 'hidden',
+      }}
+    >
+      <SwipeTutorialOverlay
+        {...args}
+      />
+    </div>
+  ),
   args: {
-    animationDuration: 3000,
-    startDelay: 500,
+    ...baseArgs,
   },
 };
 
-export const WithCustomTiming: Story = {
-  render: (args) => {
-    const [cardX, setCardX] = useState(0);
-
-    return (
-      <div
-        style={{
-          position: 'relative',
-          width: '100%',
-          height: '600px',
-          backgroundColor: '#1a1a1a',
-          backgroundImage:
-            'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-          borderRadius: '8px',
-          overflow: 'hidden',
-        }}
-      >
-        <motion.div
-          style={{
-            position: 'absolute',
-            width: '80%',
-            height: '80%',
-            left: '10%',
-            top: '10%',
-            backgroundColor: 'white',
-            borderRadius: '12px',
-            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.3)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '24px',
-            color: '#333',
-            x: cardX,
-          }}
-        >
-          Card Content
-        </motion.div>
-        <SwipeTutorialOverlay
-          {...args}
-          onCardMove={(x) => setCardX(x)}
-        />
-      </div>
-    );
-  },
+export const WithCustomLabels: Story = {
+  render: (args) => (
+    <div
+      style={{
+        position: 'relative',
+        width: '100%',
+        height: '600px',
+        backgroundColor: '#1a1a1a',
+        backgroundImage:
+          'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        borderRadius: '8px',
+        overflow: 'hidden',
+      }}
+    >
+      <SwipeTutorialOverlay
+        {...args}
+      />
+    </div>
+  ),
   args: {
-    visible: true,
-    animationDuration: 2000,
-    startDelay: 1000,
+    ...baseArgs,
+    swipeOptions: {
+      right: { enabled: true, gesture: true, label: 'LIKE' },
+      left: { enabled: true, gesture: true, label: 'PASS' },
+    },
   },
 };
 
@@ -131,38 +90,17 @@ export const WithoutCardMovement: Story = {
         overflow: 'hidden',
       }}
     >
-      <div
-        style={{
-          position: 'absolute',
-          width: '80%',
-          height: '80%',
-          left: '10%',
-          top: '10%',
-          backgroundColor: 'white',
-          borderRadius: '12px',
-          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.3)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: '24px',
-          color: '#333',
-        }}
-      >
-        Card Content (Static)
-      </div>
-      <SwipeTutorialOverlay 
-        {...args} 
+      <SwipeTutorialOverlay
+        {...args}
       />
     </div>
   ),
   args: {
-    visible: true,
-    animationDuration: 3000,
-    startDelay: 500,
+    ...baseArgs,
   },
 };
 
-export const Hidden: Story = {
+export const WithCustomHandStyle: Story = {
   render: (args) => (
     <div
       style={{
@@ -176,37 +114,24 @@ export const Hidden: Story = {
         overflow: 'hidden',
       }}
     >
-      <div
-        style={{
-          position: 'absolute',
-          width: '80%',
-          height: '80%',
-          left: '10%',
-          top: '10%',
-          backgroundColor: 'white',
-          borderRadius: '12px',
-          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.3)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: '24px',
-          color: '#333',
-        }}
-      >
-        Card Content (Overlay Hidden)
-      </div>
       <SwipeTutorialOverlay {...args} />
     </div>
   ),
   args: {
-    visible: false,
+    ...baseArgs,
+    tutorialUiConfig: {
+      ...defaultFeedUIConfig.tutorial,
+      size: 180,
+      color: '#00E5FF',
+      opacity: 100,
+      verticalPosition: 60,
+    },
   },
 };
 
-export const ToggleVisibility: Story = {
+export const WithCycleCallback: Story = {
   render: (args) => {
-    const [visible, setVisible] = useState(true);
-    const [cardX, setCardX] = useState(0);
+    const [cycles, setCycles] = useState(0);
 
     return (
       <div
@@ -221,56 +146,31 @@ export const ToggleVisibility: Story = {
           overflow: 'hidden',
         }}
       >
-        <motion.div
-          style={{
-            position: 'absolute',
-            width: '80%',
-            height: '80%',
-            left: '10%',
-            top: '10%',
-            backgroundColor: 'white',
-            borderRadius: '12px',
-            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.3)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '24px',
-            color: '#333',
-            x: cardX,
-          }}
-        >
-          Card Content
-        </motion.div>
+
         <SwipeTutorialOverlay
           {...args}
-          visible={visible}
-          onCardMove={(x) => setCardX(x)}
+          onAnimationCycleComplete={() => setCycles((prev) => prev + 1)}
         />
-        <button
-          onClick={() => setVisible(!visible)}
+        <div
           style={{
             position: 'absolute',
             bottom: '20px',
             left: '50%',
             transform: 'translateX(-50%)',
-            padding: '10px 20px',
-            backgroundColor: visible ? '#ff4444' : '#44ff44',
+            padding: '10px 14px',
+            backgroundColor: 'rgba(0, 0, 0, 0.65)',
             color: 'white',
-            border: 'none',
             borderRadius: '8px',
-            cursor: 'pointer',
-            fontSize: '16px',
-            fontWeight: 'bold',
+            fontSize: '14px',
             zIndex: 1000,
           }}
         >
-          {visible ? 'Hide Overlay' : 'Show Overlay'}
-        </button>
+          Completed cycles: {cycles}
+        </div>
       </div>
     );
   },
   args: {
-    animationDuration: 3000,
-    startDelay: 500,
+    ...baseArgs,
   },
 };
