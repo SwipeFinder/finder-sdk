@@ -45,26 +45,6 @@ The SDK build bundles everything (including React) so it works anywhere — plai
 </script>
 ```
 
-### React Component
-
-For React apps — uses your app's React instance (no duplicate React bundle).
-
-```bash
-npm install @swipefindercom/finder-sdk react react-dom
-```
-
-```tsx
-import { SwipeFinder } from '@swipefindercom/finder-sdk/react';
-
-function App() {
-  return (
-    <SwipeFinder
-      backendUrl="https://api.swipefinder.com"
-      finderId="your-finder-id"
-    />
-  );
-}
-```
 
 ## API
 
@@ -78,27 +58,18 @@ function App() {
 
 Returns a `() => void` cleanup function that unmounts the widget.
 
-### `<SwipeFinder />` (React)
-
-| Prop         | Type     | Required | Description                        |
-| ------------ | -------- | -------- | ---------------------------------- |
-| `backendUrl` | `string` | ✅       | Backend API URL                    |
-| `finderId`   | `string` | ✅       | Finder identifier                  |
-| `className`  | `string` | ❌       | Additional CSS class               |
-
 ## Builds
 
 | Entry                   | Format    | React bundled? | Use case                        |
 | ----------------------- | --------- | -------------- | ------------------------------- |
 | `@swipefindercom/finder-sdk`        | ESM / UMD | ✅ Yes         | Vanilla JS, Vue, Angular, etc.  |
-| `@swipefindercom/finder-sdk/react`  | ESM / CJS | ❌ Peer dep    | React apps                      |
 
 ## Development
 
 ```bash
 npm run dev            # Dev server on :3010
 npm run storybook      # Storybook on :6006
-npm run build:all      # Build SDK + React + types
+npm run build:all      # Build SDK + types
 npm run test:e2e       # Playwright E2E tests
 ```
 

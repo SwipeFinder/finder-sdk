@@ -156,64 +156,11 @@ const sdkConfig = {
   },
 };
 
-// React component build config - externalizes React so consuming apps provide their own
-const reactConfig = {
-  root: 'src',
-  publicDir: '../public',
-  base: './',
-  define: {
-    'process.env.NODE_ENV': JSON.stringify('production'),
-  },
-  build: {
-    outDir: '../dist',
-    emptyOutDir: false,
-    lib: {
-      entry: resolve(__dirname, 'src/sdk/react.tsx'),
-      name: 'SwipeFinderReact',
-      formats: ['es', 'cjs'],
-      fileName: (format) => `finder-sdk-react.${format === 'es' ? 'esm' : 'cjs'}.js`,
-    },
-    cssCodeSplit: false,
-    minify: 'terser',
-    terserOptions: {
-      compress: {
-        drop_console: true,
-        drop_debugger: true
-      },
-      format: {
-        comments: false
-      }
-    },
-    cssMinify: true,
-    rollupOptions: {
-      // Externalize React - consuming app must provide it
-      external: ['react', 'react-dom', 'react/jsx-runtime'],
-      output: {
-        globals: {
-          react: 'React',
-          'react-dom': 'ReactDOM',
-          'react/jsx-runtime': 'jsxRuntime',
-        },
-        manualChunks: undefined,
-      }
-    }
-  },
-};
 
 // Export config based on build mode
 export default defineConfig(({ command, mode }) => {
   // Check if building SDK via environment variable or command
   const isSdkBuild = process.env.BUILD_SDK === 'true' || process.argv.includes('--sdk');
-  const isReactBuild = process.env.BUILD_REACT === 'true' || process.argv.includes('--react');
-  
-  if (isReactBuild) {
-    return {
-      ...reactConfig,
-      plugins: [
-        injectCssPlugin(),
-      ],
-    };
-  }
 
   if (isSdkBuild) {
     return {

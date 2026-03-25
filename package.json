@@ -1,6 +1,6 @@
 {
   "name": "@swipefindercom/finder-sdk",
-  "version": "1.0.7",
+  "version": "1.0.13",
   "description": "SwipeFinder SDK — embed interactive swipeable card feeds on any website or React app",
   "license": "MIT",
   "author": "SwipeFinder <dev@swipefinder.com>",
@@ -31,18 +31,11 @@
       "types": "./dist/types/sdk/index.d.ts",
       "import": "./dist/finder-sdk.esm.js",
       "require": "./dist/finder-sdk.umd.js"
-    },
-    "./react": {
-      "types": "./dist/types/sdk/react.d.ts",
-      "import": "./dist/finder-sdk-react.esm.js",
-      "require": "./dist/finder-sdk-react.cjs.js"
     }
   },
   "files": [
     "dist/finder-sdk.esm.js",
     "dist/finder-sdk.umd.js",
-    "dist/finder-sdk-react.esm.js",
-    "dist/finder-sdk-react.cjs.js",
     "dist/types",
     "README.md",
     "LICENSE"
@@ -54,9 +47,8 @@
   "scripts": {
     "build": "vite build",
     "build:sdk": "BUILD_SDK=true vite build",
-    "build:react": "BUILD_REACT=true vite build",
     "build:types": "tsc --project tsconfig.build.json",
-    "build:all": "BUILD_SDK=true vite build && BUILD_REACT=true vite build && npm run build:types",
+    "build:all": "BUILD_SDK=true vite build && npm run build:types",
     "prepublishOnly": "npm run build:all",
     "start": "vite preview",
     "dev": "vite --port 3010",
@@ -93,17 +85,5 @@
   "dependencies": {
     "classnames": "^2.5.1",
     "hls-video-element": "^1.5.11"
-  },
-  "peerDependencies": {
-    "react": "^18.0.0",
-    "react-dom": "^18.0.0"
-  },
-  "peerDependenciesMeta": {
-    "react": {
-      "optional": true
-    },
-    "react-dom": {
-      "optional": true
-    }
   }
 }
