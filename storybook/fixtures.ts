@@ -97,7 +97,14 @@ export const defaultFeedUIConfig: FinderUIConfig = {
     textSize: 12,
     buttonsSpread: 100,
     positionRight: 8,
-    positionTop: 50,
+    positionTop: 50
+  },
+  tutorial: {
+    enabled: true,
+    size: 150,
+    color: '#FFFFFF',
+    opacity: 80,
+    verticalPosition: 50,
   },
   navigationDemoTooltip: {
     enabled: true,

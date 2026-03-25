@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, ReactNode, useEffect } from 'react';
+import { useData } from './DataContext';
 
 interface UIContextType {
   // State
@@ -7,7 +8,7 @@ interface UIContextType {
   ctaTooltipVisible: boolean;
   selectedCategories: string[];
   logoVisible: boolean;
-  
+  tutorialVisible: boolean;
   // Actions
   showButtons: () => void;
   hideButtons: () => void;
@@ -17,6 +18,8 @@ interface UIContextType {
   hideCtaTooltip: () => void;
   setSelectedCategories: (categories: string[]) => void;
   toggleLogo: (visible: boolean) => void;
+  showTutorial: () => void;
+  hideTutorial: () => void;
 }
 
 const UIContext = createContext<UIContextType | undefined>(undefined);
@@ -26,11 +29,25 @@ interface UIProviderProps {
 }
 
 export const UIProvider: React.FC<UIProviderProps> = ({ children }) => {
+  const { finder } = useData();
   const [buttonsVisible, setButtonsVisible] = useState<boolean>(false);
   const [summaryVisible, setSummaryVisible] = useState<boolean>(false);
   const [ctaTooltipVisible, setCtaTooltipVisible] = useState<boolean>(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [logoVisible, setLogoVisible] = useState<boolean>(true);
+  const [tutorialVisible, setTutorialVisible] = useState<boolean>(false);
+
+  useEffect(() => {
+    console.log('finder?.navigation?.tutorial', finder?.tutorial);
+    setTutorialVisible(finder?.tutorial?.enabled ?? false);
+  }, [
+    finder?.tutorial?.enabled,
+    finder?.tutorial?.size,
+    finder?.tutorial?.color,
+    finder?.tutorial?.opacity
+  ]);
+
+  console.log('tutorialVisible3', tutorialVisible);
 
   const showButtons = useCallback(() => {
     setButtonsVisible(true);
@@ -60,12 +77,21 @@ export const UIProvider: React.FC<UIProviderProps> = ({ children }) => {
     setLogoVisible(visible);
   }, []);
 
+  const showTutorial = useCallback(() => {
+    setTutorialVisible(true);
+  }, []);
+
+  const hideTutorial = useCallback(() => {
+    setTutorialVisible(false);
+  }, []);
+
   const value: UIContextType = {
     buttonsVisible,
     summaryVisible,
     ctaTooltipVisible,
     selectedCategories,
     logoVisible,
+    tutorialVisible,
     showButtons,
     hideButtons,
     showSummary,
@@ -74,6 +100,8 @@ export const UIProvider: React.FC<UIProviderProps> = ({ children }) => {
     hideCtaTooltip,
     setSelectedCategories,
     toggleLogo,
+    showTutorial,
+    hideTutorial,
   };
 
   return <UIContext.Provider value={value}>{children}</UIContext.Provider>;

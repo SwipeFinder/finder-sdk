@@ -14,6 +14,7 @@ import { Card } from '../../types/card';
 import { Category } from '../../types/category';
 import { CardsCounterUIConfig, NavigationUIConfig, SummaryUIConfig, LogoUIConfig, HistoryUIConfig, FiltersUIConfig, VolumeControlUIConfig, FinderUIConfig } from '../../types/FeedUIConfig';
 import styles from './InteractiveFeed.module.css';
+import { useUI } from '../../contexts/UIContext';
 
 export interface InteractiveFeedProps extends Omit<
   SwipeableFeedProps,
@@ -29,6 +30,7 @@ export interface InteractiveFeedProps extends Omit<
   | 'sendSwipeEvent'
   | 'sendImpressionEvent'
   | 'startCardImpression'
+  | 'tutorialVisible'
 > {
   /** Cards to display */
   cards: Card[];
@@ -84,13 +86,11 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   onFilterChange,
   onAllCardsSwiped,
   onCardSwiped,
-  initialMuted = true,
   cardsCounterUIConfig,
   navigationUIConfig,
   summaryUIConfig,
   logoUIConfig,
-  className = '',
-  id,
+  id
 }) => {
   const { 
     currentCardIndex, 
@@ -118,6 +118,8 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
     sendImpressionEvent,
     startCardImpression,
   } = useMonitoring();
+
+  const { tutorialVisible, hideTutorial } = useUI();
 
   useEffect(() => {
     if (logoUIConfig?.url && logoUIConfig.autoHideTimeout > 0) {
@@ -189,6 +191,8 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         isMuted={isMuted}
         volume={volume}
         currentCardIndex={currentCardIndex}
+        tutorialVisible={tutorialVisible}
+        hideTutorial={hideTutorial}
         setCurrentCardIndex={setCurrentCardIndex}
         addSwipeToHistory={addSwipeToHistory}
         setIsAnimating={setIsAnimating}

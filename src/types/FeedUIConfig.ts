@@ -133,6 +133,20 @@ export interface LogoUIConfig {
 	autoHideTimeout: number;
 }
 
+export interface TutorialUIConfig {
+  /** Whether tutorial is enabled - default is true */
+  enabled: boolean;
+  /** Tutorial hand size in pixels - default is 80 */
+  size: number;
+  /** Tutorial hand color - default is '#FFFFFF' */
+  color: string;
+  /** Tutorial hand transparency - default is 100 */
+  opacity: number;
+
+  /** Tutorial vertical position in percentage - default is 50 */
+  verticalPosition: number;
+}
+
 export interface NavigationUIConfig {
   type: 'vertical-emojis' | 'side-emojis' | 'side-arrows';
 
@@ -248,4 +262,7 @@ export interface FinderUIConfig {
 
   /** Card UI configuration */
   card: CardUIConfig;
+
+  /** Tutorial UI configuration */
+  tutorial: TutorialUIConfig;
 }

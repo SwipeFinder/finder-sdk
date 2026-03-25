@@ -30,6 +30,8 @@ export interface SwipeableFeedProps {
   volume?: number;
   /** Current card index */
   currentCardIndex: number;
+  /** Show tutorial */
+  tutorialVisible: boolean;
   /** Set current card index */
   setCurrentCardIndex: (index: number) => void;
   /** Add swipe to history */
@@ -50,14 +52,10 @@ export interface SwipeableFeedProps {
   onAllCardsSwiped?: () => void;
   /** Callback when a card is swiped */
   onCardSwiped?: (card: Card, direction: SwipeDirection) => void;
-  /** Whether swipe tutorial overlay is enabled */
-  swipeTutorialEnabled?: boolean;
-  /** Swipe tutorial animation duration in milliseconds */
-  swipeTutorialDuration?: number;
-  /** Swipe tutorial start delay in milliseconds */
-  swipeTutorialStartDelay?: number;
   /** Container element ID */
   id?: string;
+  /** Callback when tutorial animation cycle is complete */
+  hideTutorial?: () => void;
 }
 
 /**
@@ -73,6 +71,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   isMuted = true,
   volume = 0.5,
   currentCardIndex,
+  tutorialVisible,
   setCurrentCardIndex,
   addSwipeToHistory,
   setIsAnimating,
@@ -83,10 +82,8 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   startCardImpression,
   onAllCardsSwiped,
   onCardSwiped,
-  swipeTutorialEnabled = false,
-  swipeTutorialDuration = 3000,
-  swipeTutorialStartDelay = 500,
   id = 'swipeableFeed',
+  hideTutorial,
 }) => {
   const [hasSwipedOnce, setHasSwipedOnce] = useState(false);
   const [swipeDirection, setSwipeDirection] = useState<'left' | 'right' | 'up' | 'down' | null>(null);
@@ -94,6 +91,10 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   const [tutorialXOffset, setTutorialXOffset] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const finishTutorial = useCallback(() => {
+    setTutorialXOffset(0);
+    hideTutorial?.();
+  }, [hideTutorial]);
   // Helper function to setup video playback
   const setupVideoPlayback = useCallback(async (videoElement: HTMLVideoElement | HTMLImageElement | null): Promise<void> => {
     if (!videoElement) return;
@@ -188,10 +189,10 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     // Move to next card after animation completes
     setTimeout(() => {
       const nextIndex = currentCardIndex + 1;
-      
+
       // Clear swipe direction
       setSwipeDirection(null);
-      
+
       // Check if we've reached the end
       if (nextIndex >= cards.length) {
         setIsAnimating(false);
@@ -203,7 +204,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
       // Check if next card is ready before making it active
       const nextCard = cards[nextIndex];
       const isNextCardReady = nextCard ? (isCardReady[nextIndex] ?? false) : true;
-      
+
       // If card is not ready yet, wait for it to be ready (with timeout)
       if (!isNextCardReady && nextCard) {
         // Wait for card to be ready (with timeout)
@@ -214,7 +215,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
             setCurrentCardIndex(nextIndex);
             return;
           }
-          
+
           const ready = isCardReady[nextIndex] ?? false;
           if (ready) {
             setIsAnimating(false);
@@ -235,7 +236,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
         if (nextCard?.id) {
           startCardImpression(nextCard.id);
           sendImpressionEvent(nextCard.id);
-          
+
           // Setup video playback for next card if it's a video
           if (nextCard.type === 'video' && nextCard.videoUrl) {
             // Find the video element for the next card
@@ -315,7 +316,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   // Handle play requested callback - only play if card is active
   const handlePlayRequested = useCallback((element: HTMLVideoElement | null, cardId?: string) => {
     if (!element) return;
-    
+
     // Only play if this is the active card
     const currentCard = cards[currentCardIndex];
     if (currentCard && cardId === currentCard.id) {
@@ -335,7 +336,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   // Mark image cards as ready immediately when rendered (they don't have async loading)
   // Use a ref to track which cards we've already marked to prevent infinite loops
   const markedCardsRef = useRef<Set<number>>(new Set());
-  
+
   useEffect(() => {
     displayedCards.forEach((card, index) => {
       const cardIndex = currentCardIndex + index;
@@ -346,7 +347,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
         setIsCardReady(prev => ({ ...prev, [cardIndex]: true }));
       }
     });
-    
+
     // Clean up marked cards that are no longer in view
     const visibleIndices = new Set(
       displayedCards.map((_, index) => currentCardIndex + index)
@@ -594,7 +595,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   }
 
   return (
-    <div ref={containerRef} className={styles.swipeableFeed} id={id}>
+    <div ref={containerRef} className={styles.swipeableFeed} id={id} onMouseDown={finishTutorial} onTouchStart={finishTutorial}>
       <div className={styles.swipeableFeedCards}>
         {displayedCards.map((card, index) => {
           const cardIndex = currentCardIndex + index;
@@ -630,17 +631,14 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
         })}
       </div>
       {renderButtons()}
-      {/* Swipe Tutorial Overlay - only show on active card, when enabled, and before first swipe */}
-      {swipeTutorialEnabled && 
-       hasMoreCards && 
-       !hasSwipedOnce && 
-       displayedCards.length > 0 && (
+
+      {tutorialVisible && (
         <div className={styles.swipeTutorialContainer}>
           <SwipeTutorialOverlay
-            visible={true}
             onCardMove={handleTutorialCardMove}
-            animationDuration={swipeTutorialDuration}
-            startDelay={swipeTutorialStartDelay}
+            swipeOptions={swipeOptions}
+            tutorialUiConfig={finderUiConfig.tutorial}
+            onAnimationCycleComplete={finishTutorial}
           />
         </div>
       )}

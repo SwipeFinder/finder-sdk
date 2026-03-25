@@ -61,7 +61,6 @@ export const Default: Story = {
     );
   },
   args: {
-    visible: true,
     animationDuration: 3000,
     startDelay: 500,
   },

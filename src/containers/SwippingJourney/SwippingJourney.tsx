@@ -40,7 +40,6 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
   const { noMoreCards, getCardsByDirection, swipeHistory } = useAppState();
   const [showSummary, setShowSummary] = useState(false);
 
-
   const finderOverrride = finderUiConfig ?? finder;
 
   // Handle when all cards are swiped
