@@ -31,7 +31,6 @@ export default meta;
 type Story = StoryObj<StoryArgs>;
 
 const renderContainer = (args: StoryArgs) => {
-  console.log('renderContainer', args.cards);
   const mainBootstrapProps: MainBootstrapProps = {
     backendUrl: args.backendUrl,
     finderId: args.finderId,

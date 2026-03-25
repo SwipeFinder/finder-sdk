@@ -5,7 +5,6 @@ import { UIProvider } from './UIContext';
 import { MonitoringProvider } from './MonitoringContext';
 import { MonitorService } from '../services/MonitorService';
 import { DataService } from '../services/DataService';
-import { ApiResponse } from '../types/api';
 
 /**
  * AppProviders - Wraps all context providers in the correct order
@@ -19,8 +18,6 @@ export interface AppProvidersProps {
   backendUrl: string;
   /** Finder ID */
   finderId: string;
-  /** Pre-loaded data matching the API response structure. When provided, no API call is made. */
-  data?: ApiResponse;
 }
 
 export const AppProviders: React.FC<AppProvidersProps> = ({ 
@@ -29,14 +26,12 @@ export const AppProviders: React.FC<AppProvidersProps> = ({
   dataService,
   backendUrl,
   finderId,
-  data,
 }) => {
   return (
     <DataProvider 
       dataService={dataService} 
       finderId={finderId}
       backendUrl={backendUrl}
-      data={data}
     >
       <AppStateProvider>
         <UIProvider>
