@@ -76,7 +76,6 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   cards: initialCards,
   categories = [],
   finderUiConfig,
-  buttonStyle = 'vertical-emojis',
   maxVisibleCards = 2,
   volumeControlUIConfig,
   historyUIConfig,
@@ -186,7 +185,6 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
       <SwipeableFeed
         cards={filteredCards}
         finderUiConfig={finderUiConfig}
-        buttonStyle={buttonStyle}
         maxVisibleCards={maxVisibleCards}
         isMuted={isMuted}
         volume={volume}

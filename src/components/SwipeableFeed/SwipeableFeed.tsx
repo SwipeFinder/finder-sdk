@@ -13,7 +13,7 @@ import styles from './SwipeableFeed.module.css';
 import { SwipeDirection } from '../../types/swipe';
 import { FinderUIConfig } from '../../types/FeedUIConfig';
 
-export type ButtonStyle = 'vertical-emojis' | 'side-emojis' | 'side-arrows';
+export type ButtonStyle = 'vertical-emojis' | 'side-emojis' | 'side-arrows' | 'none';
 
 export interface SwipeableFeedProps {
   /** Cards to display */
@@ -66,7 +66,6 @@ export interface SwipeableFeedProps {
 export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   cards,
   finderUiConfig,
-  buttonStyle = 'vertical-emojis',
   maxVisibleCards = 2,
   isMuted = true,
   volume = 0.5,
@@ -388,6 +387,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   // Prepare button configurations based on button style
   const buttonConfig = useMemo(() => {
     const baseConfig = {
+      buttonStyle: finderUiConfig.navigation.type,
       tooltipText: finderUiConfig.navigationDemoTooltip.text,
       tooltipTextColor: finderUiConfig.navigationDemoTooltip.textColor,
       tooltipTextSize: finderUiConfig.navigationDemoTooltip.textSize,
@@ -401,7 +401,10 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
       onFirstSwipe: () => setHasSwipedOnce(true),
     };
 
-    switch (buttonStyle) {
+    switch (baseConfig.buttonStyle) {
+      case 'none':
+        return null;
+
       case 'vertical-emojis': {
         const buttons: VerticalEmojisButton[] = [
           {
@@ -541,7 +544,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
         return null;
     }
   }, [
-    buttonStyle,
+    finderUiConfig.navigation.type,
     finderUiConfig.navigation.options,
     swipeOptions,
     handleButtonClick,

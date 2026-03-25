@@ -121,6 +121,26 @@ export const SideArrows: Story = {
   },
 };
 
+export const NoButtons: Story = {
+  render: renderContainer,
+  args: {
+    cards: sampleCards,
+    finderUiConfig: {
+      ...defaultFeedUIConfig,
+      navigation: {
+        ...defaultFeedUIConfig.navigation,
+        type: 'none',
+      },
+    },
+    buttonStyle: 'none',
+    maxVisibleCards: 2,
+    isMuted: true,
+    volume: 0.5,
+    onCardSwiped: fn(),
+    onAllCardsSwiped: fn(),
+  },
+};
+
 export const WithTooltip: Story = {
   render: renderContainer,
   args: {

@@ -148,7 +148,7 @@ export interface TutorialUIConfig {
 }
 
 export interface NavigationUIConfig {
-  type: 'vertical-emojis' | 'side-emojis' | 'side-arrows';
+  type: 'vertical-emojis' | 'side-emojis' | 'side-arrows' | 'none';
 
   /** Swipeoptions */
   options: {
