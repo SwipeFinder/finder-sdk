@@ -74,9 +74,6 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     }
   }, [dataService, finderId, backendUrl]);
 
-  /**
-   * Auto-load finder on mount.
-   */
   useEffect(() => {
     loadFinder();
   }, [loadFinder]);

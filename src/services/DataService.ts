@@ -4,47 +4,9 @@ import { ApiResponse } from '../types/api';
 import { FinderUIConfig } from '../types/FeedUIConfig';
 
 /**
- * Map API response fields to internal Card type.
- * API returns 'image' and 'video' fields, but Card type expects 'imageUrl' and 'videoUrl'.
- */
-function mapApiCards(cards: any[]): Card[] {
-  return cards.map((card: any) => {
-    if (card.type === 'image') {
-      const { image, ...rest } = card;
-      return {
-        ...rest,
-        imageUrl: image || card.imageUrl || '',
-      };
-    } else if (card.type === 'video') {
-      const { video, ...rest } = card;
-      return {
-        ...rest,
-        videoUrl: video || card.videoUrl || '',
-      };
-    }
-    return card;
-  });
-}
-
-/**
  * DefaultDataService - Default implementation
  */
 export class DataService {
-  /**
-   * Process raw ApiResponse into internal data structures
-   */
-  processApiResponse(apiData: ApiResponse): {
-    finder: FinderUIConfig | null;
-    cards: Card[];
-    categories: Category[];
-  } {
-    return {
-      finder: apiData.finder,
-      cards: mapApiCards(apiData.cards.items),
-      categories: apiData.categories,
-    };
-  }
-
   /**
    * Load finder from API
    */
@@ -68,7 +30,31 @@ export class DataService {
       }
 
       const apiData: ApiResponse = await response.json();
-      return this.processApiResponse(apiData);
+
+      // Map API response fields to Card type
+      // API returns 'image' and 'video' fields, but Card type expects 'imageUrl' and 'videoUrl'
+      const mappedCards = apiData.cards.items.map((card: any) => {
+        if (card.type === 'image') {
+          const { image, ...rest } = card;
+          return {
+            ...rest,
+            imageUrl: image || card.imageUrl || '',
+          };
+        } else if (card.type === 'video') {
+          const { video, ...rest } = card;
+          return {
+            ...rest,
+            videoUrl: video || card.videoUrl || '',
+          };
+        }
+        return card;
+      });
+
+      return {
+        finder: apiData.finder,
+        cards: mappedCards,
+        categories: apiData.categories,
+      };
     } catch (error) {
       console.error('Error loading finder from API:', error);
       return {
