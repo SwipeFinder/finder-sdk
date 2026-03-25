@@ -87,8 +87,30 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
   id = 'swipeTutorialOverlay',
   onAnimationCycleComplete,
 }) => {
-  const animationDuration = 2000;
-  const startDelay = 500;
+  const ANIMATION = {
+    startDelayMs: 500,
+    hint: {
+      settleDurationMs: 400,
+      pauseAfterMs: 500,
+      wiggle: {
+        enabled: true,
+        distancePx: 20,
+        cycles: 2,
+        durationMs: 1000,
+      },
+    },
+    swipe: {
+      handDistancePx: 60,
+      cardDistancePx: 100,
+      durationMs: 2000,
+    },
+    returnToCenter: {
+      durationMs: 500,
+    },
+    pauseBetweenSidesMs: 500,
+    pauseBetweenCyclesMs: 1000,
+  } as const;
+
   const handControls = useAnimationControls();
   const animationRef = useRef<number | null>(null);
   const isAnimatingRef = useRef(false);
@@ -103,6 +125,51 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
   // 6. Hand moves back to center
   // 7. Loop
 
+  const animateCardTo = (distancePx: number, durationMs: number) => {
+    if (!onCardMove) return Promise.resolve();
+
+    return new Promise<void>((resolve) => {
+      const startTime = Date.now();
+      const animateCard = () => {
+        const elapsed = Date.now() - startTime;
+        const progress = Math.min(elapsed / durationMs, 1);
+        const eased = 1 - Math.pow(1 - progress, 3); // easeOut cubic
+        const currentX = distancePx * eased;
+        onCardMove(currentX);
+
+        if (progress < 1) {
+          animationRef.current = requestAnimationFrame(animateCard);
+        } else {
+          resolve();
+        }
+      };
+      animateCard();
+    });
+  };
+
+  const animateCardBackToCenter = (startX: number, durationMs: number) => {
+    if (!onCardMove) return Promise.resolve();
+
+    return new Promise<void>((resolve) => {
+      const startTime = Date.now();
+      const animateCard = () => {
+        const elapsed = Date.now() - startTime;
+        const progress = Math.min(elapsed / durationMs, 1);
+        const eased = 1 - Math.pow(1 - progress, 3); // easeOut cubic
+        const currentX = startX * (1 - eased);
+        onCardMove(currentX);
+
+        if (progress < 1) {
+          animationRef.current = requestAnimationFrame(animateCard);
+        } else {
+          onCardMove(0);
+          resolve();
+        }
+      };
+      animateCard();
+    });
+  };
+
   useEffect(() => {
     if (isAnimatingRef.current) {
       return;
@@ -112,53 +179,56 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
 
     const runAnimation = async () => {
       // Wait for start delay
-      await new Promise((resolve) => setTimeout(resolve, startDelay));
+      await new Promise((resolve) => setTimeout(resolve, ANIMATION.startDelayMs));
 
       while (isAnimatingRef.current) {
-        // 1. Hand moves slightly right (hint - about 20px) - use start icon
+        // 1. Hint + wiggle (plain JS behavior) - use start icon
         setCurrentHandIcon(handStartIcon);
         setCurrentHandLabel('');
         await handControls.start({
           x: 0,
           transition: {
-            duration: 0.4,
+            duration: ANIMATION.hint.settleDurationMs / 1000,
             ease: 'easeOut',
           },
         });
 
-        // 2. Pause (1 second)
-        await new Promise((resolve) => setTimeout(resolve, 1000));
+        if (ANIMATION.hint.wiggle.enabled) {
+          const wiggleSteps = ANIMATION.hint.wiggle.cycles * 2; // left/right
+          const xs: number[] = [0];
+          for (let i = 0; i < wiggleSteps; i += 1) {
+            const isLeft = i % 2 === 0;
+            xs.push(isLeft ? -ANIMATION.hint.wiggle.distancePx : ANIMATION.hint.wiggle.distancePx);
+          }
+          xs.push(0);
+
+          await handControls.start({
+            x: xs,
+            transition: {
+              duration: ANIMATION.hint.wiggle.durationMs / 1000,
+              ease: 'easeInOut',
+              times: xs.map((_, idx) => idx / (xs.length - 1)),
+            },
+          });
+        } else {
+          await new Promise((resolve) => setTimeout(resolve, ANIMATION.hint.wiggle.durationMs));
+        }
+
+        // 2. Small pause after hint
+        await new Promise((resolve) => setTimeout(resolve, ANIMATION.hint.pauseAfterMs));
 
         // 3. Hand moves right (right swipe - about 150px) - card moves with it - use YES icon
         setCurrentHandIcon(handYesIcon);
         setCurrentHandLabel(swipeOptions.right.label);
         await Promise.all([
           handControls.start({
-            x: 90,
+            x: ANIMATION.swipe.handDistancePx,
             transition: {
-              duration: animationDuration / 1000,
+              duration: ANIMATION.swipe.durationMs / 1000,
               ease: 'easeOut',
             },
           }),
-          onCardMove ? new Promise<void>((resolve) => {
-            // Animate card movement
-            const startTime = Date.now();
-            const cardDistance = 100;
-            const animateCard = () => {
-              const elapsed = Date.now() - startTime;
-              const progress = Math.min(elapsed / animationDuration, 1);
-              const eased = 1 - Math.pow(1 - progress, 3); // easeOut cubic
-              const currentX = cardDistance * eased;
-              onCardMove(currentX);
-
-              if (progress < 1) {
-                animationRef.current = requestAnimationFrame(animateCard);
-              } else {
-                resolve();
-              }
-            };
-            animateCard();
-          }) : Promise.resolve(),
+          animateCardTo(ANIMATION.swipe.cardDistancePx, ANIMATION.swipe.durationMs),
         ]);
 
         // 4. Hand and card move back to center - use start icon
@@ -168,66 +238,28 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
           handControls.start({
             x: 0,
             transition: {
-              duration: 0.5,
+              duration: ANIMATION.returnToCenter.durationMs / 1000,
               ease: 'easeInOut',
             },
           }),
-          onCardMove ? new Promise<void>((resolve) => {
-            // Animate card back to center
-            const startTime = Date.now();
-            const startX = 100;
-            const duration = 500;
-            const animateCard = () => {
-              const elapsed = Date.now() - startTime;
-              const progress = Math.min(elapsed / duration, 1);
-              const eased = 1 - Math.pow(1 - progress, 3); // easeOut cubic
-              const currentX = startX * (1 - eased);
-              onCardMove(currentX);
-
-              if (progress < 1) {
-                animationRef.current = requestAnimationFrame(animateCard);
-              } else {
-                onCardMove(0);
-                resolve();
-              }
-            };
-            animateCard();
-          }) : Promise.resolve(),
+          animateCardBackToCenter(ANIMATION.swipe.cardDistancePx, ANIMATION.returnToCenter.durationMs),
         ]);
 
         // 5. Pause before left swipe
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await new Promise((resolve) => setTimeout(resolve, ANIMATION.pauseBetweenSidesMs));
 
         // 6. Hand moves left (left swipe - about -150px) - card moves with it - use NO icon
         setCurrentHandIcon(handNoIcon);
         setCurrentHandLabel(swipeOptions.left.label);
         await Promise.all([
           handControls.start({
-            x: -90,
+            x: -ANIMATION.swipe.handDistancePx,
             transition: {
-              duration: animationDuration / 1000,
+              duration: ANIMATION.swipe.durationMs / 1000,
               ease: 'easeOut',
             },
           }),
-          onCardMove ? new Promise<void>((resolve) => {
-            // Animate card movement
-            const startTime = Date.now();
-            const cardDistance = -100;
-            const animateCard = () => {
-              const elapsed = Date.now() - startTime;
-              const progress = Math.min(elapsed / animationDuration, 1);
-              const eased = 1 - Math.pow(1 - progress, 3); // easeOut cubic
-              const currentX = cardDistance * eased;
-              onCardMove(currentX);
-
-              if (progress < 1) {
-                animationRef.current = requestAnimationFrame(animateCard);
-              } else {
-                resolve();
-              }
-            };
-            animateCard();
-          }) : Promise.resolve(),
+          animateCardTo(-ANIMATION.swipe.cardDistancePx, ANIMATION.swipe.durationMs),
         ]);
 
         // 7. Hand and card move back to center - use start icon
@@ -237,36 +269,16 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
           handControls.start({
             x: 0,
             transition: {
-              duration: 0.5,
+              duration: ANIMATION.returnToCenter.durationMs / 1000,
               ease: 'easeInOut',
             },
           }),
-          onCardMove ? new Promise<void>((resolve) => {
-            // Animate card back to center
-            const startTime = Date.now();
-            const startX = -100;
-            const duration = 500;
-            const animateCard = () => {
-              const elapsed = Date.now() - startTime;
-              const progress = Math.min(elapsed / duration, 1);
-              const eased = 1 - Math.pow(1 - progress, 3); // easeOut cubic
-              const currentX = startX * (1 - eased);
-              onCardMove(currentX);
-
-              if (progress < 1) {
-                animationRef.current = requestAnimationFrame(animateCard);
-              } else {
-                onCardMove(0);
-                resolve();
-              }
-            };
-            animateCard();
-          }) : Promise.resolve(),
+          animateCardBackToCenter(-ANIMATION.swipe.cardDistancePx, ANIMATION.returnToCenter.durationMs),
         ]);
 
         // 8. Pause before next cycle
         onAnimationCycleComplete?.();
-        await new Promise((resolve) => setTimeout(resolve, 1000));
+        await new Promise((resolve) => setTimeout(resolve, ANIMATION.pauseBetweenCyclesMs));
       }
     };
 
@@ -279,7 +291,7 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
         animationRef.current = null;
       }
     };
-  }, [handControls, onCardMove, animationDuration, startDelay]);
+  }, [handControls, onCardMove, swipeOptions.left.label, swipeOptions.right.label, onAnimationCycleComplete]);
 
   return (
     <div
