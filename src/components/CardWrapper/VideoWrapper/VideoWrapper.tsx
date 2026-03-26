@@ -73,6 +73,22 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
     }
   }, [isMuted, volume, ready]);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !ready) return;
+
+    const handlePlaying = () => {
+      if (!isMuted && video.muted) {
+        video.muted = false;
+      }
+    };
+
+    video.addEventListener('playing', handlePlaying);
+    return () => {
+      video.removeEventListener('playing', handlePlaying);
+    };
+  }, [isMuted, ready]);
+
 
   // Determine preload strategy - first card should preload to enable autoplay
   const preload = cardIndex === 0 ? 'auto' : 'none';

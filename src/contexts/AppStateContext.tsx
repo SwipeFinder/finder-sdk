@@ -62,21 +62,20 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
   const [allCards, setAllCards] = useState<Card[]>([]);
   const [filteredCards, setFilteredCards] = useState<Card[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  /**
-   * Adds a swipe to history
-   * If card already exists in history, removes previous entry and adds new one
-   */
+  const [isInitialMute, setIsInitialMute] = useState<boolean>(true);
 
-
-
-  // Apply initial volume from finder config.
-  // Video always starts muted (required by browser autoplay policy),
-  // so we only update the volume level here — isMuted stays true.
   useEffect(() => {
     if (isInitiallyLoaded && finder) {
       setVolume(finder.initialVolume);
     }
   }, [isInitiallyLoaded, finder]);
+
+  useEffect(() => {
+    if (currentCardIndex > 0 && isInitialMute && isMuted) {
+      setIsMuted(false);
+      setIsInitialMute(false);
+    }
+  }, [currentCardIndex, isInitialMute, isMuted]);
 
   const addSwipeToHistory = useCallback((direction: SwipeDirection, card: Card): void => {
     setSwipeHistory(prev => {
@@ -121,6 +120,7 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
    * Toggle mute state
    */
   const toggleMute = useCallback((): void => {
+    setIsInitialMute(false);
     setIsMuted(prev => !prev);
   }, []);
 

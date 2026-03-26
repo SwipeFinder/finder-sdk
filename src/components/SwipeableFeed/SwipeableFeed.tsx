@@ -90,6 +90,11 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   const [tutorialXOffset, setTutorialXOffset] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const isMutedRef = useRef(isMuted);
+  useEffect(() => {
+    isMutedRef.current = isMuted;
+  }, [isMuted]);
+
   const finishTutorial = useCallback(() => {
     setTutorialXOffset(0);
     hideTutorial?.();
@@ -105,9 +110,6 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     const video = videoElement as any;
 
     try {
-      // Ensure video is muted before attempting autoplay.
-      // Browsers block autoplay of unmuted videos — muting is required
-      // for programmatic play() to succeed without user interaction.
       video.muted = true;
       if (video.setAttribute) {
         video.setAttribute('muted', '');
@@ -141,6 +143,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
           if (video.play) {
             await video.play();
           }
+          video.muted = isMutedRef.current;
         } catch (error) {
           if (retryCount < maxRetries) {
             retryCount++;
