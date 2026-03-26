@@ -90,6 +90,11 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   const [tutorialXOffset, setTutorialXOffset] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const isMutedRef = useRef(isMuted);
+  useEffect(() => {
+    isMutedRef.current = isMuted;
+  }, [isMuted]);
+
   const finishTutorial = useCallback(() => {
     setTutorialXOffset(0);
     hideTutorial?.();
@@ -98,13 +103,18 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   const setupVideoPlayback = useCallback(async (videoElement: HTMLVideoElement | HTMLImageElement | null): Promise<void> => {
     if (!videoElement) return;
 
-    // Check if it's a video element (hls-video or video)
-    const isVideo = videoElement.tagName === 'HLS-VIDEO' || videoElement.tagName === 'VIDEO' || 'play' in videoElement;
+    // Check if it's a video element
+    const isVideo = videoElement.tagName === 'VIDEO' || 'play' in videoElement;
     if (!isVideo) return;
 
     const video = videoElement as any;
 
     try {
+      video.muted = true;
+      if (video.setAttribute) {
+        video.setAttribute('muted', '');
+      }
+
       if (video.readyState === undefined || video.readyState < 2) {
         await new Promise<void>((resolve) => {
           const onLoadedData = () => {
@@ -128,9 +138,12 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
 
       const attemptPlay = async () => {
         try {
+          // Re-ensure muted before each play attempt (browser policy)
+          video.muted = true;
           if (video.play) {
             await video.play();
           }
+          video.muted = isMutedRef.current;
         } catch (error) {
           if (retryCount < maxRetries) {
             retryCount++;
@@ -242,7 +255,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
             setTimeout(() => {
               const nextCardElement = containerRef.current?.querySelector(`[id="${nextCard.id}"]`);
               if (nextCardElement) {
-                const videoElement = nextCardElement.querySelector('hls-video, video');
+                const videoElement = nextCardElement.querySelector('video');
                 if (videoElement) {
                   setupVideoPlayback(videoElement as any);
                 }
@@ -358,16 +371,29 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     });
   }, [displayedCards, currentCardIndex]);
 
-  // Send impression for first card on mount
+  // Send impression for first card on mount and auto-play first video card
   useEffect(() => {
     if (cards.length > 0 && currentCardIndex === 0) {
       const firstCard = cards[0];
       if (firstCard?.id) {
         startCardImpression(firstCard.id);
         sendImpressionEvent(firstCard.id);
+
+        // Auto-play first video card after mount
+        if (firstCard.type === 'video' && firstCard.videoUrl) {
+          setTimeout(() => {
+            const firstCardElement = containerRef.current?.querySelector(`[id="${firstCard.id}"]`);
+            if (firstCardElement) {
+              const videoElement = firstCardElement.querySelector('video');
+              if (videoElement) {
+                setupVideoPlayback(videoElement as any);
+              }
+            }
+          }, 500);
+        }
       }
     }
-  }, [cards, currentCardIndex, startCardImpression, sendImpressionEvent]); // Only run on mount or when cards change
+  }, [cards, currentCardIndex, startCardImpression, sendImpressionEvent, setupVideoPlayback]); // Only run on mount or when cards change
 
   // Reset tutorial offset when card index changes
   useEffect(() => {

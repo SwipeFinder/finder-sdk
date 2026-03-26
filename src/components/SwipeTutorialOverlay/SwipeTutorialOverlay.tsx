@@ -1,10 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, useAnimationControls } from 'motion/react';
 import styles from './SwipeTutorialOverlay.module.css';
-import handStartIcon from '../../assets/tutorial/hand-hint.svg';
-import handYesIcon from '../../assets/tutorial/hand-yes.svg';
-import handNoIcon from '../../assets/tutorial/hand-no.svg';
+import handStartIconRaw from '../../assets/tutorial/hand-hint.svg?raw';
+import handYesIconRaw from '../../assets/tutorial/hand-yes.svg?raw';
+import handNoIconRaw from '../../assets/tutorial/hand-no.svg?raw';
 import { TutorialUIConfig } from '../../types/FeedUIConfig';
+
+function svgToBase64DataUri(svg: string): string {
+  return `data:image/svg+xml;base64,${btoa(svg)}`;
+}
+
+const handStartIcon = svgToBase64DataUri(handStartIconRaw);
+const handYesIcon = svgToBase64DataUri(handYesIconRaw);
+const handNoIcon = svgToBase64DataUri(handNoIconRaw);
 
 export interface SwipeOptions {
   right: {
@@ -44,8 +52,8 @@ const HandIcon: React.FC<{ size?: number; src: string; alt: string; label: strin
     width: '100%',
     height: '100%',
     backgroundColor: color,
-    WebkitMaskImage: `url(${src})`,
-    maskImage: `url(${src})`,
+    WebkitMaskImage: `url("${src}")`,
+    maskImage: `url("${src}")`,
     WebkitMaskRepeat: 'no-repeat',
     maskRepeat: 'no-repeat',
     WebkitMaskPosition: 'center',

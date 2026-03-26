@@ -8,7 +8,7 @@ import { AppProviders } from '../../contexts';
 
 export interface MainBootstrapProps extends Omit<SwippingJourneyProps, 'cards' | 'creation' | 'categories'> {
   /** Monitor service instance */
-  monitorService: MonitorService;
+  monitorService?: MonitorService;
   /** Data service instance */
   dataService: DataService;
   /** Backend URL for API calls */
@@ -20,7 +20,7 @@ export interface MainBootstrapProps extends Omit<SwippingJourneyProps, 'cards' |
 }
 
 export const MainBootstrap: React.FC<MainBootstrapProps> = ({
-  monitorService,
+  monitorService = new MonitorService(),
   dataService,
   backendUrl,
   finderId,

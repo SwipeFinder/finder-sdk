@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import ReactHlsPlayer from 'react-hls-player';
 import { VideoCard as VideoCardType } from '../../../types/card';
 import styles from './VideoWrapper.module.css';
 
@@ -23,7 +24,7 @@ export interface VideoWrapperProps {
 
 /**
  * VideoComponent - Only supports HLS format videos (.m3u8)
- * The component uses the hls-video custom element which requires HLS video streams
+ * The component uses react-hls-player which requires HLS video streams
  * This is a pure component that receives all configuration via props
  */
 export const VideoWrapper: React.FC<VideoWrapperProps> = ({
@@ -37,7 +38,7 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
   ready = true,
   className = '',
 }) => {
-  const videoRef = useRef<any>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   // Notify parent when video element is ready
   useEffect(() => {
@@ -56,53 +57,54 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
   }, [isActive, ready]); // Only depend on isActive and ready, not onPlayRequested to avoid infinite loops
 
   // Update video properties when props change
+  // Only unmute after video is already playing to avoid breaking autoplay policy
   useEffect(() => {
     if (videoRef.current && ready) {
-      videoRef.current.muted = isMuted;
+      if (isMuted) {
+        // Muting is always safe
+        videoRef.current.muted = true;
+      } else if (!videoRef.current.paused) {
+        // Only unmute if video is already playing
+        videoRef.current.muted = false;
+      }
       if (videoRef.current.volume !== undefined) {
         videoRef.current.volume = volume;
       }
     }
   }, [isMuted, volume, ready]);
 
-  // Set video attributes after mount
   useEffect(() => {
-    if (!videoRef.current || !card.videoUrl) return;
+    const video = videoRef.current;
+    if (!video || !ready) return;
 
-    const videoElement = videoRef.current;
-    
-    // Set src attribute
-    videoElement.setAttribute('src', card.videoUrl);
-    
-    // Set poster if available
-    if (card.videoThumbnail) {
-      videoElement.poster = card.videoThumbnail;
-      videoElement.setAttribute('poster', card.videoThumbnail);
-    }
+    const handlePlaying = () => {
+      if (!isMuted && video.muted) {
+        video.muted = false;
+      }
+    };
 
-    // Ensure autoplay is false (browsers require user interaction)
-    videoElement.autoplay = false;
+    video.addEventListener('playing', handlePlaying);
+    return () => {
+      video.removeEventListener('playing', handlePlaying);
+    };
+  }, [isMuted, ready]);
 
-    // Set initial mute state from prop
-    videoElement.muted = isMuted;
-  }, [card.videoUrl, card.videoThumbnail, isMuted]);
 
-  // Determine preload strategy
-  const preload = cardIndex === 0 || cardIndex === 1 ? 'none' : 'auto';
+  // Determine preload strategy - first card should preload to enable autoplay
+  const preload = cardIndex === 0 ? 'auto' : 'none';
 
   return (
     <>
       {card.videoUrl && ready && (
         <div className={styles.videoContainer}>
-          {/* @ts-ignore - hls-video is a custom element */}
-          <hls-video
-            ref={videoRef}
+          <ReactHlsPlayer
+            playerRef={videoRef}
             id={`video-card-${card.id}`}
-            class={styles.cardVideo}
+            className={styles.cardVideo}
             src={card.videoUrl}
-            muted={isMuted}
-            loop={true}
-            playsInline={true}
+            muted
+            loop
+            playsInline
             preload={preload}
             {...(card.videoThumbnail ? { poster: card.videoThumbnail } : {})}
           />

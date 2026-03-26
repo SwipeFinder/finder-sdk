@@ -10,6 +10,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 function injectCssPlugin() {
   return {
     name: 'inject-css',
+    enforce: 'post',
     generateBundle(options, bundle) {
       // Find CSS files in the bundle
       const cssFiles = Object.keys(bundle).filter(file => file.endsWith('.css'));
@@ -110,20 +111,17 @@ const mainAppConfig = {
   },
 };
 
-// SDK build config
-const sdkConfig = {
+// Shared SDK build options
+const sdkBuildBase = {
   root: 'src',
   publicDir: '../public',
   base: './',
+  define: {
+    'process.env.NODE_ENV': JSON.stringify('production'),
+  },
   build: {
     outDir: '../dist',
     emptyOutDir: false, // Don't empty dist when building SDK (preserve main app build)
-    lib: {
-      entry: resolve(__dirname, 'src/sdk/index.ts'),
-      name: 'SwipeFinderSDK',
-      formats: ['es', 'umd'],
-      fileName: (format) => `finder-sdk.${format === 'es' ? 'esm' : 'umd'}.js`,
-    },
     cssCodeSplit: false, // Don't split CSS into separate files
     minify: 'terser',
     terserOptions: {
@@ -136,15 +134,28 @@ const sdkConfig = {
       }
     },
     cssMinify: true,
+  },
+};
+
+// SDK build config for ESM — React is externalized (consumers provide their own React)
+const sdkEsmConfig = {
+  ...sdkBuildBase,
+  build: {
+    ...sdkBuildBase.build,
+    lib: {
+      entry: resolve(__dirname, 'src/sdk/index.ts'),
+      name: 'SwipeFinderSDK',
+      formats: ['es'],
+      fileName: () => 'finder-sdk.esm.js',
+    },
     rollupOptions: {
-      // Externalize React and ReactDOM - they should be provided by the consumer
-      external: ['react', 'react-dom', 'react/jsx-runtime'],
+      external: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime'],
       output: {
-        // Ensure everything is in one bundle
         manualChunks: undefined,
         globals: {
           'react': 'React',
           'react-dom': 'ReactDOM',
+          'react-dom/client': 'ReactDOM',
           'react/jsx-runtime': 'ReactJSXRuntime'
         }
       }
@@ -152,14 +163,39 @@ const sdkConfig = {
   },
 };
 
+// SDK build config for UMD — React is BUNDLED so it works standalone via <script> tag
+const sdkUmdConfig = {
+  ...sdkBuildBase,
+  build: {
+    ...sdkBuildBase.build,
+    lib: {
+      entry: resolve(__dirname, 'src/sdk/index.ts'),
+      name: 'SwipeFinderSDK',
+      formats: ['umd'],
+      fileName: () => 'finder-sdk.umd.js',
+    },
+    rollupOptions: {
+      // No externals — React and ReactDOM are bundled into the UMD file
+      output: {
+        manualChunks: undefined,
+      }
+    }
+  },
+};
+
+
 // Export config based on build mode
 export default defineConfig(({ command, mode }) => {
-  // Check if building SDK via environment variable or command
-  const isSdkBuild = process.env.BUILD_SDK === 'true' || process.argv.includes('--sdk');
-  
+  const buildSdk = process.env.BUILD_SDK;
+  const isSdkBuild = buildSdk === 'true' || buildSdk === 'esm' || buildSdk === 'umd' || process.argv.includes('--sdk');
+
   if (isSdkBuild) {
+    // BUILD_SDK=umd → UMD only (React bundled, works with <script> tag)
+    // BUILD_SDK=esm → ESM only (React external)
+    // BUILD_SDK=true → ESM build (UMD is built in a separate step via build:sdk script)
+    const config = buildSdk === 'umd' ? sdkUmdConfig : sdkEsmConfig;
     return {
-      ...sdkConfig,
+      ...config,
       plugins: [
         injectCssPlugin(),
       ],
