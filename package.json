@@ -1,6 +1,6 @@
 {
   "name": "@swipefindercom/finder-sdk",
-  "version": "1.0.22",
+  "version": "1.0.23",
   "description": "SwipeFinder SDK — embed interactive swipeable card feeds on any website or React app",
   "license": "MIT",
   "author": "SwipeFinder <dev@swipefinder.com>",
@@ -46,9 +46,9 @@
   },
   "scripts": {
     "build": "vite build",
-    "build:sdk": "BUILD_SDK=true vite build",
+    "build:sdk": "BUILD_SDK=esm vite build && BUILD_SDK=umd vite build",
     "build:types": "tsc --project tsconfig.build.json",
-    "build:all": "BUILD_SDK=true vite build && npm run build:types",
+    "build:all": "BUILD_SDK=esm vite build && BUILD_SDK=umd vite build && npm run build:types",
     "prepublishOnly": "npm run build:all",
     "start": "vite preview",
     "dev": "vite --port 3010",
