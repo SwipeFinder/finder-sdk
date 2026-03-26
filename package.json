@@ -84,6 +84,6 @@
   },
   "dependencies": {
     "classnames": "^2.5.1",
-    "hls-video-element": "^1.5.11"
+    "react-hls-player": "^3.0.7"
   }
 }

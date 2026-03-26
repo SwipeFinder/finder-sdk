@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import 'hls-video-element';
+import ReactHlsPlayer from 'react-hls-player';
 import { VideoCard as VideoCardType } from '../../../types/card';
 import styles from './VideoWrapper.module.css';
 
@@ -24,7 +24,7 @@ export interface VideoWrapperProps {
 
 /**
  * VideoComponent - Only supports HLS format videos (.m3u8)
- * The component uses the hls-video custom element which requires HLS video streams
+ * The component uses react-hls-player which requires HLS video streams
  * This is a pure component that receives all configuration via props
  */
 export const VideoWrapper: React.FC<VideoWrapperProps> = ({
@@ -38,7 +38,7 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
   ready = true,
   className = '',
 }) => {
-  const videoRef = useRef<any>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   // Notify parent when video element is ready
   useEffect(() => {
@@ -73,21 +73,6 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
     }
   }, [isMuted, volume, ready]);
 
-  // Set video attributes after mount
-  useEffect(() => {
-    if (!videoRef.current || !card.videoUrl) return;
-
-    const videoElement = videoRef.current;
-    
-    // Set src attribute
-    videoElement.setAttribute('src', card.videoUrl);
-    
-    // Set poster if available
-    if (card.videoThumbnail) {
-      videoElement.poster = card.videoThumbnail;
-      videoElement.setAttribute('poster', card.videoThumbnail);
-    }
-  }, [card.videoUrl, card.videoThumbnail]);
 
   // Determine preload strategy - first card should preload to enable autoplay
   const preload = cardIndex === 0 ? 'auto' : 'none';
@@ -96,15 +81,14 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
     <>
       {card.videoUrl && ready && (
         <div className={styles.videoContainer}>
-          {/* @ts-ignore - hls-video is a custom element */}
-          <hls-video
-            ref={videoRef}
+          <ReactHlsPlayer
+            playerRef={videoRef}
             id={`video-card-${card.id}`}
-            class={styles.cardVideo}
+            className={styles.cardVideo}
             src={card.videoUrl}
             muted
-            loop={true}
-            playsInline={true}
+            loop
+            playsInline
             preload={preload}
             {...(card.videoThumbnail ? { poster: card.videoThumbnail } : {})}
           />

@@ -8,7 +8,7 @@ test.describe('Video sound controls', () => {
     await helpers.waitForAppLoad(page);
 
     // Wait for video element to be present
-    const videoElement = page.locator('hls-video.card-video, video.card-video').first();
+    const videoElement = page.locator('video.card-video').first();
     await expect(videoElement).toBeVisible();
 
     // Check initial muted state (videos should be muted by default)
@@ -37,7 +37,7 @@ test.describe('Video sound controls', () => {
     await helpers.waitForAppLoad(page);
 
     // Wait for video element to be present
-    const videoElement = page.locator('hls-video.card-video, video.card-video').first();
+    const videoElement = page.locator('video.card-video').first();
     await expect(videoElement).toBeVisible();
 
     // Check initial muted state (videos should be muted by default)
@@ -62,7 +62,7 @@ test.describe('Video sound controls', () => {
     await expect(removedCard).not.toBeAttached();
 
     // Get new video element (from second card)
-    const newVideoElement = page.locator('hls-video.card-video, video.card-video').first();
+    const newVideoElement = page.locator('video.card-video').first();
     await expect(newVideoElement).toBeVisible();
 
     // Check that video is now unmuted (auto-unmuted after first swipe)
@@ -93,7 +93,7 @@ test.describe('Video sound controls', () => {
     await expect(removedFirstCard).not.toBeAttached();
 
     // Get second card video element and verify it's unmuted
-    const secondCardVideo = page.locator('hls-video.card-video, video.card-video').first();
+    const secondCardVideo = page.locator('video.card-video').first();
     await expect(secondCardVideo).toBeVisible();
     const secondCardMutedState = await secondCardVideo.evaluate((el: HTMLVideoElement) => el.muted);
     expect(secondCardMutedState).toBeFalsy();
@@ -126,7 +126,7 @@ test.describe('Video sound controls', () => {
     await expect(removedSecondCard).not.toBeAttached();
 
     // Get third card video element
-    const thirdCardVideo = page.locator('hls-video.card-video, video.card-video').first();
+    const thirdCardVideo = page.locator('video.card-video').first();
     await expect(thirdCardVideo).toBeVisible();
 
     // Check that video remains muted (user preference should be preserved)

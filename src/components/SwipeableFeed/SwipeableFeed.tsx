@@ -98,8 +98,8 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   const setupVideoPlayback = useCallback(async (videoElement: HTMLVideoElement | HTMLImageElement | null): Promise<void> => {
     if (!videoElement) return;
 
-    // Check if it's a video element (hls-video or video)
-    const isVideo = videoElement.tagName === 'HLS-VIDEO' || videoElement.tagName === 'VIDEO' || 'play' in videoElement;
+    // Check if it's a video element
+    const isVideo = videoElement.tagName === 'VIDEO' || 'play' in videoElement;
     if (!isVideo) return;
 
     const video = videoElement as any;
@@ -252,7 +252,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
             setTimeout(() => {
               const nextCardElement = containerRef.current?.querySelector(`[id="${nextCard.id}"]`);
               if (nextCardElement) {
-                const videoElement = nextCardElement.querySelector('hls-video, video');
+                const videoElement = nextCardElement.querySelector('video');
                 if (videoElement) {
                   setupVideoPlayback(videoElement as any);
                 }
@@ -381,7 +381,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
           setTimeout(() => {
             const firstCardElement = containerRef.current?.querySelector(`[id="${firstCard.id}"]`);
             if (firstCardElement) {
-              const videoElement = firstCardElement.querySelector('hls-video, video');
+              const videoElement = firstCardElement.querySelector('video');
               if (videoElement) {
                 setupVideoPlayback(videoElement as any);
               }
