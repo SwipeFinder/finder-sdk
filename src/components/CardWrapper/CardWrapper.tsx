@@ -2,6 +2,8 @@ import React from 'react';
 import { CardBase } from '../../types/card';
 import styles from './CardWrapper.module.css';
 import { CardUIConfig } from '../../types/FeedUIConfig';
+import { CardCategories } from '../CardCategories/CardCategories';
+import { useData } from '../../contexts/DataContext';
 
 export interface CardProps {
   /** Card data for id and title */
@@ -26,6 +28,7 @@ export const CardWrapper: React.FC<CardProps> = ({
   className = '',
   children,
 }) => {
+  const { categories } = useData();
   const { gradient, title } = cardUIConfig;
 
   const gradientColor = gradient.color || 'rgba(0, 0, 0, 1)';
@@ -71,8 +74,14 @@ export const CardWrapper: React.FC<CardProps> = ({
       )}
 
       {/* Card Content */}
-      {title.enabled && (
-        <div className={styles.cardContent}>
+      <div className={styles.cardContent}>
+        {card.categoryIds && card.categoryIds.length > 0 && (
+          <CardCategories
+            categoryIds={card.categoryIds}
+            categories={categories}
+          />
+        )}
+        {title.enabled && (
           <div
             className={styles.cardName}
             style={{
@@ -82,8 +91,8 @@ export const CardWrapper: React.FC<CardProps> = ({
           >
             {card.title || ''}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };

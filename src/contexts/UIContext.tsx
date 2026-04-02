@@ -9,6 +9,7 @@ interface UIContextType {
   selectedCategories: string[];
   logoVisible: boolean;
   tutorialVisible: boolean;
+  isFiltersDrawerOpen: boolean;
   // Actions
   showButtons: () => void;
   hideButtons: () => void;
@@ -20,6 +21,8 @@ interface UIContextType {
   toggleLogo: (visible: boolean) => void;
   showTutorial: () => void;
   hideTutorial: () => void;
+  openFiltersDrawer: () => void;
+  closeFiltersDrawer: () => void;
 }
 
 const UIContext = createContext<UIContextType | undefined>(undefined);
@@ -36,6 +39,7 @@ export const UIProvider: React.FC<UIProviderProps> = ({ children }) => {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [logoVisible, setLogoVisible] = useState<boolean>(true);
   const [tutorialVisible, setTutorialVisible] = useState<boolean>(false);
+  const [isFiltersDrawerOpen, setIsFiltersDrawerOpen] = useState<boolean>(false);
 
   useEffect(() => {
     console.log('finder?.navigation?.tutorial', finder?.tutorial);
@@ -85,6 +89,14 @@ export const UIProvider: React.FC<UIProviderProps> = ({ children }) => {
     setTutorialVisible(false);
   }, []);
 
+  const openFiltersDrawer = useCallback(() => {
+    setIsFiltersDrawerOpen(true);
+  }, []);
+
+  const closeFiltersDrawer = useCallback(() => {
+    setIsFiltersDrawerOpen(false);
+  }, []);
+
   const value: UIContextType = {
     buttonsVisible,
     summaryVisible,
@@ -92,6 +104,7 @@ export const UIProvider: React.FC<UIProviderProps> = ({ children }) => {
     selectedCategories,
     logoVisible,
     tutorialVisible,
+    isFiltersDrawerOpen,
     showButtons,
     hideButtons,
     showSummary,
@@ -102,6 +115,8 @@ export const UIProvider: React.FC<UIProviderProps> = ({ children }) => {
     toggleLogo,
     showTutorial,
     hideTutorial,
+    openFiltersDrawer,
+    closeFiltersDrawer,
   };
 
   return <UIContext.Provider value={value}>{children}</UIContext.Provider>;

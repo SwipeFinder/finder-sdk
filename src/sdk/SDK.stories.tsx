@@ -7,6 +7,7 @@ interface SDKStoryArgs {
   finderId: string;
   width: number;
   height: number;
+  categories: string;
 }
 
 const meta: Meta<SDKStoryArgs> = {
@@ -36,12 +37,18 @@ const meta: Meta<SDKStoryArgs> = {
       description: 'Height of the container in pixels',
       defaultValue: 600,
     },
+    categories: {
+      control: 'text',
+      description: 'Comma-separated category IDs to preset',
+      defaultValue: '',
+    },
   },
   args: {
-    backendUrl: 'https://finder-creator.vercel.app',
-    finderId: '698efae51574415767b9eaaf',
+    backendUrl: 'http://localhost:3000',
+    finderId: '69bcdeb6001bc4f588697227',
     width: 300,
     height: 600,
+    categories: '',
   },
 };
 
@@ -67,11 +74,17 @@ export const WithRealAPI: Story = {
         cleanupRef.current = null;
       }
 
+      // Parse comma-separated category IDs
+      const parsedCategories = args.categories
+        ? args.categories.split(',').map(id => id.trim()).filter(Boolean)
+        : undefined;
+
       // Initialize SDK with provided args
       const cleanup = initSwipeFinder({
         backendUrl: args.backendUrl,
         finderId: args.finderId,
         element: containerRef.current,
+        ...(parsedCategories && parsedCategories.length > 0 ? { categories: parsedCategories } : {}),
       });
 
       cleanupRef.current = cleanup;
@@ -83,7 +96,7 @@ export const WithRealAPI: Story = {
           cleanupRef.current = null;
         }
       };
-    }, [args.backendUrl, args.finderId]);
+    }, [args.backendUrl, args.finderId, args.categories]);
 
     return (
       <div style={{ 

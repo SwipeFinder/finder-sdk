@@ -146,30 +146,16 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
   const setCards = useCallback((cards: Card[]): void => {
     setAllCards(cards);
     setFilteredCards(cards);
-    setSelectedCategories([]); // Reset selected categories when cards change
+    setCurrentCardIndex(0);
+    setNoMoreCards(false);
   }, []);
 
   /**
-   * Update filtered cards when selected categories change
+   * Update selected categories (UI state only, filtering is done server-side)
    */
-  useEffect(() => {
-    let newFilteredCards: Card[];
-    if (selectedCategories.length === 0) {
-      // If no categories selected, show all cards
-      newFilteredCards = [...allCards];
-    } else {
-      // Filter cards by selected categories
-      newFilteredCards = allCards.filter(card => {
-        return card.categoryIds && card.categoryIds.some(categoryId => selectedCategories.includes(categoryId));
-      });
-    }
-    setFilteredCards(newFilteredCards);
-    
-    // Reset current card index when filters change (only if we have cards)
-    if (allCards.length > 0) {
-      setCurrentCardIndex(0);
-    }
-  }, [selectedCategories, allCards]);
+  const handleSetSelectedCategories = useCallback((categoryIds: string[]): void => {
+    setSelectedCategories(categoryIds);
+  }, []);
 
   const value: AppStateContextType = {
     currentCardIndex,
@@ -197,7 +183,7 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
     toggleMute,
     showLogo,
     setCards,
-    setSelectedCategories,
+    setSelectedCategories: handleSetSelectedCategories,
   };
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;

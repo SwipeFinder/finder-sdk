@@ -18,6 +18,8 @@ export interface AppProvidersProps {
   backendUrl: string;
   /** Finder ID */
   finderId: string;
+  /** Preset category IDs to force-filter cards from the API */
+  presetCategoryIds?: string[];
 }
 
 export const AppProviders: React.FC<AppProvidersProps> = ({ 
@@ -26,12 +28,14 @@ export const AppProviders: React.FC<AppProvidersProps> = ({
   dataService,
   backendUrl,
   finderId,
+  presetCategoryIds,
 }) => {
   return (
     <DataProvider 
       dataService={dataService} 
       finderId={finderId}
       backendUrl={backendUrl}
+      presetCategoryIds={presetCategoryIds}
     >
       <AppStateProvider>
         <UIProvider>
