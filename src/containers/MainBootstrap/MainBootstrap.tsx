@@ -15,8 +15,12 @@ export interface MainBootstrapProps extends Omit<SwippingJourneyProps, 'cards' |
   backendUrl: string;
   /** Finder ID - if not provided, will be extracted from URL params */
   finderId: string;
+  /** Preset category IDs – when set, cards are fetched only for these categories and the filter button is hidden */
+  categories?: string[];
   /** Additional CSS class name */
   className?: string;
+  /** If true, consent is granted by default and events are sent immediately. Defaults to true. */
+  collectEvents?: boolean;
 }
 
 export const MainBootstrap: React.FC<MainBootstrapProps> = ({
@@ -24,7 +28,9 @@ export const MainBootstrap: React.FC<MainBootstrapProps> = ({
   dataService,
   backendUrl,
   finderId,
+  categories,
   className = '',
+  collectEvents = true,
 }) => {
   return (
     <div className={classNames(styles.mainBootstrap, className)}>
@@ -33,6 +39,8 @@ export const MainBootstrap: React.FC<MainBootstrapProps> = ({
        dataService={dataService}
        backendUrl={backendUrl}
        finderId={finderId}
+       presetCategoryIds={categories}
+       collectEvents={collectEvents}
       >
         <SwippingJourney />
       </AppProviders>

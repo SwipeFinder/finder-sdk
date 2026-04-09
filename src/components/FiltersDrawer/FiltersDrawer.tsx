@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Category } from '../../types/category';
 import { Drawer } from '../Drawer/Drawer';
 import { FiltersUIConfig } from '../../types/FeedUIConfig';
@@ -24,7 +24,8 @@ export interface FiltersDrawerProps {
 }
 
 /**
- * FiltersDrawer - Pure component for displaying filter categories in a drawer
+ * FiltersDrawer - Pure component for displaying filter categories in a drawer.
+ * Selections are local until the user confirms them with the submit button.
  */
 export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
   isOpen,
@@ -37,35 +38,46 @@ export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
   className = '',
 }) => {
   const { drawerCategoriesTitle, drawerCloseButtonText } = filtersUIConfig;
-  const selectedCategoriesSet = new Set(externalSelectedCategories);
+
+  // Local selection state – synced from external when drawer opens
+  const [localSelected, setLocalSelected] = useState<string[]>(externalSelectedCategories);
   const [hoveredPillId, setHoveredPillId] = useState<string | null>(null);
 
+  // Reset local state every time the drawer opens
+  useEffect(() => {
+    if (isOpen) {
+      setLocalSelected(externalSelectedCategories);
+    }
+  }, [isOpen]);
+
+  const localSelectedSet = new Set(localSelected);
+
   const toggleCategorySelection = (categoryId: string) => {
-    const newSelected = new Set(externalSelectedCategories);
-
-    if (categoryId === 'all') {
-      // Clicking "All" - clear all selected categories
-      newSelected.clear();
-    } else {
-      // Clicking a specific category
-      if (newSelected.has(categoryId)) {
-        // Remove category from selected
-        newSelected.delete(categoryId);
-      } else {
-        // Add category to selected
-        newSelected.add(categoryId);
+    setLocalSelected((prev) => {
+      if (categoryId === 'all') {
+        return [];
       }
-    }
 
-    if (onFilterChange) {
-      onFilterChange(Array.from(newSelected));
-    }
+      const set = new Set(prev);
+      if (set.has(categoryId)) {
+        set.delete(categoryId);
+      } else {
+        set.add(categoryId);
+      }
+      return Array.from(set);
+    });
   };
 
+  const handleConfirm = () => {
+    if (onFilterChange) {
+      onFilterChange(localSelected);
+    }
+    onClose();
+  };
 
   const getPillStyle = (categoryId: string, isActive: boolean): React.CSSProperties => {
     const isHovered = hoveredPillId === categoryId;
-    const isAllActive = categoryId === 'all' && selectedCategoriesSet.size === 0;
+    const isAllActive = categoryId === 'all' && localSelectedSet.size === 0;
 
     return {
       background: isActive || isAllActive ? '#007bff' : isHovered ? '#e9ecef' : '#f5f5f5',
@@ -75,7 +87,6 @@ export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
     };
   };
 
-
   return (
     <Drawer
       isOpen={isOpen}
@@ -84,8 +95,7 @@ export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
       maxHeight="70%"
       className={className}
       showHandle={true}
-      showCloseButton={true}
-      closeButtonText={drawerCloseButtonText}
+      showCloseButton={false}
       scoped={scoped}
     >
       <div className={styles.content}>
@@ -97,7 +107,7 @@ export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
             <>
               <div
                 className={styles.pill}
-                style={getPillStyle('all', selectedCategoriesSet.size === 0)}
+                style={getPillStyle('all', localSelectedSet.size === 0)}
                 onMouseEnter={() => setHoveredPillId('all')}
                 onMouseLeave={() => setHoveredPillId(null)}
                 onClick={() => toggleCategorySelection('all')}
@@ -108,7 +118,7 @@ export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
                 <div
                   key={category.id}
                   className={styles.pill}
-                  style={getPillStyle(category.id, selectedCategoriesSet.has(category.id))}
+                  style={getPillStyle(category.id, localSelectedSet.has(category.id))}
                   onMouseEnter={() => setHoveredPillId(category.id)}
                   onMouseLeave={() => setHoveredPillId(null)}
                   onClick={() => toggleCategorySelection(category.id)}
@@ -119,6 +129,14 @@ export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
             </>
           )}
         </div>
+
+        <button
+          type="button"
+          className={styles.confirmButton}
+          onClick={handleConfirm}
+        >
+          {drawerCloseButtonText}
+        </button>
       </div>
     </Drawer>
   );

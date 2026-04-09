@@ -1,15 +1,19 @@
+declare const __SWIPEFINDER_CAMPAIGN_MONITOR_URL__: string;
+
 export class MonitorService {
   /**
-   * Get monitor URL from window
+   * Get monitor URL from window or environment variable
    */
   private getMonitorUrl(): string {
-    if (typeof window === 'undefined') {
-      throw new Error('window is not available');
+    if (typeof window !== 'undefined' && (window as any).SWIPEFINDER_CAMPAIGN_MONITOR_URL) {
+      return (window as any).SWIPEFINDER_CAMPAIGN_MONITOR_URL;
     }
-    if (!(window as any).SWIPEFINDER_CAMPAIGN_MONITOR_URL) {
-      throw new Error('SWIPEFINDER_CAMPAIGN_MONITOR_URL is not set');
+
+    if (__SWIPEFINDER_CAMPAIGN_MONITOR_URL__) {
+      return __SWIPEFINDER_CAMPAIGN_MONITOR_URL__;
     }
-    return (window as any).SWIPEFINDER_CAMPAIGN_MONITOR_URL;
+
+    throw new Error('SWIPEFINDER_CAMPAIGN_MONITOR_URL is not set.');
   }
 
   /**
@@ -31,9 +35,9 @@ export class MonitorService {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
+          session_id: params.sessionId,
           finder_id: params.finderId,
           event_type: params.event,
-          session_id: params.sessionId,
           card_id: params.cardId,
           card_view_duration: params.cardViewDuration,
           swipe_direction: params.direction,

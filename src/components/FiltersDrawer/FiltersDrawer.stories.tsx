@@ -42,9 +42,9 @@ const meta: Meta<typeof FiltersDrawer> = {
       },
     },
     filtersDrawerCloseButtonText: {
-      name: 'Filters: Drawer Close Button Text',
+      name: 'Filters: Drawer Apply Button Text',
       control: 'text',
-      defaultValue: 'Close',
+      defaultValue: 'Apply',
       table: {
         category: 'Filters Config',
       },

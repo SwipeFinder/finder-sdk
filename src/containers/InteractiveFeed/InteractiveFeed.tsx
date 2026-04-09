@@ -10,6 +10,7 @@ import { Logo } from '../../components/Logo/Logo';
 import { Positioned } from '../../components/Positioned/Positioned';
 import { useAppState } from '../../contexts/AppStateContext';
 import { useMonitoring } from '../../contexts/MonitoringContext';
+import { useData } from '../../contexts/DataContext';
 import { Card } from '../../types/card';
 import { Category } from '../../types/category';
 import { CardsCounterUIConfig, NavigationUIConfig, SummaryUIConfig, LogoUIConfig, HistoryUIConfig, FiltersUIConfig, VolumeControlUIConfig, FinderUIConfig } from '../../types/FeedUIConfig';
@@ -118,7 +119,9 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
     startCardImpression,
   } = useMonitoring();
 
-  const { tutorialVisible, hideTutorial } = useUI();
+  const { tutorialVisible, hideTutorial, isFiltersDrawerOpen, openFiltersDrawer, closeFiltersDrawer } = useUI();
+
+  const { loadCardsByCategories, hasPresetCategories } = useData();
 
   useEffect(() => {
     if (logoUIConfig?.url && logoUIConfig.autoHideTimeout > 0) {
@@ -135,17 +138,20 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
 
   // State for filters drawer
-  const [isFiltersDrawerOpen, setIsFiltersDrawerOpen] = useState(false);
+  // (managed by UIContext: isFiltersDrawerOpen, openFiltersDrawer, closeFiltersDrawer)
 
-  // Handle filter changes
-  const handleFilterChange = useCallback((selectedCategoryIds: string[]) => {
+  // Handle filter changes — fetch filtered cards from API
+  const handleFilterChange = useCallback(async (selectedCategoryIds: string[]) => {
     setSelectedCategories(selectedCategoryIds);
+
+    // Fetch filtered cards from API
+    await loadCardsByCategories(selectedCategoryIds);
 
     // Call external callback if provided
     if (onFilterChange) {
       onFilterChange(selectedCategoryIds);
     }
-  }, [setSelectedCategories, onFilterChange]);
+  }, [setSelectedCategories, loadCardsByCategories, onFilterChange]);
 
   // Show history button after first swipe (when currentCardIndex > 0)
   const shouldShowHistoryButton = useMemo(() => {
@@ -172,13 +178,13 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
 
   // Handle filters button click
   const handleOpenFilters = useCallback(() => {
-    setIsFiltersDrawerOpen(true);
-  }, []);
+    openFiltersDrawer();
+  }, [openFiltersDrawer]);
 
   // Handle filters drawer close
   const handleCloseFiltersDrawer = useCallback(() => {
-    setIsFiltersDrawerOpen(false);
-  }, []);
+    closeFiltersDrawer();
+  }, [closeFiltersDrawer]);
 
   return (
     <div className={styles.interactiveFeed}>
@@ -229,7 +235,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         </Positioned>
       )}
 
-      {filtersUIConfig.enabled && (
+      {filtersUIConfig.enabled && !hasPresetCategories && (
         <Positioned
           x={`${filtersUIConfig.buttonLeftPosition}%`}
           y={`${100 - filtersUIConfig.buttonBottomPosition}%`}
@@ -243,16 +249,16 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         </Positioned>
       )}
 
-      {filtersUIConfig.enabled && (
+      {!hasPresetCategories && (
         <FiltersDrawer
-          isOpen={isFiltersDrawerOpen}
-          onClose={handleCloseFiltersDrawer}
-          filtersUIConfig={filtersUIConfig}
-          categories={effectiveCategories}
-          selectedCategories={selectedCategories}
-          onFilterChange={handleFilterChange}
-          scoped={true}
-        />
+        isOpen={isFiltersDrawerOpen}
+        onClose={handleCloseFiltersDrawer}
+        filtersUIConfig={filtersUIConfig}
+        categories={effectiveCategories}
+        selectedCategories={selectedCategories}
+        onFilterChange={handleFilterChange}
+        scoped={true}
+      />
       )}
 
       {historyUIConfig.enabled && (

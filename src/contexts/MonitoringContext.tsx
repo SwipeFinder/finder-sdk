@@ -21,6 +21,8 @@ interface MonitoringProviderProps {
   children: ReactNode;
   monitorService: MonitorService;
   finderId: string;
+  /** If true, consent is granted by default and events are sent immediately. Defaults to true. */
+  collectEvents?: boolean;
 }
 
 interface BufferedEvent {
@@ -36,6 +38,7 @@ export const MonitoringProvider: React.FC<MonitoringProviderProps> = ({
   children, 
   monitorService,
   finderId,
+  collectEvents = true,
 }) => {
   // Generate session ID once
   const [sessionId] = useState(() => crypto.randomUUID());
@@ -44,7 +47,7 @@ export const MonitoringProvider: React.FC<MonitoringProviderProps> = ({
   const cardImpressionStartTimesRef = useRef<Record<string, number>>({});
   
   // Consent and event buffering state
-  const [lastConsentState, setLastConsentState] = useState(false);
+  const [lastConsentState, setLastConsentState] = useState(collectEvents);
   const eventBufferRef = useRef<BufferedEvent[]>([]);
 
   /**

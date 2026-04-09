@@ -7,10 +7,10 @@ import { FinderUIConfig } from '../../types/FeedUIConfig';
 import { Card } from '../../types/card';
 import { Category } from '../../types/category';
 
-type StoryArgs = Omit<MainBootstrapProps, 'monitorService' | 'dataService'> & {
+type StoryArgs = Omit<MainBootstrapProps, 'monitorService' | 'dataService' | 'categories'> & {
   finderConfig: FinderUIConfig;
   cards: Card[];
-  categories: Category[];
+  storyCategories: Category[];
 };
 
 const meta: Meta<StoryArgs> = {
@@ -23,7 +23,7 @@ const meta: Meta<StoryArgs> = {
   argTypes: {
     finderConfig: { control: 'object' },
     cards: { control: 'object' },
-    categories: { control: 'object' },
+    storyCategories: { control: 'object' },
   },
 };
 
@@ -36,7 +36,8 @@ const renderContainer = (args: StoryArgs) => {
     finderId: args.finderId,
     className: args.className,
     monitorService: new StoryMonitorService(),
-    dataService: new StoryDataService(args.finderConfig, args.cards, args.categories),
+    dataService: new StoryDataService(args.finderConfig, args.cards, args.storyCategories),
+    collectEvents: false,
   };
 
   return (
@@ -51,7 +52,7 @@ const baseArgs: StoryArgs = {
   finderId: 'storybook-finder',
   finderConfig: defaultFeedUIConfig,
   cards: sampleCards,
-  categories: sampleCategories,
+  storyCategories: sampleCategories,
 };
 
 export const Default: Story = {
