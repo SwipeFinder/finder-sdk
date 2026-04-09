@@ -1,6 +1,6 @@
 {
   "name": "@swipefindercom/finder-sdk",
-  "version": "1.0.25",
+  "version": "1.0.28",
   "description": "SwipeFinder SDK — embed interactive swipeable card feeds on any website or React app",
   "license": "MIT",
   "author": "SwipeFinder <dev@swipefinder.com>",
