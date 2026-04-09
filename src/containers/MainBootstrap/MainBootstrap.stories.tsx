@@ -37,6 +37,7 @@ const renderContainer = (args: StoryArgs) => {
     className: args.className,
     monitorService: new StoryMonitorService(),
     dataService: new StoryDataService(args.finderConfig, args.cards, args.storyCategories),
+    collectEvents: false,
   };
 
   return (

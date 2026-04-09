@@ -74,6 +74,9 @@ const mainAppConfig = {
   root: 'src',
   publicDir: '../public',
   base: './',
+  define: {
+    '__SWIPEFINDER_CAMPAIGN_MONITOR_URL__': JSON.stringify(process.env.SWIPEFINDER_CAMPAIGN_MONITOR_URL || ''),
+  },
   build: {
     outDir: '../dist',
     emptyOutDir: true,
@@ -118,6 +121,7 @@ const sdkBuildBase = {
   base: './',
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),
+    '__SWIPEFINDER_CAMPAIGN_MONITOR_URL__': JSON.stringify(process.env.SWIPEFINDER_CAMPAIGN_MONITOR_URL || ''),
   },
   build: {
     outDir: '../dist',
