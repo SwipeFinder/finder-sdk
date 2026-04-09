@@ -20,6 +20,8 @@ export interface AppProvidersProps {
   finderId: string;
   /** Preset category IDs to force-filter cards from the API */
   presetCategoryIds?: string[];
+  /** If true, consent is granted by default and events are sent immediately. Defaults to true. */
+  collectEvents?: boolean;
 }
 
 export const AppProviders: React.FC<AppProvidersProps> = ({ 
@@ -29,6 +31,7 @@ export const AppProviders: React.FC<AppProvidersProps> = ({
   backendUrl,
   finderId,
   presetCategoryIds,
+  collectEvents,
 }) => {
   return (
     <DataProvider 
@@ -42,6 +45,7 @@ export const AppProviders: React.FC<AppProvidersProps> = ({
           <MonitoringProvider 
             monitorService={monitorService}
             finderId={finderId}
+            collectEvents={collectEvents}
           >
             {children}
           </MonitoringProvider>

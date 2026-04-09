@@ -19,6 +19,8 @@ export interface MainBootstrapProps extends Omit<SwippingJourneyProps, 'cards' |
   categories?: string[];
   /** Additional CSS class name */
   className?: string;
+  /** If true, consent is granted by default and events are sent immediately. Defaults to true. */
+  collectEvents?: boolean;
 }
 
 export const MainBootstrap: React.FC<MainBootstrapProps> = ({
@@ -28,6 +30,7 @@ export const MainBootstrap: React.FC<MainBootstrapProps> = ({
   finderId,
   categories,
   className = '',
+  collectEvents = true,
 }) => {
   return (
     <div className={classNames(styles.mainBootstrap, className)}>
@@ -37,6 +40,7 @@ export const MainBootstrap: React.FC<MainBootstrapProps> = ({
        backendUrl={backendUrl}
        finderId={finderId}
        presetCategoryIds={categories}
+       collectEvents={collectEvents}
       >
         <SwippingJourney />
       </AppProviders>

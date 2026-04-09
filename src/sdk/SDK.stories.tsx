@@ -8,6 +8,7 @@ interface SDKStoryArgs {
   width: number;
   height: number;
   categories: string;
+  collectEvents: boolean;
 }
 
 const meta: Meta<SDKStoryArgs> = {
@@ -42,13 +43,19 @@ const meta: Meta<SDKStoryArgs> = {
       description: 'Comma-separated category IDs to preset',
       defaultValue: '',
     },
+    collectEvents: {
+      control: 'boolean',
+      description: 'If true, consent is granted by default and events are sent immediately',
+      defaultValue: true,
+    },
   },
   args: {
-    backendUrl: 'http://localhost:3000',
-    finderId: '69bcdeb6001bc4f588697227',
+    backendUrl: 'https://finder-creator.vercel.app',
+    finderId: '698efae51574415767b9eaaf',
     width: 300,
     height: 600,
     categories: '',
+    collectEvents: true,
   },
 };
 
@@ -85,6 +92,7 @@ export const WithRealAPI: Story = {
         finderId: args.finderId,
         element: containerRef.current,
         ...(parsedCategories && parsedCategories.length > 0 ? { categories: parsedCategories } : {}),
+        collectEvents: args.collectEvents,
       });
 
       cleanupRef.current = cleanup;
@@ -96,7 +104,7 @@ export const WithRealAPI: Story = {
           cleanupRef.current = null;
         }
       };
-    }, [args.backendUrl, args.finderId, args.categories]);
+    }, [args.backendUrl, args.finderId, args.categories, args.collectEvents]);
 
     return (
       <div style={{ 

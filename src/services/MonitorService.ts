@@ -31,9 +31,9 @@ export class MonitorService {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
+          session_id: params.sessionId,
           finder_id: params.finderId,
           event_type: params.event,
-          session_id: params.sessionId,
           card_id: params.cardId,
           card_view_duration: params.cardViewDuration,
           swipe_direction: params.direction,

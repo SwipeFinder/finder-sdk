@@ -212,7 +212,7 @@ export default defineConfig(({ command, mode }) => {
         server.middlewares.use((req, res, next) => {
           if (req.url === '/env.js') {
             const envContent = `var SWIPEFINDER_BACKEND_URL = '${process.env.SWIPEFINDER_BACKEND_URL || 'http://localhost:3000'}';
-var SWIPEFINDER_CAMPAIGN_MONITOR_URL = '${process.env.SWIPEFINDER_CAMPAIGN_MONITOR_URL || 'https://j8ipmwu577.execute-api.eu-north-1.amazonaws.com/test/ad-unit-event'}';
+var SWIPEFINDER_CAMPAIGN_MONITOR_URL = '${process.env.SWIPEFINDER_CAMPAIGN_MONITOR_URL || 'https://u3w4zsnjq2.execute-api.eu-north-1.amazonaws.com/test/ad-unit-event'}';
 var SWIPEFINDER_CAMPAIGN_ID = '${process.env.SWIPEFINDER_CAMPAIGN_ID || ''}';
 var SWIPEFINDER_CAMPAIGN_VERIFY_CONSENT = ${process.env.SWIPEFINDER_CAMPAIGN_VERIFY_CONSENT === 'true' ? 'true' : 'false'};
 var SWIPEFINDER_SHOW_TOUCH_STATS = ${process.env.SWIPEFINDER_SHOW_TOUCH_STATS === 'true' ? 'true' : 'false'};
