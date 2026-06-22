@@ -22,6 +22,8 @@ export interface AppProvidersProps {
   presetCategoryIds?: string[];
   /** If true, consent is granted by default and events are sent immediately. Defaults to true. */
   collectEvents?: boolean;
+  /** If true, ad slots are never injected into the feed and the /serve endpoint is never called. Defaults to false. */
+  disableAds?: boolean;
 }
 
 export const AppProviders: React.FC<AppProvidersProps> = ({ 
@@ -32,6 +34,7 @@ export const AppProviders: React.FC<AppProvidersProps> = ({
   finderId,
   presetCategoryIds,
   collectEvents,
+  disableAds,
 }) => {
   return (
     <DataProvider 
@@ -39,6 +42,7 @@ export const AppProviders: React.FC<AppProvidersProps> = ({
       finderId={finderId}
       backendUrl={backendUrl}
       presetCategoryIds={presetCategoryIds}
+      disableAds={disableAds}
     >
       <AppStateProvider>
         <UIProvider>

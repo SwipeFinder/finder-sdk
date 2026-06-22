@@ -9,6 +9,7 @@ interface SDKStoryArgs {
   height: number;
   categories: string;
   collectEvents: boolean;
+  disableAds: boolean;
 }
 
 const meta: Meta<SDKStoryArgs> = {
@@ -48,6 +49,11 @@ const meta: Meta<SDKStoryArgs> = {
       description: 'If true, consent is granted by default and events are sent immediately',
       defaultValue: true,
     },
+    disableAds: {
+      control: 'boolean',
+      description: 'If true, ad slots are never injected into the feed and the /serve endpoint is never called',
+      defaultValue: false,
+    },
   },
   args: {
     backendUrl: 'https://finder-creator.vercel.app',
@@ -56,6 +62,7 @@ const meta: Meta<SDKStoryArgs> = {
     height: 600,
     categories: '',
     collectEvents: true,
+    disableAds: false,
   },
 };
 
@@ -93,6 +100,7 @@ export const WithRealAPI: Story = {
         element: containerRef.current,
         ...(parsedCategories && parsedCategories.length > 0 ? { categories: parsedCategories } : {}),
         collectEvents: args.collectEvents,
+        disableAds: args.disableAds,
       });
 
       cleanupRef.current = cleanup;
@@ -104,7 +112,7 @@ export const WithRealAPI: Story = {
           cleanupRef.current = null;
         }
       };
-    }, [args.backendUrl, args.finderId, args.categories, args.collectEvents]);
+    }, [args.backendUrl, args.finderId, args.categories, args.collectEvents, args.disableAds]);
 
     return (
       <div style={{ 

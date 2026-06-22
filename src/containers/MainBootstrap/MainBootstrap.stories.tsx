@@ -24,6 +24,7 @@ const meta: Meta<StoryArgs> = {
     finderConfig: { control: 'object' },
     cards: { control: 'object' },
     storyCategories: { control: 'object' },
+    disableAds: { control: 'boolean' },
   },
 };
 
@@ -38,6 +39,7 @@ const renderContainer = (args: StoryArgs) => {
     monitorService: new StoryMonitorService(),
     dataService: new StoryDataService(args.finderConfig, args.cards, args.storyCategories),
     collectEvents: false,
+    disableAds: args.disableAds,
   };
 
   return (
@@ -53,6 +55,7 @@ const baseArgs: StoryArgs = {
   finderConfig: defaultFeedUIConfig,
   cards: sampleCards,
   storyCategories: sampleCategories,
+  disableAds: false,
 };
 
 export const Default: Story = {

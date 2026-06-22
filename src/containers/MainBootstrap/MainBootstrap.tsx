@@ -21,6 +21,8 @@ export interface MainBootstrapProps extends Omit<SwippingJourneyProps, 'cards' |
   className?: string;
   /** If true, consent is granted by default and events are sent immediately. Defaults to true. */
   collectEvents?: boolean;
+  /** If true, ad slots are never injected into the feed and the /serve endpoint is never called. Defaults to false. */
+  disableAds?: boolean;
 }
 
 export const MainBootstrap: React.FC<MainBootstrapProps> = ({
@@ -31,6 +33,7 @@ export const MainBootstrap: React.FC<MainBootstrapProps> = ({
   categories,
   className = '',
   collectEvents = true,
+  disableAds = false,
 }) => {
   return (
     <div className={classNames(styles.mainBootstrap, className)}>
@@ -41,6 +44,7 @@ export const MainBootstrap: React.FC<MainBootstrapProps> = ({
        finderId={finderId}
        presetCategoryIds={categories}
        collectEvents={collectEvents}
+       disableAds={disableAds}
       >
         <SwippingJourney />
       </AppProviders>

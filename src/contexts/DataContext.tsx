@@ -64,6 +64,8 @@ interface DataProviderProps {
   initialCards?: Card[];
   initialFinder?: FinderUIConfig | null;
   initialCategories?: Category[];
+  /** If true, ad slots are never injected and the /serve endpoint is never called. Defaults to false. */
+  disableAds?: boolean;
 }
 
 export const DataProvider: React.FC<DataProviderProps> = ({ 
@@ -75,6 +77,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
   initialCards = [],
   initialFinder = null,
   initialCategories = [],
+  disableAds = false,
 }) => {
   const hasPresetCategories = Array.isArray(presetCategoryIds) && presetCategoryIds.length > 0;
   const isInitiallyLoaded = useRef<boolean>(false);
@@ -92,9 +95,10 @@ export const DataProvider: React.FC<DataProviderProps> = ({
    * Calling this endpoint automatically increments the impression counter.
    */
   const serveAd = useCallback(async (campaignId: string): Promise<Ad | null | 'limit_reached'> => {
+    if (disableAds) return null;
     if (!finderId || !backendUrl) return null;
     return dataService.serveAd(finderId, backendUrl, campaignId);
-  }, [dataService, finderId, backendUrl]);
+  }, [disableAds, dataService, finderId, backendUrl]);
 
   const sendCampaignEvent = useCallback(async (
     campaignId: string,
@@ -122,7 +126,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
       setFinder(result.finder);
       setCategories(result.categories);
       adsConfigRef.current = result.adsConfig;
-      setCards(injectAdsIntoCards(result.cards, result.adsConfig));
+      setCards(injectAdsIntoCards(result.cards, disableAds ? null : result.adsConfig));
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to load finder';
       setError(errorMessage);
@@ -131,7 +135,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
       setLoading(false);
       isInitiallyLoaded.current = true;
     }
-  }, [dataService, finderId, backendUrl, presetCategoryIds]);
+  }, [dataService, finderId, backendUrl, presetCategoryIds, disableAds]);
 
   useEffect(() => {
     loadFinder();
@@ -150,7 +154,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
 
     try {
       const result = await dataService.loadCardsByCategories(finderId, backendUrl, categoryIds);
-      setCards(injectAdsIntoCards(result.cards, adsConfigRef.current));
+      setCards(injectAdsIntoCards(result.cards, disableAds ? null : adsConfigRef.current));
       setCategories(result.categories);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to load cards';
@@ -159,7 +163,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [dataService, finderId, backendUrl]);
+  }, [dataService, finderId, backendUrl, disableAds]);
 
   const value: DataContextType = {
     cards,
