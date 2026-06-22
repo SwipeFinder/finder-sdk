@@ -24,6 +24,7 @@ export class StoryDataService extends DataService {
       finder: this.finder,
       cards: this.cards,
       categories: this.categories,
+      adsConfig: null,
     };
   }
 }

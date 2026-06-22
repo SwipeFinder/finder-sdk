@@ -2,6 +2,7 @@ import { Card } from '../types/card';
 import { Category } from '../types/category';
 import { ApiResponse } from '../types/api';
 import { FinderUIConfig } from '../types/FeedUIConfig';
+import { Ad, AdsConfig, ServeAdResponse } from '../types/ad';
 
 /**
  * DefaultDataService - Default implementation
@@ -30,12 +31,56 @@ export class DataService {
   }
 
   /**
+   * Fetch a single ad to serve for the given campaign
+   */
+  async serveAd(finderId: string, backendUrl: string, campaignId: string): Promise<Ad | null | 'limit_reached'> {
+    try {
+      const url = `${backendUrl}/api/finders/${finderId}/campaigns/${campaignId}/serve`;
+      const response = await fetch(url);
+      if (response.status === 403) {
+        return 'limit_reached';
+      }
+      if (!response.ok) {
+        throw new Error(`API returned status: ${response.status}`);
+      }
+      const data: ServeAdResponse = await response.json();
+      return data.ad;
+    } catch (error) {
+      console.error(`Error fetching ad for campaign ${campaignId}:`, error);
+      return null;
+    }
+  }
+
+  /**
+   * Send a campaign tracking event (impression or click)
+   */
+  async sendCampaignEvent(
+    finderId: string,
+    backendUrl: string,
+    campaignId: string,
+    event: 'impression' | 'click',
+    adId: string,
+  ): Promise<void> {
+    try {
+      const url = `${backendUrl}/api/finders/${finderId}/campaigns/${campaignId}/event`;
+      await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event, adId }),
+      });
+    } catch (error) {
+      console.error(`Error sending campaign event "${event}" for ad ${adId}:`, error);
+    }
+  }
+
+  /**
    * Load finder from API
    */
   async loadFinderFromApi(finderId: string, backendUrl: string, categoryIds?: string[]): Promise<{
     finder: FinderUIConfig | null;
     cards: Card[];
     categories: Category[];
+    adsConfig: AdsConfig | null;
   }> {
     try {
       const apiUrl = `${backendUrl}/api/finders/${finderId}/queue`;
@@ -57,6 +102,7 @@ export class DataService {
         finder: apiData.finder,
         cards: this.mapCards(apiData.cards.items),
         categories: apiData.categories,
+        adsConfig: apiData.adsConfig || null,
       };
     } catch (error) {
       console.error('Error loading finder from API:', error);
@@ -64,6 +110,7 @@ export class DataService {
         finder: null,
         cards: [],
         categories: [],
+        adsConfig: null,
       };
     }
   }

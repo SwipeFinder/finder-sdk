@@ -1,5 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { motion, useAnimationControls } from 'motion/react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import styles from './SwipeTutorialOverlay.module.css';
 import handStartIconRaw from '../../assets/tutorial/hand-hint.svg?raw';
 import handYesIconRaw from '../../assets/tutorial/hand-yes.svg?raw';
@@ -119,11 +118,68 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
     pauseBetweenCyclesMs: 1000,
   } as const;
 
-  const handControls = useAnimationControls();
+  const handRef = useRef<HTMLDivElement>(null);
+  const handXRef = useRef(0);
+  const handAnimRef = useRef<Animation | null>(null);
   const animationRef = useRef<number | null>(null);
   const isAnimatingRef = useRef(false);
   const [currentHandIcon, setCurrentHandIcon] = useState(handStartIcon);
   const [currentHandLabel, setCurrentHandLabel] = useState('');
+
+  // Animate the hand's horizontal position using the Web Animations API.
+  // Supports a single target or an array of keyframe values (for the wiggle).
+  const animateHandX = useCallback((
+    target: number | number[],
+    durationMs: number,
+    ease: 'easeOut' | 'easeInOut',
+    times?: number[],
+  ): Promise<void> => {
+    const el = handRef.current;
+    if (!el) return Promise.resolve();
+
+    const easing = ease === 'easeOut' ? 'ease-out' : 'ease-in-out';
+    let keyframes: Keyframe[];
+    let finalX: number;
+
+    if (Array.isArray(target)) {
+      keyframes = target.map((value, index) => {
+        const frame: Keyframe = { transform: `translateX(${value}px)` };
+        if (times && times[index] !== undefined) frame.offset = times[index];
+        return frame;
+      });
+      finalX = target[target.length - 1];
+    } else {
+      keyframes = [
+        { transform: `translateX(${handXRef.current}px)` },
+        { transform: `translateX(${target}px)` },
+      ];
+      finalX = target;
+    }
+
+    if (typeof el.animate !== 'function') {
+      el.style.transform = `translateX(${finalX}px)`;
+      handXRef.current = finalX;
+      return new Promise((resolve) => setTimeout(resolve, durationMs));
+    }
+
+    handAnimRef.current?.cancel();
+    const anim = el.animate(keyframes, { duration: durationMs, easing, fill: 'forwards' });
+    handAnimRef.current = anim;
+
+    return anim.finished
+      .then(() => {
+        try {
+          anim.commitStyles();
+        } catch {
+          el.style.transform = `translateX(${finalX}px)`;
+        }
+        anim.cancel();
+        handXRef.current = finalX;
+      })
+      .catch(() => {
+        /* animation cancelled (e.g. on unmount) */
+      });
+  }, []);
   // Animation sequence:
   // 1. Hand moves slightly right (hint)
   // 2. Pause
@@ -193,13 +249,7 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
         // 1. Hint + wiggle (plain JS behavior) - use start icon
         setCurrentHandIcon(handStartIcon);
         setCurrentHandLabel('');
-        await handControls.start({
-          x: 0,
-          transition: {
-            duration: ANIMATION.hint.settleDurationMs / 1000,
-            ease: 'easeOut',
-          },
-        });
+        await animateHandX(0, ANIMATION.hint.settleDurationMs, 'easeOut');
 
         if (ANIMATION.hint.wiggle.enabled) {
           const wiggleSteps = ANIMATION.hint.wiggle.cycles * 2; // left/right
@@ -210,14 +260,12 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
           }
           xs.push(0);
 
-          await handControls.start({
-            x: xs,
-            transition: {
-              duration: ANIMATION.hint.wiggle.durationMs / 1000,
-              ease: 'easeInOut',
-              times: xs.map((_, idx) => idx / (xs.length - 1)),
-            },
-          });
+          await animateHandX(
+            xs,
+            ANIMATION.hint.wiggle.durationMs,
+            'easeInOut',
+            xs.map((_, idx) => idx / (xs.length - 1)),
+          );
         } else {
           await new Promise((resolve) => setTimeout(resolve, ANIMATION.hint.wiggle.durationMs));
         }
@@ -229,13 +277,7 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
         setCurrentHandIcon(handYesIcon);
         setCurrentHandLabel(swipeOptions.right.label);
         await Promise.all([
-          handControls.start({
-            x: ANIMATION.swipe.handDistancePx,
-            transition: {
-              duration: ANIMATION.swipe.durationMs / 1000,
-              ease: 'easeOut',
-            },
-          }),
+          animateHandX(ANIMATION.swipe.handDistancePx, ANIMATION.swipe.durationMs, 'easeOut'),
           animateCardTo(ANIMATION.swipe.cardDistancePx, ANIMATION.swipe.durationMs),
         ]);
 
@@ -243,13 +285,7 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
         setCurrentHandIcon(handStartIcon);
         setCurrentHandLabel('');
         await Promise.all([
-          handControls.start({
-            x: 0,
-            transition: {
-              duration: ANIMATION.returnToCenter.durationMs / 1000,
-              ease: 'easeInOut',
-            },
-          }),
+          animateHandX(0, ANIMATION.returnToCenter.durationMs, 'easeInOut'),
           animateCardBackToCenter(ANIMATION.swipe.cardDistancePx, ANIMATION.returnToCenter.durationMs),
         ]);
 
@@ -260,13 +296,7 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
         setCurrentHandIcon(handNoIcon);
         setCurrentHandLabel(swipeOptions.left.label);
         await Promise.all([
-          handControls.start({
-            x: -ANIMATION.swipe.handDistancePx,
-            transition: {
-              duration: ANIMATION.swipe.durationMs / 1000,
-              ease: 'easeOut',
-            },
-          }),
+          animateHandX(-ANIMATION.swipe.handDistancePx, ANIMATION.swipe.durationMs, 'easeOut'),
           animateCardTo(-ANIMATION.swipe.cardDistancePx, ANIMATION.swipe.durationMs),
         ]);
 
@@ -274,13 +304,7 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
         setCurrentHandIcon(handStartIcon);
         setCurrentHandLabel('');
         await Promise.all([
-          handControls.start({
-            x: 0,
-            transition: {
-              duration: ANIMATION.returnToCenter.durationMs / 1000,
-              ease: 'easeInOut',
-            },
-          }),
+          animateHandX(0, ANIMATION.returnToCenter.durationMs, 'easeInOut'),
           animateCardBackToCenter(-ANIMATION.swipe.cardDistancePx, ANIMATION.returnToCenter.durationMs),
         ]);
 
@@ -294,22 +318,22 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
 
     return () => {
       isAnimatingRef.current = false;
+      handAnimRef.current?.cancel();
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
         animationRef.current = null;
       }
     };
-  }, [handControls, onCardMove, swipeOptions.left.label, swipeOptions.right.label, onAnimationCycleComplete]);
+  }, [animateHandX, onCardMove, swipeOptions.left.label, swipeOptions.right.label, onAnimationCycleComplete]);
 
   return (
     <div
       id={id}
       className={`${styles.swipeTutorialOverlay} ${className}`.trim()}
     >
-      <motion.div
+      <div
+        ref={handRef}
         className={styles.handContainer}
-        animate={handControls}
-        initial={{ x: 0 }}
       >
         <HandIcon
           size={tutorialUiConfig.size}
@@ -320,7 +344,7 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
           label={currentHandLabel}
           verticalPosition={tutorialUiConfig.verticalPosition}
         />
-      </motion.div>
+      </div>
     </div>
   );
 };

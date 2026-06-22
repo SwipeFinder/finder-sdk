@@ -1,13 +1,14 @@
-import React, { useRef, useEffect, useState, useCallback, forwardRef, useImperativeHandle } from 'react';
-import { motion, useMotionValue, animate, useTransform } from 'motion/react';
+import React, { useRef, useEffect, useLayoutEffect, useState, useCallback, forwardRef, useImperativeHandle } from 'react';
 import { Card } from '../../types/card';
 import { CardWrapper } from '../CardWrapper/CardWrapper';
 import { ImageWrapper } from '../CardWrapper/ImageWrapper/ImageWrapper';
 import { VideoWrapper } from '../CardWrapper/VideoWrapper/VideoWrapper';
+import { AdWrapper } from '../CardWrapper/AdWrapper/AdWrapper';
 import styles from './SwipeableCard.module.css';
 import { SwipeOptionConfig } from '../../types/swipe';
 import { CardUIConfig } from '../../types/FeedUIConfig';
-import { isVideoCard } from '../../guards/cardType.guard';
+import { isVideoCard, isAdCard } from '../../guards/cardType.guard';
+import { tween, easeOutCubic, clamp } from './swipeAnimation';
 
 export interface SwipeableCardProps {
   /** Card data to render */
@@ -39,6 +40,8 @@ export interface SwipeableCardProps {
   onSwipeUp?: () => void;
   /** Callback when card is swiped down */
   onSwipeDown?: () => void;
+  /** Callback when card is clicked without drag (used for ad cards) */
+  onCardClick?: () => void;
   /** Whether video is muted (for video cards) */
   isMuted?: boolean;
   /** Video volume (0-1, for video cards) */
@@ -59,21 +62,35 @@ export interface SwipeableCardProps {
   tutorialXOffset?: number;
 }
 
+type SwipeDirection = 'left' | 'right' | 'up' | 'down';
+
+interface CardTransform {
+  x: number;
+  y: number;
+  rotate: number;
+  opacity: number;
+}
+
 // Swipe configuration constants
 const SWIPE_CONFIG = {
+  /** Minimum pointer travel (px) before a drag is recognised as a swipe. */
+  DRAG_START_THRESHOLD: 6,
+  /** Minimum distance (px) required on release to commit a swipe. */
   THRESHOLD: 100,
+  /** Maximum tilt (deg) applied to a card during a horizontal swipe. */
+  MAX_ROTATION: 15,
   HEADLINE_OPACITY: 1,
   MIN_OPACITY: 0.35,
   OUT_OPACITY: 0.25,
-  OUT_DURATION: 0.35,
+  /** Duration (ms) of the opacity fade when a swipe is committed. */
+  OUT_DURATION: 350,
+  /** Duration (ms) of the spring-back when a swipe is not committed. */
+  SPRING_BACK_DURATION: 350,
+  /** Duration (ms) of the programmatic fly-out animation (button swipes). */
   ANIMATION_DURATION: 600,
-  TRANSFORMATIONS: {
-    left: 'translate3d(-125%, 0, 0)',
-    right: 'translate3d(125%, 0, 0)',
-    up: 'translate3d(0, -125%, 0)',
-    down: 'translate3d(0, 125%, 0)',
-  },
 };
+
+const NEUTRAL_TRANSFORM: CardTransform = { x: 0, y: 0, rotate: 0, opacity: 1 };
 
 const calculateSwipeOpacity = (distance: number): number => {
   const progress = Math.min(distance / (SWIPE_CONFIG.THRESHOLD * 4), 1);
@@ -88,8 +105,11 @@ const getSwipeDirection = (deltaX: number, deltaY: number, capitalize = false): 
 };
 
 /**
- * SwipeableCard - Pure React component that renders a card with swipe functionality
- * Based on showfinder project implementation using motion/react
+ * SwipeableCard - Pure React component that renders a card with swipe functionality.
+ *
+ * The swipe gesture handling and all transitions are implemented with a small
+ * custom engine (see `swipeAnimation.ts`) instead of an external animation
+ * library. It supports both pointer/touch dragging and programmatic swipes.
  */
 export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
   card,
@@ -104,6 +124,7 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
   onSwipeRight,
   onSwipeUp,
   onSwipeDown,
+  onCardClick,
   isMuted = true,
   volume = 0.5,
   onVideoReady,
@@ -115,16 +136,26 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
   tutorialXOffset = 0,
 }, ref) => {
   const cardRef = useRef<HTMLDivElement>(null);
-  const xMV = useMotionValue(0);
-  const yMV = useMotionValue(0);
-  const opacityMV = useMotionValue(1);
+
+  // Current visual transform of the card. Mutated imperatively and written
+  // straight to the DOM to avoid re-rendering on every animation frame.
+  const transformRef = useRef<CardTransform>({ ...NEUTRAL_TRANSFORM });
+  // Cancel handle for the currently running tween (if any).
+  const cancelAnimationRef = useRef<(() => void) | null>(null);
+  // Keep the latest tutorial offset available to the imperative `apply` calls.
+  const tutorialOffsetRef = useRef(tutorialXOffset);
+
   const [headlineState, setHeadlineState] = useState({ text: '', opacity: 0 });
   const lastDirectionRef = useRef<string | null>(null);
   const lastHeadlineOpacityRef = useRef(0);
+
+  // Drag tracking
+  const draggingRef = useRef(false);
+  const dragStartedRef = useRef(false);
   const dragAxisRef = useRef<'x' | 'y' | null>(null);
-  
-  // Combine x motion value with tutorial offset
-  const combinedX = useTransform(xMV, (x) => x + tutorialXOffset);
+  const dragStartPointRef = useRef({ x: 0, y: 0 });
+  // Track whether the pointer moved significantly (to distinguish click from drag)
+  const hadDragRef = useRef(false);
 
   // Get swipe options from props, creation, or defaults
   const getSwipeOptions = useCallback((): {
@@ -159,227 +190,379 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
     };
   }, [getSwipeOptions]);
 
-  // Handle drag during swipe
-  const handleDrag = useCallback((_: any, info: any) => {
-    if (!isActive || isAnimating) return;
+  // Write the current transform to the DOM.
+  const applyTransform = useCallback(() => {
+    const el = cardRef.current;
+    if (!el) return;
+    const { x, y, rotate, opacity } = transformRef.current;
+    const translateX = x + tutorialOffsetRef.current;
+    el.style.transform = `translate3d(${translateX}px, ${y}px, 0) rotate(${rotate}deg)`;
+    el.style.opacity = String(opacity);
+  }, []);
 
-    const { offset } = info;
-
-    // Lock axis if not locked yet
-    if (!dragAxisRef.current) {
-      if (Math.abs(offset.x) > 5 || Math.abs(offset.y) > 5) {
-        dragAxisRef.current = Math.abs(offset.x) > Math.abs(offset.y) ? 'x' : 'y';
-      }
+  const cancelAnimation = useCallback(() => {
+    if (cancelAnimationRef.current) {
+      cancelAnimationRef.current();
+      cancelAnimationRef.current = null;
     }
+  }, []);
 
-    const swipeOptions = getSwipeOptions();
-    const deltaX = dragAxisRef.current === 'x' ? offset.x : 0;
-    const deltaY = dragAxisRef.current === 'y' ? offset.y : 0;
+  // Animate the card from its current transform to `target`.
+  const animateTo = useCallback((
+    target: CardTransform,
+    duration: number,
+    onComplete?: () => void,
+  ) => {
+    cancelAnimation();
+    const from = { ...transformRef.current };
+    cancelAnimationRef.current = tween({
+      from: 0,
+      to: 1,
+      duration,
+      easing: easeOutCubic,
+      onUpdate: (t) => {
+        transformRef.current = {
+          x: from.x + (target.x - from.x) * t,
+          y: from.y + (target.y - from.y) * t,
+          rotate: from.rotate + (target.rotate - from.rotate) * t,
+          opacity: from.opacity + (target.opacity - from.opacity) * t,
+        };
+        applyTransform();
+      },
+      onComplete: () => {
+        cancelAnimationRef.current = null;
+        onComplete?.();
+      },
+    });
+  }, [applyTransform, cancelAnimation]);
 
-    // Check if swipe direction is enabled
-    const isHorizontalEnabled =
-      (deltaX > 0 && swipeOptions.right.enabled && swipeOptions.right.gesture) ||
-      (deltaX < 0 && swipeOptions.left.enabled && swipeOptions.left.gesture);
-    const isVerticalEnabled =
-      (deltaY < 0 && swipeOptions.up.enabled && swipeOptions.up.gesture) ||
-      (deltaY > 0 && swipeOptions.down.enabled && swipeOptions.down.gesture);
+  const setTransform = useCallback((next: CardTransform) => {
+    transformRef.current = next;
+    applyTransform();
+  }, [applyTransform]);
 
-    // Only allow drag in enabled directions
-    if (dragAxisRef.current === 'x' && !isHorizontalEnabled) {
-      return;
-    }
-    if (dragAxisRef.current === 'y' && !isVerticalEnabled) {
-      return;
-    }
+  const resetTransform = useCallback(() => {
+    cancelAnimation();
+    setTransform({ ...NEUTRAL_TRANSFORM });
+  }, [cancelAnimation, setTransform]);
 
-    xMV.set(deltaX);
-    yMV.set(deltaY);
+  // Whether a given delta is allowed by the current swipe options.
+  const isHorizontalAllowed = useCallback((deltaX: number) => {
+    const o = getSwipeOptions();
+    return (deltaX > 0 && o.right.enabled && o.right.gesture) ||
+      (deltaX < 0 && o.left.enabled && o.left.gesture);
+  }, [getSwipeOptions]);
 
-    const distance = Math.sqrt(deltaX ** 2 + deltaY ** 2);
-    opacityMV.set(calculateSwipeOpacity(distance));
+  const isVerticalAllowed = useCallback((deltaY: number) => {
+    const o = getSwipeOptions();
+    return (deltaY < 0 && o.up.enabled && o.up.gesture) ||
+      (deltaY > 0 && o.down.enabled && o.down.gesture);
+  }, [getSwipeOptions]);
 
+  // Update the swipe headline (direction label + opacity) during a drag.
+  const updateHeadline = useCallback((deltaX: number, deltaY: number, distance: number) => {
+    if (distance < 1) return;
     const direction = getSwipeDirection(deltaX, deltaY, true);
     const headlineOpacity = Math.min(
       (distance / SWIPE_CONFIG.THRESHOLD) * 3,
-      SWIPE_CONFIG.HEADLINE_OPACITY
+      SWIPE_CONFIG.HEADLINE_OPACITY,
     );
-
-    if (direction !== lastDirectionRef.current || Math.abs(headlineOpacity - lastHeadlineOpacityRef.current) > 0.05) {
+    if (
+      direction !== lastDirectionRef.current ||
+      Math.abs(headlineOpacity - lastHeadlineOpacityRef.current) > 0.05
+    ) {
       lastDirectionRef.current = direction;
       lastHeadlineOpacityRef.current = headlineOpacity;
-      const directionLabels = getDirectionLabels();
-      const directionText = direction === 'Left' ? directionLabels.left :
-        direction === 'Right' ? directionLabels.right :
-          direction === 'Up' ? directionLabels.up :
-            direction === 'Down' ? directionLabels.down : '';
-      setHeadlineState({
-        text: directionText,
-        opacity: headlineOpacity,
-      });
+      const labels = getDirectionLabels();
+      const text = direction === 'Left' ? labels.left :
+        direction === 'Right' ? labels.right :
+          direction === 'Up' ? labels.up :
+            direction === 'Down' ? labels.down : '';
+      setHeadlineState({ text, opacity: headlineOpacity });
     }
-  }, [isActive, isAnimating, getSwipeOptions, getDirectionLabels, xMV, yMV, opacityMV]);
+  }, [getDirectionLabels]);
 
-  // Handle drag end
-  const handleDragEnd = useCallback((_: any, info: any) => {
-    if (!isActive || isAnimating) return;
+  // Handle a pointer move during an active drag.
+  const handleDragMove = useCallback((clientX: number, clientY: number) => {
+    const dx = clientX - dragStartPointRef.current.x;
+    const dy = clientY - dragStartPointRef.current.y;
 
-    const { offset } = info;
-    const deltaX = dragAxisRef.current === 'x' ? offset.x : 0;
-    const deltaY = dragAxisRef.current === 'y' ? offset.y : 0;
-
-    dragAxisRef.current = null;
-
-    const swipeOptions = getSwipeOptions();
-    const isHorizontalEnabled =
-      (deltaX > 0 && swipeOptions.right.enabled && swipeOptions.right.gesture) ||
-      (deltaX < 0 && swipeOptions.left.enabled && swipeOptions.left.gesture);
-    const isVerticalEnabled =
-      (deltaY < 0 && swipeOptions.up.enabled && swipeOptions.up.gesture) ||
-      (deltaY > 0 && swipeOptions.down.enabled && swipeOptions.down.gesture);
-
-    if (
-      (Math.abs(deltaX) > SWIPE_CONFIG.THRESHOLD && isHorizontalEnabled) ||
-      (Math.abs(deltaY) > SWIPE_CONFIG.THRESHOLD && isVerticalEnabled)
-    ) {
-      const direction = getSwipeDirection(deltaX, deltaY);
-      animate(opacityMV, SWIPE_CONFIG.OUT_OPACITY, { duration: SWIPE_CONFIG.OUT_DURATION, ease: 'easeOut' });
-      requestAnimationFrame(() => {
-        if (direction === 'right' && onSwipeRight) {
-          onSwipeRight();
-          setHeadlineState({ text: '', opacity: 0 });
-        } else if (direction === 'left' && onSwipeLeft) {
-          onSwipeLeft();
-          setHeadlineState({ text: '', opacity: 0 });
-        } else if (direction === 'up' && onSwipeUp) {
-          onSwipeUp();
-          setHeadlineState({ text: '', opacity: 0 });
-        } else if (direction === 'down' && onSwipeDown) {
-          onSwipeDown();
-          setHeadlineState({ text: '', opacity: 0 });
-        }
-      });
-    } else {
-      // Spring back to original position
-      animate(xMV, 0, { type: "spring", stiffness: 400, damping: 30, duration: 0.15 });
-      animate(yMV, 0, { type: "spring", stiffness: 400, damping: 30, duration: 0.15 });
-      animate(opacityMV, 1, { type: "spring", stiffness: 400, damping: 30, duration: 0.15 });
+    // Require a minimum amount of travel before the drag counts as a swipe.
+    if (!dragStartedRef.current) {
+      if (Math.hypot(dx, dy) < SWIPE_CONFIG.DRAG_START_THRESHOLD) return;
+      dragStartedRef.current = true;
+      hadDragRef.current = true;
     }
+
+    // Lock the movement to a single axis once a direction is established.
+    if (!dragAxisRef.current) {
+      dragAxisRef.current = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    }
+    const axis = dragAxisRef.current;
+
+    let deltaX = axis === 'x' ? dx : 0;
+    let deltaY = axis === 'y' ? dy : 0;
+
+    // Block movement in directions that are not enabled.
+    if (axis === 'x' && !isHorizontalAllowed(deltaX)) deltaX = 0;
+    if (axis === 'y' && !isVerticalAllowed(deltaY)) deltaY = 0;
+
+    const cardWidth = cardRef.current?.offsetWidth || 300;
+    const rotate = axis === 'x'
+      ? clamp(deltaX / cardWidth, -1, 1) * SWIPE_CONFIG.MAX_ROTATION
+      : 0;
+    const distance = Math.hypot(deltaX, deltaY);
+
+    setTransform({
+      x: deltaX,
+      y: deltaY,
+      rotate,
+      opacity: calculateSwipeOpacity(distance),
+    });
+
+    updateHeadline(deltaX, deltaY, distance);
+  }, [isHorizontalAllowed, isVerticalAllowed, setTransform, updateHeadline]);
+
+  const clearHeadline = useCallback(() => {
+    setHeadlineState({ text: '', opacity: 0 });
     lastDirectionRef.current = null;
     lastHeadlineOpacityRef.current = 0;
-  }, [isActive, isAnimating, getSwipeOptions, onSwipeLeft, onSwipeRight, onSwipeUp, onSwipeDown, xMV, yMV, opacityMV]);
+  }, []);
+
+  // Handle the end of a drag — commit the swipe or spring back.
+  const handleDragEnd = useCallback(() => {
+    const wasDragging = dragStartedRef.current;
+    dragStartedRef.current = false;
+    dragAxisRef.current = null;
+
+    if (!wasDragging) return;
+
+    const { x: deltaX, y: deltaY } = transformRef.current;
+
+    const committedHorizontal =
+      Math.abs(deltaX) > SWIPE_CONFIG.THRESHOLD && isHorizontalAllowed(deltaX);
+    const committedVertical =
+      Math.abs(deltaY) > SWIPE_CONFIG.THRESHOLD && isVerticalAllowed(deltaY);
+
+    if (committedHorizontal || committedVertical) {
+      const direction = getSwipeDirection(deltaX, deltaY) as SwipeDirection;
+      // Fade out, then notify the parent which will trigger the fly-out via
+      // `animateDirection` and advance to the next card.
+      animateTo({ ...transformRef.current, opacity: SWIPE_CONFIG.OUT_OPACITY }, SWIPE_CONFIG.OUT_DURATION);
+      requestAnimationFrame(() => {
+        if (direction === 'right') onSwipeRight?.();
+        else if (direction === 'left') onSwipeLeft?.();
+        else if (direction === 'up') onSwipeUp?.();
+        else if (direction === 'down') onSwipeDown?.();
+        clearHeadline();
+      });
+    } else {
+      // Spring back to the original position.
+      animateTo({ ...NEUTRAL_TRANSFORM }, SWIPE_CONFIG.SPRING_BACK_DURATION);
+      clearHeadline();
+    }
+  }, [animateTo, clearHeadline, isHorizontalAllowed, isVerticalAllowed, onSwipeDown, onSwipeLeft, onSwipeRight, onSwipeUp]);
+
+  const swipeOptions = getSwipeOptions();
+  const horizontalEnabled = (swipeOptions.left.enabled && swipeOptions.left.gesture) ||
+    (swipeOptions.right.enabled && swipeOptions.right.gesture);
+  const verticalEnabled = (swipeOptions.up.enabled && swipeOptions.up.gesture) ||
+    (swipeOptions.down.enabled && swipeOptions.down.gesture);
+  const dragEnabled = isActive && !isAnimating && (horizontalEnabled || verticalEnabled);
+
+  // Pointer/touch handlers. Native window listeners are attached for the
+  // duration of a drag so the gesture keeps tracking outside the card bounds.
+  const handleMouseMoveRef = useRef<((e: MouseEvent) => void) | null>(null);
+  const handleMouseUpRef = useRef<(() => void) | null>(null);
+  const handleTouchMoveRef = useRef<((e: TouchEvent) => void) | null>(null);
+  const handleTouchEndRef = useRef<(() => void) | null>(null);
+
+  const detachWindowListeners = useCallback(() => {
+    if (handleMouseMoveRef.current) window.removeEventListener('mousemove', handleMouseMoveRef.current);
+    if (handleMouseUpRef.current) window.removeEventListener('mouseup', handleMouseUpRef.current);
+    if (handleTouchMoveRef.current) window.removeEventListener('touchmove', handleTouchMoveRef.current);
+    if (handleTouchEndRef.current) {
+      window.removeEventListener('touchend', handleTouchEndRef.current);
+      window.removeEventListener('touchcancel', handleTouchEndRef.current);
+    }
+    handleMouseMoveRef.current = null;
+    handleMouseUpRef.current = null;
+    handleTouchMoveRef.current = null;
+    handleTouchEndRef.current = null;
+  }, []);
+
+  const beginDrag = useCallback((clientX: number, clientY: number) => {
+    if (!dragEnabled || draggingRef.current) return false;
+    cancelAnimation();
+    draggingRef.current = true;
+    dragStartedRef.current = false;
+    dragAxisRef.current = null;
+    hadDragRef.current = false;
+    dragStartPointRef.current = { x: clientX, y: clientY };
+    return true;
+  }, [cancelAnimation, dragEnabled]);
+
+  const endDrag = useCallback(() => {
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
+    detachWindowListeners();
+    handleDragEnd();
+  }, [detachWindowListeners, handleDragEnd]);
+
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    if (e.button !== 0) return;
+    if (!beginDrag(e.clientX, e.clientY)) return;
+
+    const onMove = (ev: MouseEvent) => handleDragMove(ev.clientX, ev.clientY);
+    const onUp = () => endDrag();
+    handleMouseMoveRef.current = onMove;
+    handleMouseUpRef.current = onUp;
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  }, [beginDrag, endDrag, handleDragMove]);
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    const touch = e.touches[0] || e.changedTouches[0];
+    if (!touch) return;
+    if (!beginDrag(touch.clientX, touch.clientY)) return;
+
+    const onMove = (ev: TouchEvent) => {
+      const t = ev.touches[0] || ev.changedTouches[0];
+      if (!t) return;
+      if (dragStartedRef.current && ev.cancelable) ev.preventDefault();
+      handleDragMove(t.clientX, t.clientY);
+    };
+    const onEnd = () => endDrag();
+    handleTouchMoveRef.current = onMove;
+    handleTouchEndRef.current = onEnd;
+    window.addEventListener('touchmove', onMove, { passive: false });
+    window.addEventListener('touchend', onEnd);
+    window.addEventListener('touchcancel', onEnd);
+  }, [beginDrag, endDrag, handleDragMove]);
 
   // Track previous animateDirection to prevent re-triggering
   const previousAnimateDirectionRef = useRef<typeof animateDirection>(null);
 
   // Handle programmatic animation (from button clicks)
   useEffect(() => {
-    // Only trigger if direction changed and card is active
     if (animateDirection && animateDirection !== previousAnimateDirectionRef.current && isActive && cardRef.current) {
       previousAnimateDirectionRef.current = animateDirection;
 
-      // Get card dimensions
       const cardRect = cardRef.current.getBoundingClientRect();
       const cardWidth = cardRect.width;
       const cardHeight = cardRect.height;
 
-      // Calculate target position based on direction (125% of card size, matching showfinder)
       const targetX = animateDirection === 'left' ? -cardWidth * 1.25 :
         animateDirection === 'right' ? cardWidth * 1.25 : 0;
       const targetY = animateDirection === 'up' ? -cardHeight * 1.25 :
         animateDirection === 'down' ? cardHeight * 1.25 : 0;
+      const targetRotate = animateDirection === 'left' ? -SWIPE_CONFIG.MAX_ROTATION :
+        animateDirection === 'right' ? SWIPE_CONFIG.MAX_ROTATION : 0;
 
-      // Animate motion values
-      animate(xMV, targetX, { duration: SWIPE_CONFIG.ANIMATION_DURATION / 1000, ease: 'easeOut' });
-      animate(yMV, targetY, { duration: SWIPE_CONFIG.ANIMATION_DURATION / 1000, ease: 'easeOut' });
-      animate(opacityMV, SWIPE_CONFIG.OUT_OPACITY, { duration: SWIPE_CONFIG.OUT_DURATION, ease: 'easeOut' });
+      animateTo(
+        { x: targetX, y: targetY, rotate: targetRotate, opacity: SWIPE_CONFIG.OUT_OPACITY },
+        SWIPE_CONFIG.ANIMATION_DURATION,
+      );
     } else if (!animateDirection && previousAnimateDirectionRef.current) {
-      // Reset transform when animation direction is cleared
       previousAnimateDirectionRef.current = null;
-      xMV.set(0);
-      yMV.set(0);
-      opacityMV.set(1);
+      resetTransform();
     }
-  }, [animateDirection, isActive, opacityMV, xMV, yMV]);
+  }, [animateDirection, isActive, animateTo, resetTransform]);
 
   // Reset position when card becomes inactive
   useEffect(() => {
     if (!isActive) {
-      xMV.set(0);
-      yMV.set(0);
-      opacityMV.set(1);
-      setHeadlineState({ text: '', opacity: 0 });
+      resetTransform();
+      clearHeadline();
+      draggingRef.current = false;
+      dragStartedRef.current = false;
       dragAxisRef.current = null;
+      detachWindowListeners();
     }
-  }, [isActive, xMV, yMV, opacityMV]);
+  }, [isActive, resetTransform, clearHeadline, detachWindowListeners]);
+
+  // Keep the tutorial offset in sync and re-apply the transform when it changes.
+  useEffect(() => {
+    tutorialOffsetRef.current = tutorialXOffset;
+    applyTransform();
+  }, [tutorialXOffset, applyTransform]);
+
+  // Apply the initial transform on mount.
+  useLayoutEffect(() => {
+    applyTransform();
+  }, [applyTransform]);
+
+  // Clean up any window listeners / animations on unmount.
+  useEffect(() => {
+    return () => {
+      detachWindowListeners();
+      cancelAnimation();
+    };
+  }, [detachWindowListeners, cancelAnimation]);
 
   // Expose methods for programmatic control
   useImperativeHandle(ref, () => ({
     fadeOut: () => {
-      animate(opacityMV, SWIPE_CONFIG.OUT_OPACITY, { duration: SWIPE_CONFIG.OUT_DURATION, ease: 'easeOut' });
+      animateTo({ ...transformRef.current, opacity: SWIPE_CONFIG.OUT_OPACITY }, SWIPE_CONFIG.OUT_DURATION);
     },
-  }), [opacityMV]);
-
-  // Get drag constraints based on enabled swipe options
-  const swipeOptions = getSwipeOptions();
-  const horizontalEnabled = (swipeOptions.left.enabled && swipeOptions.left.gesture) ||
-    (swipeOptions.right.enabled && swipeOptions.right.gesture);
-  const verticalEnabled = (swipeOptions.up.enabled && swipeOptions.up.gesture) ||
-    (swipeOptions.down.enabled && swipeOptions.down.gesture);
+  }), [animateTo]);
 
   return (
-    <motion.div
+    <div
       ref={cardRef}
-      drag={isActive && !isAnimating && (horizontalEnabled || verticalEnabled)}
-      dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
-      dragElastic={1}
-      dragPropagation={false}
-      onDrag={handleDrag}
-      onDragEnd={handleDragEnd}
+      onMouseDown={dragEnabled ? handleMouseDown : undefined}
+      onTouchStart={dragEnabled ? handleTouchStart : undefined}
+      onClick={() => {
+        if (!hadDragRef.current && isActive && onCardClick) {
+          onCardClick();
+        }
+      }}
       className={`${styles.swipeableCard} ${className}`.trim()}
       style={{
-        x: combinedX,
-        y: yMV,
-        opacity: opacityMV,
         zIndex: zIndex,
-        cursor: isActive && !isAnimating && (horizontalEnabled || verticalEnabled) ? 'grab' : 'default',
+        cursor: dragEnabled ? 'grab' : 'default',
+        willChange: 'transform, opacity',
       }}
-      whileDrag={{ cursor: 'grabbing' }}
     >
-      <CardWrapper
-        card={card}
-        cardUIConfig={cardUIConfig}
-      >
-        {isVideoCard(card) ? (
-          <VideoWrapper
-            card={card}
-            cardIndex={cardIndex}
-            isActive={isActive}
-            isMuted={isMuted}
-            volume={volume}
-            onVideoReady={(videoElement) => {
-              if (onVideoReady) {
-                onVideoReady(videoElement, card.id);
-              }
-            }}
-            onPlayRequested={(videoElement) => {
-              if (onPlayRequested) {
-                onPlayRequested(videoElement, card.id);
-              }
-            }}
-            ready={ready}
-          />
-        ) : (
-          <ImageWrapper
-            card={card}
-            onImageReady={(imageElement) => {
-              if (onImageReady) {
-                onImageReady(imageElement, card.id);
-              }
-            }}
-            ready={ready}
-          />
-        )}
-      </CardWrapper>
+      {isAdCard(card) ? (
+        <AdWrapper card={card} isActive={isActive} />
+      ) : (
+        <CardWrapper
+          card={card}
+          cardUIConfig={cardUIConfig}
+        >
+          {isVideoCard(card) ? (
+            <VideoWrapper
+              card={card}
+              cardIndex={cardIndex}
+              isActive={isActive}
+              isMuted={isMuted}
+              volume={volume}
+              onVideoReady={(videoElement) => {
+                if (onVideoReady) {
+                  onVideoReady(videoElement, card.id);
+                }
+              }}
+              onPlayRequested={(videoElement) => {
+                if (onPlayRequested) {
+                  onPlayRequested(videoElement, card.id);
+                }
+              }}
+              ready={ready}
+            />
+          ) : (
+            <ImageWrapper
+              card={card}
+              onImageReady={(imageElement) => {
+                if (onImageReady) {
+                  onImageReady(imageElement, card.id);
+                }
+              }}
+              ready={ready}
+            />
+          )}
+        </CardWrapper>
+      )}
 
       {/* Swipe headline */}
       <div
@@ -388,6 +571,6 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
       >
         {headlineState.text}
       </div>
-    </motion.div>
+    </div>
   );
 });

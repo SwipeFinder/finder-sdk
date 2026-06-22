@@ -1,7 +1,7 @@
-import { Card, ImageCard, VideoCard } from "../types/card";
+import { Card, ImageCard, VideoCard, AdCard } from "../types/card";
 
 export const isCardType = (card: any): card is Card => {
-  return card.type === 'image' || card.type === 'video';
+  return card.type === 'image' || card.type === 'video' || card.type === 'ad';
 };
 
 export const isImageCard = (card: any): card is ImageCard => {
@@ -10,4 +10,8 @@ export const isImageCard = (card: any): card is ImageCard => {
 
 export const isVideoCard = (card: any): card is VideoCard => {
   return card.type === 'video';
+};
+
+export const isAdCard = (card: any): card is AdCard => {
+  return card.type === 'ad';
 };

@@ -12,6 +12,7 @@ import seenEmojiSrc from '../../assets/emoji/regular/seen.svg';
 import styles from './SwipeableFeed.module.css';
 import { SwipeDirection } from '../../types/swipe';
 import { FinderUIConfig } from '../../types/FeedUIConfig';
+import { isAdCard } from '../../guards/cardType.guard';
 
 export type ButtonStyle = 'vertical-emojis' | 'side-emojis' | 'side-arrows' | 'none';
 
@@ -184,16 +185,20 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     // Reset tutorial offset when user swipes
     setTutorialXOffset(0);
 
-    // Send monitoring event
-    if (currentCard.id) {
+    // Send monitoring event (skip for ad cards)
+    if (currentCard.id && !isAdCard(currentCard)) {
       sendSwipeEvent(currentCard.id, direction);
     }
 
-    // Add to swipe history
-    addSwipeToHistory(direction, currentCard);
+    // Add to swipe history (skip for ad cards)
+    if (!isAdCard(currentCard)) {
+      addSwipeToHistory(direction, currentCard);
+    }
 
-    // Call user callback
-    onCardSwiped?.(currentCard, direction);
+    // Call user callback (skip for ad cards)
+    if (!isAdCard(currentCard)) {
+      onCardSwiped?.(currentCard, direction);
+    }
 
     // Set swipe direction to trigger animation in SwipeableCard
     setSwipeDirection(direction);
@@ -242,10 +247,10 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
         setCurrentCardIndex(nextIndex);
       }
 
-      // Start impression tracking for next card (after it becomes active)
+      // Start impression tracking for next card (after it becomes active, skip for ad cards)
       if (nextIndex < cards.length) {
         const nextCard = cards[nextIndex];
-        if (nextCard?.id) {
+        if (nextCard?.id && !isAdCard(nextCard)) {
           startCardImpression(nextCard.id);
           sendImpressionEvent(nextCard.id);
 
@@ -345,17 +350,17 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     }
   }, [markCardReady]);
 
-  // Mark image cards as ready immediately when rendered (they don't have async loading)
+  // Mark image and ad cards as ready immediately when rendered (they don't have async loading)
   // Use a ref to track which cards we've already marked to prevent infinite loops
   const markedCardsRef = useRef<Set<number>>(new Set());
 
   useEffect(() => {
     displayedCards.forEach((card, index) => {
       const cardIndex = currentCardIndex + index;
-      if (card.type === 'image' && card.id && !markedCardsRef.current.has(cardIndex)) {
+      if ((card.type === 'image' || isAdCard(card)) && card.id && !markedCardsRef.current.has(cardIndex)) {
         // Mark this card index as processed
         markedCardsRef.current.add(cardIndex);
-        // Image cards are ready immediately
+        // Image and ad cards are ready immediately (no async loading)
         setIsCardReady(prev => ({ ...prev, [cardIndex]: true }));
       }
     });
@@ -375,7 +380,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   useEffect(() => {
     if (cards.length > 0 && currentCardIndex === 0) {
       const firstCard = cards[0];
-      if (firstCard?.id) {
+      if (firstCard?.id && !isAdCard(firstCard)) {
         startCardImpression(firstCard.id);
         sendImpressionEvent(firstCard.id);
 
@@ -647,6 +652,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
               onSwipeRight={isInteractive ? handleSwipeRight : undefined}
               onSwipeUp={isInteractive ? handleSwipeUp : undefined}
               onSwipeDown={isInteractive ? handleSwipeDown : undefined}
+              onCardClick={undefined}
               onVideoReady={handleVideoReady}
               onPlayRequested={handlePlayRequested}
               onImageReady={handleImageReady}

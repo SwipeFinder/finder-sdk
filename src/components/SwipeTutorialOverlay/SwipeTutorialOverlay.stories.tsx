@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { SwipeTutorialOverlay } from './SwipeTutorialOverlay';
-import { motion } from 'motion/react';
 import { defaultFeedUIConfig } from '../../../storybook/fixtures';
 
 const meta: Meta<typeof SwipeTutorialOverlay> = {

@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from 'react';
 import { Card } from '../types/card';
 import { useData } from './DataContext';
+import { isAdCard } from '../guards/cardType.guard';
 
 type SwipeDirection = 'left' | 'right' | 'up' | 'down';
 type SwipeHistoryEntry = {
@@ -38,6 +39,8 @@ interface AppStateContextType {
   showLogo: (timeout: number) => void;
   setCards: (cards: Card[]) => void;
   setSelectedCategories: (categoryIds: string[]) => void;
+  /** Remove all ad card slots from the feed (e.g. when the ad limit has been reached) */
+  removeAdCards: () => void;
 }
 
 const AppStateContext = createContext<AppStateContextType | undefined>(undefined);
@@ -63,6 +66,13 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
   const [filteredCards, setFilteredCards] = useState<Card[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [isInitialMute, setIsInitialMute] = useState<boolean>(true);
+
+  // Refs to always have the latest values available in stable callbacks
+  const filteredCardsRef = useRef<Card[]>([]);
+  const currentCardIndexRef = useRef<number>(0);
+
+  useEffect(() => { filteredCardsRef.current = filteredCards; }, [filteredCards]);
+  useEffect(() => { currentCardIndexRef.current = currentCardIndex; }, [currentCardIndex]);
 
   useEffect(() => {
     if (isInitiallyLoaded && finder) {
@@ -151,6 +161,20 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
   }, []);
 
   /**
+   * Remove all ad card slots from the feed without resetting the current position.
+   * Called when the /serve endpoint returns 403 (ad limit reached for this finder).
+   */
+  const removeAdCards = useCallback((): void => {
+    const cards = filteredCardsRef.current;
+    const idx = currentCardIndexRef.current;
+    // Count how many ad slots precede the current position — removing them shifts the index
+    const adCountBeforeCurrent = cards.slice(0, idx).filter(isAdCard).length;
+    setFilteredCards(prev => prev.filter(c => !isAdCard(c)));
+    setAllCards(prev => prev.filter(c => !isAdCard(c)));
+    setCurrentCardIndex(Math.max(0, idx - adCountBeforeCurrent));
+  }, []);
+
+  /**
    * Update selected categories (UI state only, filtering is done server-side)
    */
   const handleSetSelectedCategories = useCallback((categoryIds: string[]): void => {
@@ -184,6 +208,7 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
     showLogo,
     setCards,
     setSelectedCategories: handleSetSelectedCategories,
+    removeAdCards,
   };
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Card } from '../../types/card';
+import { isAdCard } from '../../guards/cardType.guard';
 import styles from './CardList.module.css';
 
 export interface CardListProps {
@@ -48,7 +49,7 @@ export const CardList: React.FC<CardListProps> = ({
         {cards.map((item, index) => {
           const card = 'card' in item ? item.card : item;
 
-          if (!card) {
+          if (!card || isAdCard(card)) {
             return null;
           }
 
@@ -106,8 +107,8 @@ export const CardList: React.FC<CardListProps> = ({
         // Handle different data structures - sometimes card is direct, sometimes nested
         const card = 'card' in item ? item.card : item;
 
-        // Skip if card doesn't exist
-        if (!card) {
+        // Skip if card doesn't exist or is an ad card
+        if (!card || isAdCard(card)) {
           return null;
         }
 

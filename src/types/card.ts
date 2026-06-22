@@ -10,6 +10,12 @@ export type CardBase = {
   categoryIds?: string[];
 };
 
+export type AdCard = {
+  id: string;
+  type: 'ad';
+  campaignId: string;
+};
+
 
 export type VideoCard = CardBase & {
   type: 'video';
@@ -23,4 +29,4 @@ export type ImageCard = CardBase & {
   imageUrl: string;
 };
 
-export type Card = VideoCard | ImageCard;
+export type Card = VideoCard | ImageCard | AdCard;

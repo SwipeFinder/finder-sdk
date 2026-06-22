@@ -1,8 +1,34 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode, useRef, useEffect } from 'react';
-import { Card } from '../types/card';
+import { Card, AdCard } from '../types/card';
 import { Category } from '../types/category';
 import { FinderUIConfig } from '../types/FeedUIConfig';
 import { DataService } from '../services/DataService';
+import { Ad, AdsConfig } from '../types/ad';
+
+function injectAdsIntoCards(regularCards: Card[], adsConfig: AdsConfig | null): Card[] {
+  if (!adsConfig?.adsEnabled || adsConfig.adsInterval < 2 || adsConfig.campaignIds.length === 0) {
+    return regularCards;
+  }
+
+  const result: Card[] = [];
+  let regularIndex = 0;
+  let adSlotIndex = 0;
+  let totalPosition = 0;
+
+  while (regularIndex < regularCards.length) {
+    totalPosition++;
+    if (totalPosition % adsConfig.adsInterval === 0) {
+      const campaignId = adsConfig.campaignIds[Math.floor(Math.random() * adsConfig.campaignIds.length)];
+      const placeholder: AdCard = { id: `ad_slot_${adSlotIndex++}`, type: 'ad', campaignId };
+      result.push(placeholder);
+    } else {
+      result.push(regularCards[regularIndex]);
+      regularIndex++;
+    }
+  }
+
+  return result;
+}
 
 interface DataContextType {
   // State
@@ -20,6 +46,10 @@ interface DataContextType {
   setCategories: (categories: Category[]) => void;
   loadFinder: () => Promise<void>;
   loadCardsByCategories: (categoryIds: string[]) => Promise<void>;
+  /** Fetch ad data for a campaign — call only when the ad slot is about to be displayed */
+  serveAd: (campaignId: string) => Promise<Ad | null | 'limit_reached'>;
+  /** Send a campaign tracking event — impression or click */
+  sendCampaignEvent: (campaignId: string, event: 'impression' | 'click', adId: string) => Promise<void>;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -54,6 +84,27 @@ export const DataProvider: React.FC<DataProviderProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Store adsConfig in a ref so loadCardsByCategories can access latest value
+  const adsConfigRef = useRef<AdsConfig | null>(null);
+
+  /**
+   * Fetch ad data for the given campaign — call only when the ad slot is about to be displayed.
+   * Calling this endpoint automatically increments the impression counter.
+   */
+  const serveAd = useCallback(async (campaignId: string): Promise<Ad | null | 'limit_reached'> => {
+    if (!finderId || !backendUrl) return null;
+    return dataService.serveAd(finderId, backendUrl, campaignId);
+  }, [dataService, finderId, backendUrl]);
+
+  const sendCampaignEvent = useCallback(async (
+    campaignId: string,
+    event: 'impression' | 'click',
+    adId: string,
+  ): Promise<void> => {
+    if (!finderId || !backendUrl) return;
+    return dataService.sendCampaignEvent(finderId, backendUrl, campaignId, event, adId);
+  }, [dataService, finderId, backendUrl]);
+
   /**
    * Load finder from API
    */
@@ -69,8 +120,9 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     try {
       const result = await dataService.loadFinderFromApi(finderId, backendUrl, presetCategoryIds);
       setFinder(result.finder);
-      setCards(result.cards);
       setCategories(result.categories);
+      adsConfigRef.current = result.adsConfig;
+      setCards(injectAdsIntoCards(result.cards, result.adsConfig));
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to load finder';
       setError(errorMessage);
@@ -98,7 +150,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
 
     try {
       const result = await dataService.loadCardsByCategories(finderId, backendUrl, categoryIds);
-      setCards(result.cards);
+      setCards(injectAdsIntoCards(result.cards, adsConfigRef.current));
       setCategories(result.categories);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to load cards';
@@ -122,6 +174,8 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     setCategories,
     loadFinder,
     loadCardsByCategories,
+    serveAd,
+    sendCampaignEvent,
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

@@ -1,7 +1,22 @@
-import React, { useState, useEffect } from 'react';
-import { motion, useAnimationControls } from 'motion/react';
+import React, { useState, useEffect, useRef } from 'react';
 import { HorizontalCtaTooltip } from '../HorizontalCtaTooltip/HorizontalCtaTooltip';
 import styles from './SideArrowsButtons.module.css';
+
+/**
+ * Quick "pop" feedback animation played when a button is tapped.
+ * Uses the Web Animations API so we don't depend on any animation library.
+ */
+const playTapAnimation = (el: HTMLElement | null) => {
+  if (!el || typeof el.animate !== 'function') return;
+  el.animate(
+    [
+      { transform: 'scale(1)' },
+      { transform: 'scale(1.2)' },
+      { transform: 'scale(1)' },
+    ],
+    { duration: 300, easing: 'ease-out' },
+  );
+};
 
 export interface SideArrowsButton {
   id: string;
@@ -96,7 +111,7 @@ const ArrowButton: React.FC<{
   currentAnimation?: number;
   buttonSize?: number;
 }> = ({ button, position, onButtonClick, isAnimating, buttonClass, labelClass, currentAnimation = 0, buttonSize = 80 }) => {
-  const controls = useAnimationControls();
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   // Get arrow direction based on action
   const getArrowDirection = (): 'left' | 'right' | 'up' | 'down' => {
@@ -125,28 +140,11 @@ const ArrowButton: React.FC<{
   // Calculate icon size (40% of button size)
   const iconSize = buttonSize * 0.4;
 
-  const handleTap = async () => {
+  const handleTap = () => {
     if (isAnimating) return;
 
-    // Animate scale on click
-    await controls.start({
-      scale: 1.2,
-      transition: {
-        type: 'spring',
-        stiffness: 400,
-        damping: 17,
-        duration: 0.15,
-      },
-    });
-    await controls.start({
-      scale: 1,
-      transition: {
-        type: 'spring',
-        stiffness: 400,
-        damping: 17,
-        duration: 0.15,
-      },
-    });
+    // Play scale pop animation on click
+    playTapAnimation(buttonRef.current);
 
     // Call the callback
     if (onButtonClick) {
@@ -158,15 +156,11 @@ const ArrowButton: React.FC<{
   
   return (
     <div className={`${styles.sideButtonContainer} ${positionClass}`}>
-      <motion.button
+      <button
+        ref={buttonRef}
         onClick={handleTap}
         onContextMenu={(e) => e.preventDefault()}
         className={`${styles.sideButton} ${button.action}-btn ${buttonClass || ''}`.trim()}
-        animate={controls}
-        whileHover={{
-          scale: 1.1,
-          transition: { duration: 0.2 },
-        }}
         style={{
           width: `${buttonSize}px`,
           height: `${buttonSize}px`,
@@ -186,7 +180,7 @@ const ArrowButton: React.FC<{
         <span className={`${styles.buttonLabel} ${labelClass || ''}`.trim()}>
           {button.label}
         </span>
-      </motion.button>
+      </button>
     </div>
   );
 };

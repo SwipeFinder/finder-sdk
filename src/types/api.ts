@@ -1,6 +1,7 @@
 import { FinderUIConfig } from './FeedUIConfig';
 import { Card } from './card';
 import { Category } from './category';
+import { AdsConfig } from './ad';
 
 /**
  * Pagination information
@@ -40,4 +41,6 @@ export interface ApiResponse {
   cards: CardsResponse;
   /** Categories array */
   categories: Category[];
+  /** Ads configuration */
+  adsConfig?: AdsConfig;
 }
