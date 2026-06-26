@@ -247,6 +247,31 @@ export interface VolumeControlUIConfig {
 
 }
 
+export interface UrlButtonUIConfig {
+  /** Button label text */
+  text: string;
+  /** Font size in pixels */
+  fontSize: number;
+  /** Text color */
+  textColor: string;
+  /** Background color */
+  backgroundColor: string;
+  /** Background color for gradient transition (optional) */
+  backgroundColorTransition?: string;
+  /** Border color */
+  borderColor: string;
+  /** Border radius in pixels */
+  borderRadius: number;
+  /** Horizontal padding (left/right) in pixels */
+  paddingX: number;
+  /** Vertical padding (top/bottom) in pixels */
+  paddingY: number;
+  /** Background opacity (0–100) — does not affect text */
+  opacity: number;
+  /** Distance from the bottom of the app in pixels */
+  positionBottom: number;
+}
+
 export interface FinderUIConfig {
   /** Initial volume (0-1) - default is 0.5, 0 is initially muted */
   initialVolume: number;
@@ -280,4 +305,7 @@ export interface FinderUIConfig {
 
   /** Tutorial UI configuration */
   tutorial: TutorialUIConfig;
+
+  /** URL button UI configuration */
+  urlButton?: UrlButtonUIConfig;
 }

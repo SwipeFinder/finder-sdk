@@ -14,6 +14,7 @@ import { useData } from '../../contexts/DataContext';
 import { Card } from '../../types/card';
 import { Category } from '../../types/category';
 import { CardsCounterUIConfig, NavigationUIConfig, SummaryUIConfig, LogoUIConfig, HistoryUIConfig, FiltersUIConfig, VolumeControlUIConfig, FinderUIConfig } from '../../types/FeedUIConfig';
+import { UrlButton } from '../../components/UrlButton/UrlButton';
 import styles from './InteractiveFeed.module.css';
 import { useUI } from '../../contexts/UIContext';
 
@@ -301,6 +302,23 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
             visible={logoVisible}
           />
         </Positioned>
+      )}
+
+      {finderUiConfig.urlButton && (
+        <div
+          style={{
+            position: 'absolute',
+            bottom: finderUiConfig.urlButton.positionBottom,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 100,
+          }}
+        >
+          <UrlButton
+            config={finderUiConfig.urlButton}
+            url={'url' in (filteredCards[currentCardIndex] ?? {}) ? (filteredCards[currentCardIndex] as { url?: string }).url : undefined}
+          />
+        </div>
       )}
     </div>
   );
