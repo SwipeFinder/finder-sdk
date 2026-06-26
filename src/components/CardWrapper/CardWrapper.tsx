@@ -29,7 +29,7 @@ export const CardWrapper: React.FC<CardProps> = ({
   children,
 }) => {
   const { categories } = useData();
-  const { gradient, title } = cardUIConfig;
+  const { gradient, title, description } = cardUIConfig;
 
   const gradientColor = gradient.color || 'rgba(0, 0, 0, 1)';
   // Determine gradient classes
@@ -87,9 +87,22 @@ export const CardWrapper: React.FC<CardProps> = ({
             style={{
               fontSize: `${title.textSize}px`,
               bottom: `${title.positionBottom}%`,
+              ...(title.containerWidth ? { maxWidth: `${title.containerWidth}px` } : {}),
             }}
           >
             {card.title || ''}
+          </div>
+        )}
+        {description?.enabled && card.type === 'article' && card.description && (
+          <div
+            className={styles.cardDescription}
+            style={{
+              fontSize: `${description.textSize}px`,
+              bottom: `${description.positionBottom}%`,
+              ...(description.containerWidth ? { maxWidth: `${description.containerWidth}px` } : {}),
+            }}
+          >
+            {card.description}
           </div>
         )}
       </div>

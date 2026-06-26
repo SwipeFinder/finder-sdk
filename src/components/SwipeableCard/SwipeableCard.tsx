@@ -4,10 +4,11 @@ import { CardWrapper } from '../CardWrapper/CardWrapper';
 import { ImageWrapper } from '../CardWrapper/ImageWrapper/ImageWrapper';
 import { VideoWrapper } from '../CardWrapper/VideoWrapper/VideoWrapper';
 import { AdWrapper } from '../CardWrapper/AdWrapper/AdWrapper';
+import { ArticleWrapper } from '../CardWrapper/ArticleWrapper/ArticleWrapper';
 import styles from './SwipeableCard.module.css';
 import { SwipeOptionConfig } from '../../types/swipe';
 import { CardUIConfig } from '../../types/FeedUIConfig';
-import { isVideoCard, isAdCard } from '../../guards/cardType.guard';
+import { isVideoCard, isAdCard, isArticleCard } from '../../guards/cardType.guard';
 import { tween, easeOutCubic, clamp } from './swipeAnimation';
 
 export interface SwipeableCardProps {
@@ -195,8 +196,17 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
     const el = cardRef.current;
     if (!el) return;
     const { x, y, rotate, opacity } = transformRef.current;
-    const translateX = x + tutorialOffsetRef.current;
-    el.style.transform = `translate3d(${translateX}px, ${y}px, 0) rotate(${rotate}deg)`;
+    const tutorialX = tutorialOffsetRef.current;
+    const translateX = x + tutorialX;
+    // While the tutorial drags the card, tilt it using the exact same
+    // formula as a real finger drag so the gesture looks identical (just
+    // not carried all the way to a committed swipe).
+    let totalRotate = rotate;
+    if (tutorialX !== 0) {
+      const cardWidth = el.offsetWidth || 300;
+      totalRotate += clamp(tutorialX / cardWidth, -1, 1) * SWIPE_CONFIG.MAX_ROTATION;
+    }
+    el.style.transform = `translate3d(${translateX}px, ${y}px, 0) rotate(${totalRotate}deg)`;
     el.style.opacity = String(opacity);
   }, []);
 
@@ -546,6 +556,16 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
               onPlayRequested={(videoElement) => {
                 if (onPlayRequested) {
                   onPlayRequested(videoElement, card.id);
+                }
+              }}
+              ready={ready}
+            />
+          ) : isArticleCard(card) ? (
+            <ArticleWrapper
+              card={card}
+              onImageReady={(imageElement) => {
+                if (onImageReady) {
+                  onImageReady(imageElement, card.id);
                 }
               }}
               ready={ready}

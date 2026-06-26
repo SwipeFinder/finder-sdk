@@ -1,6 +1,6 @@
 import React from 'react';
 import { Card } from '../../types/card';
-import { isAdCard } from '../../guards/cardType.guard';
+import { isAdCard, isVideoCard } from '../../guards/cardType.guard';
 import styles from './CardList.module.css';
 
 export interface CardListProps {
@@ -54,9 +54,9 @@ export const CardList: React.FC<CardListProps> = ({
           }
 
           const imageUrl =
-            card.type === 'image'
+            card.type === 'image' || card.type === 'article'
               ? card.imageUrl
-              : card.summaryImage ?? card.videoThumbnail;
+              : isVideoCard(card) ? (card.summaryImage ?? card.videoThumbnail) : undefined;
 
           return (
             <div
@@ -113,9 +113,9 @@ export const CardList: React.FC<CardListProps> = ({
         }
 
         const imageUrl =
-          card.type === 'image'
+          card.type === 'image' || card.type === 'article'
             ? card.imageUrl
-            : card.summaryImage ?? card.videoThumbnail;
+            : isVideoCard(card) ? (card.summaryImage ?? card.videoThumbnail) : undefined;
 
         return (
           <div

@@ -31,6 +31,7 @@ export const sampleCards: Card[] = [
   },
   { id: '4', type: 'image', title: 'Card 4', imageUrl: 'https://picsum.photos/300/600?random=4', url: 'https://example.com/4', position: 4, categoryIds: ['home'] },
   { id: '5', type: 'image', title: 'Card 5', imageUrl: 'https://picsum.photos/300/600?random=5', url: 'https://example.com/5', position: 5, categoryIds: ['tech'] },
+  { id: '6', type: 'article', title: 'Article Card', imageUrl: 'https://picsum.photos/300/600?random=6', description: 'This is a short description text for the article card.', url: 'https://example.com/6', position: 6, categoryIds: ['tech'] },
 ];
 
 export const defaultFeedUIConfig: FinderUIConfig = {
@@ -118,6 +119,7 @@ export const defaultFeedUIConfig: FinderUIConfig = {
   },
   card: {
     title: { enabled: true, textSize: 22, positionBottom: 16 },
+    description: { enabled: true, textSize: 14, positionBottom: 6 },
     gradient: { type: 'bottom', color: 'linear-gradient(180deg, rgba(0,0,0,0) 20%, rgba(0,0,0,0.7) 100%)' },
   },
 };

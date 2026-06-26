@@ -204,6 +204,19 @@ export interface CardTitleUIConfig {
   textSize: number;
   /** Card title position from bottom in percentage - default is 10 */
   positionBottom: number;
+  /** Card title container max width in pixels - optional */
+  containerWidth?: number;
+}
+
+export interface CardDescriptionUIConfig {
+  /** Whether card description text is enabled - default is true */
+  enabled: boolean;
+  /** Card description text size in pixels - default is 14 */
+  textSize: number;
+  /** Card description position from bottom in percentage - default is 6 */
+  positionBottom: number;
+  /** Card description container max width in pixels - optional */
+  containerWidth?: number;
 }
 
 export interface CardGradientUIConfig {
@@ -216,6 +229,8 @@ export interface CardGradientUIConfig {
 export interface CardUIConfig {
   /** Card title UI configuration */
   title: CardTitleUIConfig;
+  /** Card description UI configuration */
+  description?: CardDescriptionUIConfig;
   /** Card gradient UI configuration */
   gradient: CardGradientUIConfig;
 }

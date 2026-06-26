@@ -9,11 +9,42 @@ import { Ad, AdsConfig, ServeAdResponse } from '../types/ad';
  */
 export class DataService {
   /**
+   * Map raw API finder config to FinderUIConfig
+   */
+  private mapFinder(finder: any): any {
+    if (!finder) return finder;
+
+    const card = finder.card;
+    if (!card) return finder;
+
+    return {
+      ...finder,
+      card: {
+        ...card,
+        description: card.description
+          ? {
+              enabled: true,
+              textSize: card.description.textSize,
+              positionBottom: card.description.positionBottom,
+              ...(card.description.containerWidth !== undefined ? { containerWidth: card.description.containerWidth } : {}),
+            }
+          : undefined,
+      },
+    };
+  }
+
+  /**
    * Map raw API card items to Card types
    */
   private mapCards(items: any[]): Card[] {
     return items.map((card: any) => {
       if (card.type === 'image') {
+        const { image, ...rest } = card;
+        return {
+          ...rest,
+          imageUrl: image || card.imageUrl || '',
+        };
+      } else if (card.type === 'article') {
         const { image, ...rest } = card;
         return {
           ...rest,
@@ -99,7 +130,7 @@ export class DataService {
       const apiData: ApiResponse = await response.json();
 
       return {
-        finder: apiData.finder,
+        finder: this.mapFinder(apiData.finder),
         cards: this.mapCards(apiData.cards.items),
         categories: apiData.categories,
         adsConfig: apiData.adsConfig || null,

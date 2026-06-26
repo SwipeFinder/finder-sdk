@@ -182,8 +182,9 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     // Mark as animating
     setIsAnimating(true);
     setHasSwipedOnce(true);
-    // Reset tutorial offset when user swipes
-    setTutorialXOffset(0);
+    // A real swipe (finger or button) was performed: dismiss the tutorial so
+    // it doesn't keep running on the next card.
+    finishTutorial();
 
     // Send monitoring event (skip for ad cards)
     if (currentCard.id && !isAdCard(currentCard)) {
@@ -287,6 +288,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     setupVideoPlayback,
     isCardReady,
     setNoMoreCards,
+    finishTutorial,
   ]);
 
   // Handle button click
@@ -357,7 +359,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   useEffect(() => {
     displayedCards.forEach((card, index) => {
       const cardIndex = currentCardIndex + index;
-      if ((card.type === 'image' || isAdCard(card)) && card.id && !markedCardsRef.current.has(cardIndex)) {
+      if ((card.type === 'image' || card.type === 'article' || isAdCard(card)) && card.id && !markedCardsRef.current.has(cardIndex)) {
         // Mark this card index as processed
         markedCardsRef.current.add(cardIndex);
         // Image and ad cards are ready immediately (no async loading)

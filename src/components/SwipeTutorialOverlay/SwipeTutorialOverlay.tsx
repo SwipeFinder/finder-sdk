@@ -96,26 +96,18 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
 }) => {
   const ANIMATION = {
     startDelayMs: 500,
-    hint: {
-      settleDurationMs: 400,
-      pauseAfterMs: 500,
-      wiggle: {
-        enabled: true,
-        distancePx: 20,
-        cycles: 2,
-        durationMs: 1000,
-      },
-    },
-    swipe: {
-      handDistancePx: 60,
-      cardDistancePx: 100,
-      durationMs: 2000,
+    // A gentle, partial drag that mimics grabbing the card and pulling it a
+    // little — first left, then right — without ever committing a swipe.
+    drag: {
+      distancePx: 80,
+      durationMs: 650,
+      holdMs: 250,
     },
     returnToCenter: {
-      durationMs: 500,
+      durationMs: 450,
     },
-    pauseBetweenSidesMs: 500,
-    pauseBetweenCyclesMs: 1000,
+    pauseBetweenSidesMs: 350,
+    pauseBetweenCyclesMs: 800,
   } as const;
 
   const handRef = useRef<HTMLDivElement>(null);
@@ -180,14 +172,12 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
         /* animation cancelled (e.g. on unmount) */
       });
   }, []);
-  // Animation sequence:
-  // 1. Hand moves slightly right (hint)
-  // 2. Pause
-  // 3. Hand moves right (right swipe) - card moves with it
-  // 4. Hand moves back to center
-  // 5. Hand moves left (left swipe) - card moves with it
-  // 6. Hand moves back to center
-  // 7. Loop
+  // Animation sequence (mirrors a real, partial swipe attempt):
+  // 1. Grab and gently drag the card LEFT (card tilts with the hand)
+  // 2. Hold briefly, then ease back to center
+  // 3. Grab and gently drag the card RIGHT (card tilts with the hand)
+  // 4. Ease back to center
+  // 5. Loop
 
   const animateCardTo = (distancePx: number, durationMs: number) => {
     if (!onCardMove) return Promise.resolve();
@@ -245,70 +235,48 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
       // Wait for start delay
       await new Promise((resolve) => setTimeout(resolve, ANIMATION.startDelayMs));
 
+      const { distancePx, durationMs, holdMs } = ANIMATION.drag;
+
       while (isAnimatingRef.current) {
-        // 1. Hint + wiggle (plain JS behavior) - use start icon
-        setCurrentHandIcon(handStartIcon);
-        setCurrentHandLabel('');
-        await animateHandX(0, ANIMATION.hint.settleDurationMs, 'easeOut');
-
-        if (ANIMATION.hint.wiggle.enabled) {
-          const wiggleSteps = ANIMATION.hint.wiggle.cycles * 2; // left/right
-          const xs: number[] = [0];
-          for (let i = 0; i < wiggleSteps; i += 1) {
-            const isLeft = i % 2 === 0;
-            xs.push(isLeft ? -ANIMATION.hint.wiggle.distancePx : ANIMATION.hint.wiggle.distancePx);
-          }
-          xs.push(0);
-
-          await animateHandX(
-            xs,
-            ANIMATION.hint.wiggle.durationMs,
-            'easeInOut',
-            xs.map((_, idx) => idx / (xs.length - 1)),
-          );
-        } else {
-          await new Promise((resolve) => setTimeout(resolve, ANIMATION.hint.wiggle.durationMs));
-        }
-
-        // 2. Small pause after hint
-        await new Promise((resolve) => setTimeout(resolve, ANIMATION.hint.pauseAfterMs));
-
-        // 3. Hand moves right (right swipe - about 150px) - card moves with it - use YES icon
-        setCurrentHandIcon(handYesIcon);
-        setCurrentHandLabel(swipeOptions.right.label);
-        await Promise.all([
-          animateHandX(ANIMATION.swipe.handDistancePx, ANIMATION.swipe.durationMs, 'easeOut'),
-          animateCardTo(ANIMATION.swipe.cardDistancePx, ANIMATION.swipe.durationMs),
-        ]);
-
-        // 4. Hand and card move back to center - use start icon
-        setCurrentHandIcon(handStartIcon);
-        setCurrentHandLabel('');
-        await Promise.all([
-          animateHandX(0, ANIMATION.returnToCenter.durationMs, 'easeInOut'),
-          animateCardBackToCenter(ANIMATION.swipe.cardDistancePx, ANIMATION.returnToCenter.durationMs),
-        ]);
-
-        // 5. Pause before left swipe
-        await new Promise((resolve) => setTimeout(resolve, ANIMATION.pauseBetweenSidesMs));
-
-        // 6. Hand moves left (left swipe - about -150px) - card moves with it - use NO icon
+        // 1. Grab and gently drag the card LEFT - hand and card move together,
+        //    the card tilts exactly like a real (partial) swipe - use NO icon.
         setCurrentHandIcon(handNoIcon);
         setCurrentHandLabel(swipeOptions.left.label);
         await Promise.all([
-          animateHandX(-ANIMATION.swipe.handDistancePx, ANIMATION.swipe.durationMs, 'easeOut'),
-          animateCardTo(-ANIMATION.swipe.cardDistancePx, ANIMATION.swipe.durationMs),
+          animateHandX(-distancePx, durationMs, 'easeOut'),
+          animateCardTo(-distancePx, durationMs),
         ]);
+        await new Promise((resolve) => setTimeout(resolve, holdMs));
 
-        // 7. Hand and card move back to center - use start icon
+        // 2. Ease back to center - use start icon.
         setCurrentHandIcon(handStartIcon);
         setCurrentHandLabel('');
         await Promise.all([
           animateHandX(0, ANIMATION.returnToCenter.durationMs, 'easeInOut'),
-          animateCardBackToCenter(-ANIMATION.swipe.cardDistancePx, ANIMATION.returnToCenter.durationMs),
+          animateCardBackToCenter(-distancePx, ANIMATION.returnToCenter.durationMs),
         ]);
 
-        // 8. Pause before next cycle
+        // 3. Pause before the right side.
+        await new Promise((resolve) => setTimeout(resolve, ANIMATION.pauseBetweenSidesMs));
+
+        // 4. Grab and gently drag the card RIGHT - use YES icon.
+        setCurrentHandIcon(handYesIcon);
+        setCurrentHandLabel(swipeOptions.right.label);
+        await Promise.all([
+          animateHandX(distancePx, durationMs, 'easeOut'),
+          animateCardTo(distancePx, durationMs),
+        ]);
+        await new Promise((resolve) => setTimeout(resolve, holdMs));
+
+        // 5. Ease back to center - use start icon.
+        setCurrentHandIcon(handStartIcon);
+        setCurrentHandLabel('');
+        await Promise.all([
+          animateHandX(0, ANIMATION.returnToCenter.durationMs, 'easeInOut'),
+          animateCardBackToCenter(distancePx, ANIMATION.returnToCenter.durationMs),
+        ]);
+
+        // 6. Pause before the next cycle.
         onAnimationCycleComplete?.();
         await new Promise((resolve) => setTimeout(resolve, ANIMATION.pauseBetweenCyclesMs));
       }

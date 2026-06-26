@@ -1,6 +1,6 @@
 export type CardBase = {
   id: string;
-  type: 'image' | 'video';
+  type: 'image' | 'video' | 'article';
   title: string;
   description?: string;
   url?: string;
@@ -29,4 +29,9 @@ export type ImageCard = CardBase & {
   imageUrl: string;
 };
 
-export type Card = VideoCard | ImageCard | AdCard;
+export type ArticleCard = CardBase & {
+  type: 'article';
+  imageUrl: string;
+};
+
+export type Card = VideoCard | ImageCard | ArticleCard | AdCard;
