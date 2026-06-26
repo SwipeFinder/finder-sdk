@@ -1,0 +1,9 @@
+.urlButton {
+  display: inline-block;
+  border-width: 1px;
+  border-style: solid;
+  cursor: pointer;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: all;
+}

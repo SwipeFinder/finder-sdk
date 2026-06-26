@@ -535,7 +535,12 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
       }}
     >
       {isAdCard(card) ? (
-        <AdWrapper card={card} isActive={isActive} />
+        <AdWrapper
+          card={card}
+          isActive={isActive}
+          onSwipeRight={onSwipeRight}
+          onSwipeLeft={onSwipeLeft}
+        />
       ) : (
         <CardWrapper
           card={card}

@@ -4,6 +4,8 @@ import { Ad } from '../../../types/ad';
 import { useData } from '../../../contexts/DataContext';
 import { useAppState } from '../../../contexts/AppStateContext';
 import styles from './AdWrapper.module.css';
+import yesEmojiSrc from '../../../assets/emoji/regular/yes.svg';
+import noEmojiSrc from '../../../assets/emoji/regular/no.svg';
 
 export interface AdWrapperProps {
   card: AdCard;
@@ -11,6 +13,10 @@ export interface AdWrapperProps {
   isActive?: boolean;
   /** Called when the ad is clicked (not dragged) */
   onAdClick?: () => void;
+  /** Called when the user rates the ad positively (triggers right swipe) */
+  onSwipeRight?: () => void;
+  /** Called when the user rates the ad negatively (triggers left swipe) */
+  onSwipeLeft?: () => void;
 }
 
 /**
@@ -19,7 +25,7 @@ export interface AdWrapperProps {
  * is about to be displayed), which automatically records an impression.
  * Clicking the card opens the ad's target URL in a new tab.
  */
-export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, onAdClick }) => {
+export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, onAdClick, onSwipeRight, onSwipeLeft }) => {
   const { serveAd, sendCampaignEvent } = useData();
   const { removeAdCards } = useAppState();
   const [ad, setAd] = useState<Ad | null>(null);
@@ -99,29 +105,55 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
   }
 
   return (
-    <div
-      className={styles.adCard}
-      onPointerDown={handlePointerDown}
-      onClick={handleClick}
-      id={card.id}
-    >
-      {ad.assetType === 'video' ? (
-        <video
-          ref={videoRef}
-          className={styles.adAsset}
-          src={ad.assetUrl}
-          muted
-          loop
-          playsInline
-        />
-      ) : (
-        <img
-          className={styles.adAsset}
-          src={ad.assetUrl}
-          alt={ad.name}
-        />
-      )}
-      <span className={styles.adBadge}>Ad</span>
+    <div className={styles.adCard} id={card.id}>
+      {/* Asset section — clicking opens the ad's target URL */}
+      <div
+        className={styles.adAssetSection}
+        onPointerDown={handlePointerDown}
+        onClick={handleClick}
+      >
+        {ad.assetType === 'video' ? (
+          <video
+            ref={videoRef}
+            className={styles.adAsset}
+            src={ad.assetUrl}
+            muted
+            loop
+            playsInline
+          />
+        ) : (
+          <img
+            className={styles.adAsset}
+            src={ad.assetUrl}
+            alt={ad.name}
+          />
+        )}
+      </div>
+
+      {/* Rating section — Yes / No buttons trigger a swipe */}
+      <div className={styles.adRatingSection}>
+        <span className={styles.adRatingText}>Rate this ad</span>
+        <div className={styles.adRatingButtons}>
+          <button
+            className={styles.adRatingButton}
+            onMouseDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); onSwipeRight?.(); }}
+            aria-label="Yes"
+          >
+            <img src={yesEmojiSrc} alt="Yes" />
+          </button>
+          <button
+            className={styles.adRatingButton}
+            onMouseDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); onSwipeLeft?.(); }}
+            aria-label="No"
+          >
+            <img src={noEmojiSrc} alt="No" />
+          </button>
+        </div>
+      </div>
     </div>
   );
 };

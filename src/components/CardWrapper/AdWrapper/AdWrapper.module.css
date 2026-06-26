@@ -7,15 +7,19 @@
   background-color: #000;
   overflow: hidden;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
+  flex-direction: column;
   /* Override SwipeableCard's blanket pointer-events: none on children */
   pointer-events: auto !important;
 }
 
-.adCard:hover .adBadge {
-  opacity: 0.9;
+.adAssetSection {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
 }
 
 .adAsset {
@@ -25,18 +29,57 @@
   display: block;
 }
 
-.adBadge {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  background: rgba(0, 0, 0, 0.55);
+.adRatingSection {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background-color: #111;
+  padding: 12px 16px;
+}
+
+.adRatingText {
   color: #fff;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.5px;
-  padding: 3px 8px;
-  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.adRatingButtons {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.adRatingButton {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background-color: white;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+  border: none;
+  outline: none;
+  padding: 0;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.adRatingButton:active {
+  transform: scale(0.9);
+}
+
+.adRatingButton img {
+  width: 35px;
+  height: 35px;
+  display: block;
   pointer-events: none;
-  opacity: 0.75;
-  text-transform: uppercase;
+  user-select: none;
+  -webkit-user-select: none;
 }

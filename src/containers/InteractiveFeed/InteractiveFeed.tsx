@@ -17,6 +17,7 @@ import { CardsCounterUIConfig, NavigationUIConfig, SummaryUIConfig, LogoUIConfig
 import { UrlButton } from '../../components/UrlButton/UrlButton';
 import styles from './InteractiveFeed.module.css';
 import { useUI } from '../../contexts/UIContext';
+import { isAdCard } from '../../guards/cardType.guard';
 
 export interface InteractiveFeedProps extends Omit<
   SwipeableFeedProps,
@@ -159,6 +160,15 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
     return currentCardIndex > 0;
   }, [currentCardIndex]);
 
+  // Hide volume control (and other ad-specific UI) as soon as the swipe is committed.
+  // When isAnimating is true the previous card is flying out — the next card is already
+  // the effective active card, so we look one index ahead.
+  const isCurrentCardAd = useMemo(() => {
+    const effectiveIndex = isAnimating ? currentCardIndex + 1 : currentCardIndex;
+    const currentCard = filteredCards[effectiveIndex];
+    return currentCard ? isAdCard(currentCard) : false;
+  }, [filteredCards, currentCardIndex, isAnimating]);
+
   // Get categories from props (creation doesn't have categories property)
   // Get effective categories from props
   const effectiveCategories = useMemo(() => {
@@ -216,6 +226,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
           volumeControlUIConfig={volumeControlUIConfig}
           isMuted={isMuted}
           volume={volume}
+          visible={!isCurrentCardAd}
           onToggleMute={toggleMute}
           onVolumeChange={setVolume}
         />
