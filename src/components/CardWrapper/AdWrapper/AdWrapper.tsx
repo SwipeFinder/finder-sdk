@@ -1,11 +1,39 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { AdCard } from '../../../types/card';
-import { Ad } from '../../../types/ad';
+import { ServedAd } from '../../../types/ad';
 import { useData } from '../../../contexts/DataContext';
 import { useAppState } from '../../../contexts/AppStateContext';
 import styles from './AdWrapper.module.css';
 import yesEmojiSrc from '../../../assets/emoji/regular/yes.svg';
 import noEmojiSrc from '../../../assets/emoji/regular/no.svg';
+
+/**
+ * Injects an HTML snippet (e.g. a Google Ads ad tag) into `container`, executing any
+ * <script> tags it contains.
+ *
+ * Note: assigning to `innerHTML` (or React's `dangerouslySetInnerHTML`) never executes
+ * embedded <script> tags — this is a browser security restriction, not a React limitation.
+ * To actually run them, each <script> must be recreated via `document.createElement('script')`
+ * and appended to a live document node.
+ */
+function injectExternalSnippet(container: HTMLElement, html: string): void {
+  container.innerHTML = '';
+  // <template> parses the markup without executing scripts or fetching resources,
+  // giving us an inert tree we can walk and selectively re-create.
+  const template = document.createElement('template');
+  template.innerHTML = html;
+
+  Array.from(template.content.childNodes).forEach((node) => {
+    if (node instanceof HTMLScriptElement) {
+      const script = document.createElement('script');
+      Array.from(node.attributes).forEach((attr) => script.setAttribute(attr.name, attr.value));
+      script.textContent = node.textContent;
+      container.appendChild(script);
+    } else {
+      container.appendChild(node.cloneNode(true));
+    }
+  });
+}
 
 export interface AdWrapperProps {
   card: AdCard;
@@ -28,16 +56,40 @@ export interface AdWrapperProps {
 export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, onAdClick, onSwipeRight, onSwipeLeft }) => {
   const { serveAd, sendCampaignEvent } = useData();
   const { removeAdCards } = useAppState();
-  const [ad, setAd] = useState<Ad | null>(null);
+  const [ad, setAd] = useState<ServedAd | null>(null);
   const [limitReached, setLimitReached] = useState(false);
+  // Google Ads (and similar external providers) forbid loading a snippet into the DOM before
+  // the card is actually the one on top and its entrance swipe animation has fully settled.
+  // We gate the actual snippet injection on `isActive` — by the time a card becomes active,
+  // the previous card's swipe-out animation has already finished (SwipeableFeed only advances
+  // currentCardIndex once that animation completes).
+  const [canRenderExternalSnippet, setCanRenderExternalSnippet] = useState(isActive);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const externalContainerRef = useRef<HTMLDivElement>(null);
+  const externalSnippetInjectedRef = useRef(false);
   const impressionSentRef = useRef(false);
   const isActiveRef = useRef(isActive);
 
   useEffect(() => {
     isActiveRef.current = isActive;
   }, [isActive]);
+
+  useEffect(() => {
+    if (isActive) {
+      setCanRenderExternalSnippet(true);
+    }
+  }, [isActive]);
+
+  // Actually inject (and execute) the external snippet once the card is on top and settled
+  useEffect(() => {
+    if (!ad || ad.type !== 'external' || !canRenderExternalSnippet) return;
+    if (externalSnippetInjectedRef.current) return;
+    const container = externalContainerRef.current;
+    if (!container) return;
+    externalSnippetInjectedRef.current = true;
+    injectExternalSnippet(container, ad.externalSnippet);
+  }, [ad, canRenderExternalSnippet]);
 
   useEffect(() => {
     serveAd(card.campaignId).then((result) => {
@@ -50,7 +102,8 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
       // If already visible when ad data arrives, send impression immediately
       if (result && isActiveRef.current && !impressionSentRef.current) {
         impressionSentRef.current = true;
-        sendCampaignEvent(card.campaignId, 'impression', result.id);
+        // External ads have no per-ad id from the backend; use the campaignId instead
+        sendCampaignEvent(card.campaignId, 'impression', result.type === 'internal' ? result.id : card.campaignId);
       }
     });
   }, [card.campaignId, serveAd, sendCampaignEvent, removeAdCards]);
@@ -59,7 +112,7 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
   useEffect(() => {
     if (isActive && ad && !impressionSentRef.current) {
       impressionSentRef.current = true;
-      sendCampaignEvent(card.campaignId, 'impression', ad.id);
+      sendCampaignEvent(card.campaignId, 'impression', ad.type === 'internal' ? ad.id : card.campaignId);
     }
   }, [isActive, ad, card.campaignId, sendCampaignEvent]);
 
@@ -88,7 +141,7 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
     const dy = e.clientY - pointerStartRef.current.y;
     const dist = Math.sqrt(dx * dx + dy * dy);
     // Only treat as a click if the pointer moved less than 10px
-    if (dist < 10 && ad) {
+    if (dist < 10 && ad && ad.type === 'internal') {
       e.stopPropagation();
       sendCampaignEvent(card.campaignId, 'click', ad.id);
       window.open(ad.targetUrl, '_blank', 'noopener,noreferrer');
@@ -106,29 +159,42 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
 
   return (
     <div className={styles.adCard} id={card.id}>
-      {/* Asset section — clicking opens the ad's target URL */}
-      <div
-        className={styles.adAssetSection}
-        onPointerDown={handlePointerDown}
-        onClick={handleClick}
-      >
-        {ad.assetType === 'video' ? (
-          <video
-            ref={videoRef}
-            className={styles.adAsset}
-            src={ad.assetUrl}
-            muted
-            loop
-            playsInline
-          />
-        ) : (
-          <img
-            className={styles.adAsset}
-            src={ad.assetUrl}
-            alt={ad.name}
-          />
-        )}
-      </div>
+      {ad.type === 'external' ? (
+        // External campaigns (e.g. Google Ads) render their own snippet, which handles its own clicks/tracking.
+        // The extra `adExternalContainer` wrapper is a positioned ancestor (position: relative) that Google's
+        // "fluid"/responsive ad script latches onto to set its `height: auto !important` — without it, Google
+        // walks up the DOM to the nearest positioned ancestor, which is `.adCard` (position: absolute), and
+        // collapses the whole card's height instead of just the ad slot.
+        // The snippet itself is only injected (via injectExternalSnippet, see effect above) once this card is
+        // on top and settled, since providers like Google Ads don't allow loading an ad while it isn't displayed.
+        <div className={styles.adExternalContainer}>
+          <div ref={externalContainerRef} className={styles.adExternalSection} />
+        </div>
+      ) : (
+        /* Asset section — clicking opens the ad's target URL */
+        <div
+          className={styles.adAssetSection}
+          onPointerDown={handlePointerDown}
+          onClick={handleClick}
+        >
+          {ad.assetType === 'video' ? (
+            <video
+              ref={videoRef}
+              className={styles.adAsset}
+              src={ad.assetUrl}
+              muted
+              loop
+              playsInline
+            />
+          ) : (
+            <img
+              className={styles.adAsset}
+              src={ad.assetUrl}
+              alt={ad.name}
+            />
+          )}
+        </div>
+      )}
 
       {/* Rating section — Yes / No buttons trigger a swipe */}
       <div className={styles.adRatingSection}>

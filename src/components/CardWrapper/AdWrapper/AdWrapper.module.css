@@ -22,6 +22,36 @@
   overflow: hidden;
 }
 
+/*
+ * Positioned wrapper around the externally-injected snippet (e.g. Google Ads).
+ * Google's fluid/responsive ad script walks up the DOM to the nearest *positioned*
+ * ancestor (anything with position != static) and forces `height: auto !important`
+ * on it to fit its own content. Without this dedicated wrapper, that ancestor would be
+ * `.adCard` itself (position: absolute), collapsing the whole card's height instead of
+ * just the ad slot. By giving this wrapper `position: relative` and a fixed flex-basis
+ * (via flex: 1 on a fixed-height parent), Google's script stops here.
+ */
+.adExternalContainer {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/*
+ * Container for externally-injected ad snippets (e.g. Google Ads).
+ * Positioned absolutely to fully cover .adExternalContainer regardless of any inline
+ * height styles Google's script applies directly to this element or its children.
+ */
+.adExternalSection {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: auto;
+}
+
 .adAsset {
   width: 100%;
   height: 100%;

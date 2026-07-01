@@ -3,7 +3,7 @@ import { Card, AdCard } from '../types/card';
 import { Category } from '../types/category';
 import { FinderUIConfig } from '../types/FeedUIConfig';
 import { DataService } from '../services/DataService';
-import { Ad, AdsConfig } from '../types/ad';
+import { AdsConfig, ServedAd } from '../types/ad';
 
 function injectAdsIntoCards(regularCards: Card[], adsConfig: AdsConfig | null): Card[] {
   if (!adsConfig?.adsEnabled || adsConfig.adsInterval < 2 || adsConfig.campaignIds.length === 0) {
@@ -47,7 +47,7 @@ interface DataContextType {
   loadFinder: () => Promise<void>;
   loadCardsByCategories: (categoryIds: string[]) => Promise<void>;
   /** Fetch ad data for a campaign — call only when the ad slot is about to be displayed */
-  serveAd: (campaignId: string) => Promise<Ad | null | 'limit_reached'>;
+  serveAd: (campaignId: string) => Promise<ServedAd | null | 'limit_reached'>;
   /** Send a campaign tracking event — impression or click */
   sendCampaignEvent: (campaignId: string, event: 'impression' | 'click', adId: string) => Promise<void>;
 }
@@ -94,7 +94,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
    * Fetch ad data for the given campaign — call only when the ad slot is about to be displayed.
    * Calling this endpoint automatically increments the impression counter.
    */
-  const serveAd = useCallback(async (campaignId: string): Promise<Ad | null | 'limit_reached'> => {
+  const serveAd = useCallback(async (campaignId: string): Promise<ServedAd | null | 'limit_reached'> => {
     if (disableAds) return null;
     if (!finderId || !backendUrl) return null;
     return dataService.serveAd(finderId, backendUrl, campaignId);

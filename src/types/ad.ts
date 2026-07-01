@@ -1,3 +1,5 @@
+export type AdType = 'internal' | 'external';
+
 export interface Ad {
   id: string;
   name: string;
@@ -15,7 +17,19 @@ export interface AdsConfig {
   campaignIds: string[];
 }
 
+/**
+ * Raw shape returned by the /serve endpoint.
+ * When `type` is "internal", `ad` contains the asset info.
+ * When `type` is "external", `externalSnippet` contains HTML to embed (e.g. Google Ads snippet).
+ */
 export interface ServeAdResponse {
   campaignId: string;
-  ad: Ad;
+  type: AdType;
+  ad?: Ad;
+  externalSnippet?: string;
 }
+
+/** Discriminated union representing what serveAd() resolves to for rendering */
+export type ServedAd =
+  | ({ type: 'internal' } & Ad)
+  | { type: 'external'; externalSnippet: string };

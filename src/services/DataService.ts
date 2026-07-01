@@ -2,7 +2,7 @@ import { Card } from '../types/card';
 import { Category } from '../types/category';
 import { ApiResponse } from '../types/api';
 import { FinderUIConfig } from '../types/FeedUIConfig';
-import { Ad, AdsConfig, ServeAdResponse } from '../types/ad';
+import { AdsConfig, ServeAdResponse, ServedAd } from '../types/ad';
 
 /**
  * DefaultDataService - Default implementation
@@ -64,7 +64,7 @@ export class DataService {
   /**
    * Fetch a single ad to serve for the given campaign
    */
-  async serveAd(finderId: string, backendUrl: string, campaignId: string): Promise<Ad | null | 'limit_reached'> {
+  async serveAd(finderId: string, backendUrl: string, campaignId: string): Promise<ServedAd | null | 'limit_reached'> {
     try {
       const url = `${backendUrl}/api/finders/${finderId}/campaigns/${campaignId}/serve`;
       const response = await fetch(url);
@@ -75,7 +75,14 @@ export class DataService {
         throw new Error(`API returned status: ${response.status}`);
       }
       const data: ServeAdResponse = await response.json();
-      return data.ad;
+      // Default to "internal" for backward compatibility with backends not yet sending `type`
+      const type = data.type || 'internal';
+      if (type === 'external') {
+        if (!data.externalSnippet) return null;
+        return { type: 'external', externalSnippet: data.externalSnippet };
+      }
+      if (!data.ad) return null;
+      return { type: 'internal', ...data.ad };
     } catch (error) {
       console.error(`Error fetching ad for campaign ${campaignId}:`, error);
       return null;
