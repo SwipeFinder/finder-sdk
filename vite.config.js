@@ -188,16 +188,39 @@ const sdkUmdConfig = {
 };
 
 
+// Launcher build config — self-initializing IIFE bundle (React bundled) served
+// as a single sdk.js file that publishers load via a small snippet / GTM.
+const sdkLauncherConfig = {
+  ...sdkBuildBase,
+  build: {
+    ...sdkBuildBase.build,
+    lib: {
+      entry: resolve(__dirname, 'src/sdk/loader.ts'),
+      name: 'SwipeFinderLoader',
+      formats: ['iife'],
+      fileName: () => 'sdk.js',
+    },
+    rollupOptions: {
+      // No externals — fully standalone
+      output: {
+        manualChunks: undefined,
+      }
+    }
+  },
+};
+
+
 // Export config based on build mode
 export default defineConfig(({ command, mode }) => {
   const buildSdk = process.env.BUILD_SDK;
-  const isSdkBuild = buildSdk === 'true' || buildSdk === 'esm' || buildSdk === 'umd' || process.argv.includes('--sdk');
+  const isSdkBuild = buildSdk === 'true' || buildSdk === 'esm' || buildSdk === 'umd' || buildSdk === 'launcher' || process.argv.includes('--sdk');
 
   if (isSdkBuild) {
     // BUILD_SDK=umd → UMD only (React bundled, works with <script> tag)
     // BUILD_SDK=esm → ESM only (React external)
+    // BUILD_SDK=launcher → self-initializing sdk.js (floating button + modal)
     // BUILD_SDK=true → ESM build (UMD is built in a separate step via build:sdk script)
-    const config = buildSdk === 'umd' ? sdkUmdConfig : sdkEsmConfig;
+    const config = buildSdk === 'umd' ? sdkUmdConfig : buildSdk === 'launcher' ? sdkLauncherConfig : sdkEsmConfig;
     return {
       ...config,
       plugins: [

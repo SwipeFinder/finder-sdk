@@ -56,6 +56,10 @@ export function initSwipeFinder(options: SwipeFinderOptions): () => void {
   };
 }
 
+// Floating launcher (button + modal layer above the publisher page)
+export { initSwipeFinderLauncher } from './launcher';
+export type { SwipeFinderLauncher, SwipeFinderLauncherOptions } from './launcher';
+
 // Export types for consumers
 export type { MainBootstrapProps } from '../containers/MainBootstrap/MainBootstrap';
 export type { ApiResponse } from '../types/api';
