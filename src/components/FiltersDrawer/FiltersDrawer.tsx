@@ -15,8 +15,10 @@ export interface FiltersDrawerProps {
   categories?: Category[];
   /** Currently selected category IDs */
   selectedCategories?: string[];
+  /** Current prompt value */
+  prompt?: string;
   /** Callback when filter selection changes */
-  onFilterChange?: (selectedCategories: string[]) => void;
+  onFilterChange?: (selectedCategories: string[], prompt?: string) => void;
   /** Whether drawer should be scoped to parent container */
   scoped?: boolean;
   /** Additional CSS class name */
@@ -33,26 +35,31 @@ export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
   filtersUIConfig,
   categories = [],
   selectedCategories: externalSelectedCategories = [],
+  prompt: externalPrompt = '',
   onFilterChange,
   scoped = false,
   className = '',
 }) => {
-  const { drawerCategoriesTitle, drawerCloseButtonText } = filtersUIConfig;
+  const { drawerCategoriesTitle, drawerCloseButtonText = 'Set and Close', drawerPromptPlaceholder = 'Describe what you\'re looking for...' } = filtersUIConfig;
 
   // Local selection state – synced from external when drawer opens
   const [localSelected, setLocalSelected] = useState<string[]>(externalSelectedCategories);
+  const [localPrompt, setLocalPrompt] = useState<string>(externalPrompt);
   const [hoveredPillId, setHoveredPillId] = useState<string | null>(null);
 
   // Reset local state every time the drawer opens
   useEffect(() => {
     if (isOpen) {
       setLocalSelected(externalSelectedCategories);
+      setLocalPrompt(externalPrompt);
     }
   }, [isOpen]);
 
   const localSelectedSet = new Set(localSelected);
 
   const toggleCategorySelection = (categoryId: string) => {
+    // Selecting a category clears the prompt
+    setLocalPrompt('');
     setLocalSelected((prev) => {
       if (categoryId === 'all') {
         return [];
@@ -68,16 +75,24 @@ export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
     });
   };
 
+  const handlePromptChange = (value: string) => {
+    setLocalPrompt(value);
+    // Typing a prompt clears category selection
+    if (value) {
+      setLocalSelected([]);
+    }
+  };
+
   const handleConfirm = () => {
     if (onFilterChange) {
-      onFilterChange(localSelected);
+      onFilterChange(localSelected, localPrompt || undefined);
     }
     onClose();
   };
 
   const getPillStyle = (categoryId: string, isActive: boolean): React.CSSProperties => {
     const isHovered = hoveredPillId === categoryId;
-    const isAllActive = categoryId === 'all' && localSelectedSet.size === 0;
+    const isAllActive = categoryId === 'all' && localSelectedSet.size === 0 && !localPrompt;
 
     return {
       background: isActive || isAllActive ? '#007bff' : isHovered ? '#e9ecef' : '#f5f5f5',
@@ -107,7 +122,7 @@ export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
             <>
               <div
                 className={styles.pill}
-                style={getPillStyle('all', localSelectedSet.size === 0)}
+                style={getPillStyle('all', localSelectedSet.size === 0 && !localPrompt)}
                 onMouseEnter={() => setHoveredPillId('all')}
                 onMouseLeave={() => setHoveredPillId(null)}
                 onClick={() => toggleCategorySelection('all')}
@@ -130,12 +145,22 @@ export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
           )}
         </div>
 
+        <div className={styles.promptSection}>
+          <input
+            type="text"
+            className={styles.promptInput}
+            placeholder={drawerPromptPlaceholder}
+            value={localPrompt}
+            onChange={(e) => handlePromptChange(e.target.value)}
+          />
+        </div>
+
         <button
           type="button"
           className={styles.confirmButton}
           onClick={handleConfirm}
         >
-          {drawerCloseButtonText}
+          Set and Close
         </button>
       </div>
     </Drawer>

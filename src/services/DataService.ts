@@ -114,7 +114,7 @@ export class DataService {
   /**
    * Load finder from API
    */
-  async loadFinderFromApi(finderId: string, backendUrl: string, categoryIds?: string[]): Promise<{
+  async loadFinderFromApi(finderId: string, backendUrl: string, categoryIds?: string[], prompt?: string): Promise<{
     finder: FinderUIConfig | null;
     cards: Card[];
     categories: Category[];
@@ -122,12 +122,14 @@ export class DataService {
   }> {
     try {
       const apiUrl = `${backendUrl}/api/finders/${finderId}/queue`;
+      const body: Record<string, unknown> = { categories: categoryIds && categoryIds.length > 0 ? categoryIds : [], exclude: [] };
+      if (prompt) body.prompt = prompt;
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ categories: categoryIds && categoryIds.length > 0 ? categoryIds : [], exclude: [] })
+        body: JSON.stringify(body)
       });
 
       if (!response.ok) {
@@ -156,17 +158,19 @@ export class DataService {
   /**
    * Load cards filtered by categories from API
    */
-  async loadCardsByCategories(finderId: string, backendUrl: string, categoryIds: string[]): Promise<{
+  async loadCardsByCategories(finderId: string, backendUrl: string, categoryIds: string[], prompt?: string): Promise<{
     cards: Card[];
     categories: Category[];
   }> {
     const apiUrl = `${backendUrl}/api/finders/${finderId}/queue`;
+    const body: Record<string, unknown> = { categories: categoryIds, exclude: [] };
+    if (prompt) body.prompt = prompt;
     const response = await fetch(apiUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ categories: categoryIds, exclude: [] })
+      body: JSON.stringify(body)
     });
 
     if (!response.ok) {

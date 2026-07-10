@@ -45,7 +45,7 @@ interface DataContextType {
   setFinder: (finder: FinderUIConfig | null) => void;
   setCategories: (categories: Category[]) => void;
   loadFinder: () => Promise<void>;
-  loadCardsByCategories: (categoryIds: string[]) => Promise<void>;
+  loadCardsByCategories: (categoryIds: string[], prompt?: string) => Promise<void>;
   /** Fetch ad data for a campaign — call only when the ad slot is about to be displayed */
   serveAd: (campaignId: string) => Promise<ServedAd | null | 'limit_reached'>;
   /** Send a campaign tracking event — impression or click */
@@ -144,7 +144,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
   /**
    * Load cards filtered by categories from API
    */
-  const loadCardsByCategories = useCallback(async (categoryIds: string[]): Promise<void> => {
+  const loadCardsByCategories = useCallback(async (categoryIds: string[], prompt?: string): Promise<void> => {
     if (!finderId || !backendUrl) {
       return;
     }
@@ -153,7 +153,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     setError(null);
 
     try {
-      const result = await dataService.loadCardsByCategories(finderId, backendUrl, categoryIds);
+      const result = await dataService.loadCardsByCategories(finderId, backendUrl, categoryIds, prompt);
       setCards(injectAdsIntoCards(result.cards, disableAds ? null : adsConfigRef.current));
       setCategories(result.categories);
     } catch (err) {

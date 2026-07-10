@@ -100,6 +100,8 @@ export interface FiltersUIConfig {
 	drawerCloseButtonText: string;
 	/** Filters drawer categories title - default is 'Categories' */
   drawerCategoriesTitle: string;
+  /** Filters drawer prompt input placeholder text - default is 'Search by prompt...' */
+  drawerPromptPlaceholder?: string;
 }
 
 export interface CardsCounterUIConfig {

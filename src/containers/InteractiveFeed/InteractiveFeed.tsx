@@ -15,6 +15,7 @@ import { Card } from '../../types/card';
 import { Category } from '../../types/category';
 import { CardsCounterUIConfig, NavigationUIConfig, SummaryUIConfig, LogoUIConfig, HistoryUIConfig, FiltersUIConfig, VolumeControlUIConfig, FinderUIConfig } from '../../types/FeedUIConfig';
 import { UrlButton } from '../../components/UrlButton/UrlButton';
+import { Loader } from '../../components/Loader/Loader';
 import styles from './InteractiveFeed.module.css';
 import { useUI } from '../../contexts/UIContext';
 import { isAdCard } from '../../guards/cardType.guard';
@@ -52,7 +53,7 @@ export interface InteractiveFeedProps extends Omit<
     cardPosition: number | undefined
   ) => void;
   /** Callback when filter selection changes */
-  onFilterChange?: (selectedCategoryIds: string[]) => void;
+  onFilterChange?: (selectedCategoryIds: string[], prompt?: string) => void;
   /** Initial mute state */
   initialMuted?: boolean;
   /** Filters UI configuration */
@@ -123,7 +124,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
 
   const { tutorialVisible, hideTutorial, isFiltersDrawerOpen, openFiltersDrawer, closeFiltersDrawer } = useUI();
 
-  const { loadCardsByCategories, hasPresetCategories } = useData();
+  const { loadCardsByCategories, hasPresetCategories, loading } = useData();
 
   useEffect(() => {
     if (logoUIConfig?.url && logoUIConfig.autoHideTimeout > 0) {
@@ -143,15 +144,15 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   // (managed by UIContext: isFiltersDrawerOpen, openFiltersDrawer, closeFiltersDrawer)
 
   // Handle filter changes — fetch filtered cards from API
-  const handleFilterChange = useCallback(async (selectedCategoryIds: string[]) => {
+  const handleFilterChange = useCallback(async (selectedCategoryIds: string[], prompt?: string) => {
     setSelectedCategories(selectedCategoryIds);
 
     // Fetch filtered cards from API
-    await loadCardsByCategories(selectedCategoryIds);
+    await loadCardsByCategories(selectedCategoryIds, prompt);
 
     // Call external callback if provided
     if (onFilterChange) {
-      onFilterChange(selectedCategoryIds);
+      onFilterChange(selectedCategoryIds, prompt);
     }
   }, [setSelectedCategories, loadCardsByCategories, onFilterChange]);
 
@@ -331,6 +332,8 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
           />
         </div>
       )}
+
+      <Loader visible={loading} />
     </div>
   );
 };
