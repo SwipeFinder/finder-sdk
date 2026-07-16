@@ -3,7 +3,6 @@ import { createRoot, Root } from 'react-dom/client';
 import { MainBootstrap, MainBootstrapProps } from '../containers/MainBootstrap/MainBootstrap';
 import { MonitorService } from '../services/MonitorService';
 import { DataService } from '../services/DataService';
-import '../global.css';
 
 // Extract optional config props from MainBootstrapProps (excluding required service props and IDs)
 export type SwipeFinderConfig = Omit<

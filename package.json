@@ -1,6 +1,6 @@
 {
   "name": "@swipefindercom/finder-sdk",
-  "version": "1.0.40",
+  "version": "1.0.48",
   "description": "SwipeFinder SDK — embed interactive swipeable card feeds on any website or React app",
   "license": "MIT",
   "author": "SwipeFinder <dev@swipefinder.com>",
@@ -36,6 +36,7 @@
   "files": [
     "dist/finder-sdk.esm.js",
     "dist/finder-sdk.umd.js",
+    "dist/sdk.js",
     "dist/types",
     "README.md",
     "LICENSE"
@@ -72,6 +73,7 @@
     "@storybook/blocks": "^8.6.14",
     "@storybook/react-vite": "^8.6.15",
     "@storybook/test": "^8.6.15",
+    "@types/leaflet": "^1.9.21",
     "@types/node": "^24.10.0",
     "@types/react": "^18.3.27",
     "@types/react-dom": "^18.3.7",
@@ -84,6 +86,8 @@
   },
   "dependencies": {
     "classnames": "^2.5.1",
-    "react-hls-player": "^3.0.7"
+    "leaflet": "^1.9.4",
+    "react-hls-player": "^3.0.7",
+    "react-leaflet": "^4.2.1"
   }
 }

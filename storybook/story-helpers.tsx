@@ -45,7 +45,6 @@ export const StoryFrame: React.FC<{
       width,
       height,
       border: '1px solid #ccc',
-      borderRadius: '8px',
       overflow: 'hidden',
       position: 'relative',
     }}

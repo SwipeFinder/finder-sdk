@@ -119,7 +119,6 @@ export const WithRealAPI: Story = {
         width: `${args.width}px`, 
         height: `${args.height}px`, 
         border: '1px solid #ccc', 
-        borderRadius: '8px', 
         overflow: 'hidden', 
         position: 'relative',
         margin: '0 auto'

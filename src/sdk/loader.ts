@@ -22,7 +22,7 @@ import {
   SwipeFinderLauncherOptions,
 } from './launcher';
 
-const DEFAULT_BACKEND_URL = 'https://api.swipefinder.com';
+const DEFAULT_BACKEND_URL = 'https://finder-creator.vercel.app';
 
 type LoaderConfig = Partial<SwipeFinderLauncherOptions>;
 

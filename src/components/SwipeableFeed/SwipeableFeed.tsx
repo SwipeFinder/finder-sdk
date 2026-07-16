@@ -591,6 +591,9 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   // Render button component
   const renderButtons = () => {
     if (!buttonConfig || !hasMoreCards) return null;
+    // Ad cards have their own dedicated rating buttons ("Rate this ad"); hide the
+    // default swipe buttons so users can't swipe past an ad any other way.
+    if (isAdCard(cards[currentCardIndex])) return null;
 
     const { component: ButtonComponent, props } = buttonConfig;
     // Type assertion needed because TypeScript can't narrow the union type properly

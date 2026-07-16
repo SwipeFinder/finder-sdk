@@ -119,7 +119,7 @@ export const defaultFeedUIConfig: FinderUIConfig = {
   },
   card: {
     title: { enabled: true, textSize: 22, positionBottom: 16 },
-    description: { enabled: true, textSize: 14, positionBottom: 6 },
+    description: { enabled: true, textSize: 14 },
     gradient: { type: 'bottom', color: 'linear-gradient(180deg, rgba(0,0,0,0) 20%, rgba(0,0,0,0.7) 100%)' },
   },
 };

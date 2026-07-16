@@ -215,8 +215,6 @@ export interface CardDescriptionUIConfig {
   enabled: boolean;
   /** Card description text size in pixels - default is 14 */
   textSize: number;
-  /** Card description position from bottom in percentage - default is 6 */
-  positionBottom: number;
   /** Card description container max width in pixels - optional */
   containerWidth?: number;
 }
@@ -270,7 +268,7 @@ export interface UrlButtonUIConfig {
   paddingY: number;
   /** Background opacity (0–100) — does not affect text */
   opacity: number;
-  /** Distance from the bottom of the app in pixels */
+  /** Distance from the bottom of the app (above the bottom nav bar) in pixels */
   positionBottom: number;
 }
 

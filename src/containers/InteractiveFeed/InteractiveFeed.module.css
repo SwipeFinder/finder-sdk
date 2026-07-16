@@ -1,6 +1,17 @@
 .interactiveFeed {
+  --sf-nav-height: 56px;
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
+}
+
+/* Reserves space for the bottom nav so the card asset (image/video) is
+   never covered by it — cards render fully within this area. */
+.feedArea {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: var(--sf-nav-height, 64px);
 }

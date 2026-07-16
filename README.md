@@ -66,7 +66,7 @@ Drop-in snippet (e.g. via Google Tag Manager or the dev console):
     var s = d.createElement('script');
     s.id = id;
     s.async = true;
-    s.src = 'https://sdk.swipefinder.com/sdk.js'; // dist/sdk.js
+    s.src = 'https://unpkg.com/@swipefindercom/finder-sdk/dist/sdk.js';
     d.head.appendChild(s);
   })(document, 'swipefinder-sdk');
 </script>

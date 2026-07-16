@@ -25,7 +25,6 @@ export class DataService {
           ? {
               enabled: true,
               textSize: card.description.textSize,
-              positionBottom: card.description.positionBottom,
               ...(card.description.containerWidth !== undefined ? { containerWidth: card.description.containerWidth } : {}),
             }
           : undefined,

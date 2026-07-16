@@ -1,6 +1,23 @@
 .swippingJourney {
+  --sf-nav-height: 56px;
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
+}
+
+/* Stage that holds every view; the bottom nav bar sits above it */
+.viewport {
+  position: absolute;
+  inset: 0;
+}
+
+/* Each view fills the stage; only the active one is displayed */
+.view {
+  position: absolute;
+  inset: 0;
+}
+
+.viewHidden {
+  display: none;
 }

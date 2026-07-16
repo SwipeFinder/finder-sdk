@@ -38,6 +38,8 @@ interface DataContextType {
   loading: boolean;
   error: string | null;
   isInitiallyLoaded: boolean;
+  /** Finder identifier (used e.g. for namespacing local storage) */
+  finderId: string | null;
   /** Whether preset category IDs were provided via SDK options */
   hasPresetCategories: boolean;
   // Actions
@@ -172,6 +174,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     loading,
     error,
     isInitiallyLoaded: isInitiallyLoaded.current,
+    finderId: finderId ?? null,
     hasPresetCategories,
     setCards,
     setFinder,

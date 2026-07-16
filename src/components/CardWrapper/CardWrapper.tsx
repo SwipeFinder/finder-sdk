@@ -2,8 +2,6 @@ import React from 'react';
 import { CardBase } from '../../types/card';
 import styles from './CardWrapper.module.css';
 import { CardUIConfig } from '../../types/FeedUIConfig';
-import { CardCategories } from '../CardCategories/CardCategories';
-import { useData } from '../../contexts/DataContext';
 
 export interface CardProps {
   /** Card data for id and title */
@@ -28,7 +26,6 @@ export const CardWrapper: React.FC<CardProps> = ({
   className = '',
   children,
 }) => {
-  const { categories } = useData();
   const { gradient, title, description } = cardUIConfig;
 
   const gradientColor = gradient.color || 'rgba(0, 0, 0, 1)';
@@ -75,34 +72,35 @@ export const CardWrapper: React.FC<CardProps> = ({
 
       {/* Card Content */}
       <div className={styles.cardContent}>
-        {card.categoryIds && card.categoryIds.length > 0 && (
-          <CardCategories
-            categoryIds={card.categoryIds}
-            categories={categories}
-          />
-        )}
-        {title.enabled && (
+        {(title.enabled || (description?.enabled && card.type === 'article' && card.description)) && (
           <div
-            className={styles.cardName}
+            className={styles.cardTextContainer}
             style={{
-              fontSize: `${title.textSize}px`,
               bottom: `${title.positionBottom}%`,
-              ...(title.containerWidth ? { maxWidth: `${title.containerWidth}px` } : {}),
             }}
           >
-            {card.title || ''}
-          </div>
-        )}
-        {description?.enabled && card.type === 'article' && card.description && (
-          <div
-            className={styles.cardDescription}
-            style={{
-              fontSize: `${description.textSize}px`,
-              bottom: `${description.positionBottom}%`,
-              ...(description.containerWidth ? { maxWidth: `${description.containerWidth}px` } : {}),
-            }}
-          >
-            {card.description}
+            {title.enabled && (
+              <div
+                className={styles.cardName}
+                style={{
+                  fontSize: `${title.textSize}px`,
+                  ...(title.containerWidth ? { maxWidth: `${title.containerWidth}px` } : {}),
+                }}
+              >
+                {card.title || ''}
+              </div>
+            )}
+            {description?.enabled && card.type === 'article' && card.description && (
+              <div
+                className={styles.cardDescription}
+                style={{
+                  fontSize: `${description.textSize}px`,
+                  ...(description.containerWidth ? { maxWidth: `${description.containerWidth}px` } : {}),
+                }}
+              >
+                {card.description}
+              </div>
+            )}
           </div>
         )}
       </div>

@@ -1,0 +1,25 @@
+/* Static, header-less full-area view sitting above the bottom navigation bar. */
+.view {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: var(--sf-nav-height, 56px);
+  background: #f5f6fb;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 20px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+.contentFlush {
+  padding: 0;
+  overflow: hidden;
+}

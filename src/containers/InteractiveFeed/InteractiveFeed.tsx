@@ -1,13 +1,12 @@
-import React, { useCallback, useMemo, useState, useEffect, useRef } from 'react';
+import React, { useCallback, useMemo, useState, useEffect } from 'react';
 import { SwipeableFeed, SwipeableFeedProps } from '../../components/SwipeableFeed/SwipeableFeed';
 import { VolumeControl } from '../../components/VolumeControl/VolumeControl';
 import { HistoryButton } from '../../components/HistoryButton/HistoryButton';
 import { HistoryDrawer } from '../../components/HistoryDrawer/HistoryDrawer';
-import { FiltersButton } from '../../components/FiltersButton/FiltersButton';
-import { FiltersDrawer } from '../../components/FiltersDrawer/FiltersDrawer';
 import { CardsCounter } from '../../components/CardsCounter/CardsCounter';
 import { Logo } from '../../components/Logo/Logo';
 import { Positioned } from '../../components/Positioned/Positioned';
+import { addSavedCard } from '../../services/savedCardsStore';
 import { useAppState } from '../../contexts/AppStateContext';
 import { useMonitoring } from '../../contexts/MonitoringContext';
 import { useData } from '../../contexts/DataContext';
@@ -107,9 +106,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
     showLogo, 
     logoVisible,
     filteredCards,
-    selectedCategories,
     setCards,
-    setSelectedCategories,
     addSwipeToHistory,
     setIsAnimating,
     isAnimating,
@@ -122,9 +119,9 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
     startCardImpression,
   } = useMonitoring();
 
-  const { tutorialVisible, hideTutorial, isFiltersDrawerOpen, openFiltersDrawer, closeFiltersDrawer } = useUI();
+  const { tutorialVisible, hideTutorial } = useUI();
 
-  const { loadCardsByCategories, hasPresetCategories, loading } = useData();
+  const { finderId, loading } = useData();
 
   useEffect(() => {
     if (logoUIConfig?.url && logoUIConfig.autoHideTimeout > 0) {
@@ -140,21 +137,13 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   // State for history drawer
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
 
-  // State for filters drawer
-  // (managed by UIContext: isFiltersDrawerOpen, openFiltersDrawer, closeFiltersDrawer)
-
-  // Handle filter changes — fetch filtered cards from API
-  const handleFilterChange = useCallback(async (selectedCategoryIds: string[], prompt?: string) => {
-    setSelectedCategories(selectedCategoryIds);
-
-    // Fetch filtered cards from API
-    await loadCardsByCategories(selectedCategoryIds, prompt);
-
-    // Call external callback if provided
-    if (onFilterChange) {
-      onFilterChange(selectedCategoryIds, prompt);
+  // Persist right-swiped ("yes") cards and forward the original callback
+  const handleCardSwiped = useCallback((card: Card, direction: 'left' | 'right' | 'up' | 'down') => {
+    if (direction === 'right' && !isAdCard(card)) {
+      addSavedCard(card, finderId ?? undefined);
     }
-  }, [setSelectedCategories, loadCardsByCategories, onFilterChange]);
+    onCardSwiped?.(card, direction);
+  }, [finderId, onCardSwiped]);
 
   // Show history button after first swipe (when currentCardIndex > 0)
   const shouldShowHistoryButton = useMemo(() => {
@@ -170,11 +159,6 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
     return currentCard ? isAdCard(currentCard) : false;
   }, [filteredCards, currentCardIndex, isAnimating]);
 
-  // Get categories from props (creation doesn't have categories property)
-  // Get effective categories from props
-  const effectiveCategories = useMemo(() => {
-    return categories;
-  }, [categories]);
   // Handle history button click
   const handleOpenHistory = useCallback(() => {
     setIsHistoryDrawerOpen(true);
@@ -188,39 +172,60 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
     setIsHistoryDrawerOpen(false);
   }, []);
 
-  // Handle filters button click
-  const handleOpenFilters = useCallback(() => {
-    openFiltersDrawer();
-  }, [openFiltersDrawer]);
-
-  // Handle filters drawer close
-  const handleCloseFiltersDrawer = useCallback(() => {
-    closeFiltersDrawer();
-  }, [closeFiltersDrawer]);
-
   return (
     <div className={styles.interactiveFeed}>
-      <SwipeableFeed
-        cards={filteredCards}
-        finderUiConfig={finderUiConfig}
-        maxVisibleCards={maxVisibleCards}
-        isMuted={isMuted}
-        volume={volume}
-        currentCardIndex={currentCardIndex}
-        tutorialVisible={tutorialVisible}
-        hideTutorial={hideTutorial}
-        setCurrentCardIndex={setCurrentCardIndex}
-        addSwipeToHistory={addSwipeToHistory}
-        setIsAnimating={setIsAnimating}
-        isAnimating={isAnimating}
-        setNoMoreCards={setNoMoreCards}
-        sendSwipeEvent={sendSwipeEvent}
-        sendImpressionEvent={sendImpressionEvent}
-        startCardImpression={startCardImpression}
-        onAllCardsSwiped={onAllCardsSwiped}
-        onCardSwiped={onCardSwiped}
-        id={id}
-      />
+      <div className={styles.feedArea}>
+        <SwipeableFeed
+          cards={filteredCards}
+          finderUiConfig={finderUiConfig}
+          maxVisibleCards={maxVisibleCards}
+          isMuted={isMuted}
+          volume={volume}
+          currentCardIndex={currentCardIndex}
+          tutorialVisible={tutorialVisible}
+          hideTutorial={hideTutorial}
+          setCurrentCardIndex={setCurrentCardIndex}
+          addSwipeToHistory={addSwipeToHistory}
+          setIsAnimating={setIsAnimating}
+          isAnimating={isAnimating}
+          setNoMoreCards={setNoMoreCards}
+          sendSwipeEvent={sendSwipeEvent}
+          sendImpressionEvent={sendImpressionEvent}
+          startCardImpression={startCardImpression}
+          onAllCardsSwiped={onAllCardsSwiped}
+          onCardSwiped={handleCardSwiped}
+          id={id}
+        />
+
+        {historyUIConfig.enabled && (
+          <Positioned
+            x={`${historyUIConfig.buttonLeftPosition}%`}
+            y={`${100 - historyUIConfig.buttonBottomPosition}%`}
+            centered
+            zIndex={1000}
+          >
+            <HistoryButton
+              historyUIConfig={historyUIConfig}
+              show={shouldShowHistoryButton}
+              onOpenHistory={handleOpenHistory}
+            />
+          </Positioned>
+        )}
+
+        {cardsCounterUIConfig.enabled && (
+          <Positioned
+            x={`${cardsCounterUIConfig.positionLeft}%`}
+            y={`${100 - cardsCounterUIConfig.positionBottom}%`}
+            zIndex={100}
+          >
+            <CardsCounter
+              cardsCounterUIConfig={cardsCounterUIConfig}
+              currentCardIndex={currentCardIndex}
+              totalCards={filteredCards.length}
+            />
+          </Positioned>
+        )}
+      </div>
 
       {volumeControlUIConfig.enabled && (
         <VolumeControl
@@ -231,47 +236,6 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
           onToggleMute={toggleMute}
           onVolumeChange={setVolume}
         />
-      )}
-
-      {historyUIConfig.enabled && (
-        <Positioned
-          x={`${historyUIConfig.buttonLeftPosition}%`}
-          y={`${100 - historyUIConfig.buttonBottomPosition}%`}
-          centered
-          zIndex={1000}
-        >
-          <HistoryButton
-            historyUIConfig={historyUIConfig}
-            show={shouldShowHistoryButton}
-            onOpenHistory={handleOpenHistory}
-          />
-        </Positioned>
-      )}
-
-      {filtersUIConfig.enabled && !hasPresetCategories && (
-        <Positioned
-          x={`${filtersUIConfig.buttonLeftPosition}%`}
-          y={`${100 - filtersUIConfig.buttonBottomPosition}%`}
-          centered={filtersUIConfig.buttonLeftPosition === 50}
-          zIndex={1000}
-        >
-          <FiltersButton
-            filtersUIConfig={filtersUIConfig}
-            onClick={handleOpenFilters}
-          />
-        </Positioned>
-      )}
-
-      {!hasPresetCategories && (
-        <FiltersDrawer
-        isOpen={isFiltersDrawerOpen}
-        onClose={handleCloseFiltersDrawer}
-        filtersUIConfig={filtersUIConfig}
-        categories={effectiveCategories}
-        selectedCategories={selectedCategories}
-        onFilterChange={handleFilterChange}
-        scoped={true}
-      />
       )}
 
       {historyUIConfig.enabled && (
@@ -286,20 +250,6 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
           onCardClick={onHistoryCardClick}
           scoped={true}
         />
-      )}
-
-      {cardsCounterUIConfig.enabled && (
-        <Positioned
-          x={`${cardsCounterUIConfig.positionLeft}%`}
-          y={`${100 - cardsCounterUIConfig.positionBottom}%`}
-          zIndex={100}
-        >
-          <CardsCounter
-            cardsCounterUIConfig={cardsCounterUIConfig}
-            currentCardIndex={currentCardIndex}
-            totalCards={filteredCards.length}
-          />
-        </Positioned>
       )}
 
       {logoUIConfig.enabled && (
@@ -320,7 +270,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         <div
           style={{
             position: 'absolute',
-            bottom: finderUiConfig.urlButton.positionBottom,
+            bottom: `calc(var(--sf-nav-height, 64px) + ${finderUiConfig.urlButton.positionBottom}px)`,
             left: '50%',
             transform: 'translateX(-50%)',
             zIndex: 100,

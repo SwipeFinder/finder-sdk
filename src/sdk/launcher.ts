@@ -107,11 +107,15 @@ function buildShadowCss(buttonColor: string): string {
   width: 100%;
   height: 100%;
 }
+/* When the modal is closed, the (still mounted) widget must not render nor intercept clicks */
+::slotted(.sf-widget-container[hidden]) {
+  display: none;
+}
 
 .sf-close {
   position: absolute;
   top: 10px;
-  right: 10px;
+  left: 10px;
   z-index: 10;
   width: 34px;
   height: 34px;
@@ -214,6 +218,7 @@ export function initSwipeFinderLauncher(options: SwipeFinderLauncherOptions): Sw
   // (injected into document.head by the SDK bundle) applies here as usual.
   const widgetContainer = document.createElement('div');
   widgetContainer.className = 'sf-widget-container';
+  widgetContainer.hidden = true;
   host.appendChild(widgetContainer);
 
   document.body.appendChild(host);
@@ -247,6 +252,7 @@ export function initSwipeFinderLauncher(options: SwipeFinderLauncherOptions): Sw
     if (destroyed || open) return;
     open = true;
     mountWidget();
+    widgetContainer.hidden = false;
     overlay.classList.add('sf-open');
     overlay.setAttribute('aria-hidden', 'false');
     fab.classList.add('sf-hidden');
@@ -259,6 +265,7 @@ export function initSwipeFinderLauncher(options: SwipeFinderLauncherOptions): Sw
   const closeModal = () => {
     if (destroyed || !open) return;
     open = false;
+    widgetContainer.hidden = true;
     overlay.classList.remove('sf-open');
     overlay.setAttribute('aria-hidden', 'true');
     fab.classList.remove('sf-hidden');
