@@ -1,0 +1,261 @@
+.detail {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #0f172a;
+  color: #e2e8f0;
+  z-index: 2500;
+}
+
+.scrollArea {
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* Match the backdrop's capped height as a *minimum* so short titles/summaries are
+     pinned near the bottom of the image (via .heroContent's margin-top: auto), while
+     longer ones are free to grow the section taller without being clipped. */
+  min-height: clamp(160px, 32vh, 280px);
+}
+
+.heroBackdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* Cap the image so it never grows taller than roughly a third of the app viewport,
+     regardless of how much title/summary text is layered on top of it. */
+  height: clamp(160px, 32vh, 280px);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  z-index: 0;
+}
+
+.heroOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: clamp(160px, 32vh, 280px);
+  /* Darken the image so text stays legible, fading to the page background at the bottom.
+     Text taller than the image simply continues over this solid final color. */
+  background: linear-gradient(
+    to bottom,
+    rgba(15, 23, 42, 0.35) 0%,
+    rgba(15, 23, 42, 0.55) 50%,
+    rgba(15, 23, 42, 0.92) 85%,
+    #0f172a 100%
+  );
+  z-index: 0;
+}
+
+.header {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 12px 12px 4px;
+  z-index: 1;
+}
+
+.backButton {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.backButton:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.heroContent {
+  position: relative;
+  /* Push the text block down so short titles/summaries still sit near the bottom
+     of the image instead of right under the header; long ones simply grow past it. */
+  margin-top: auto;
+  padding: 4px 20px 24px;
+  z-index: 1;
+}
+
+.content {
+  padding: 0 20px 20px;
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f8fafc;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.locationName {
+  display: inline-block;
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #38bdf8;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.summary {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #cbd5e1;
+  white-space: pre-wrap;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.summary:last-child {
+  margin-bottom: 0;
+}
+
+.summaryEmpty {
+  margin: 0 0 20px;
+  font-size: 14px;
+  font-style: italic;
+  color: #64748b;
+}
+
+.mapWrap {
+  width: 100%;
+  height: 200px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #1e293b;
+}
+
+.mapFrame {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Shrink Leaflet's default zoom control buttons significantly (26px -> 16px) */
+.mapFrame :global(.leaflet-control-zoom) {
+  border: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.mapFrame :global(.leaflet-control-zoom-in),
+.mapFrame :global(.leaflet-control-zoom-out) {
+  width: 16px;
+  height: 16px;
+  line-height: 14px;
+  font-size: 11px;
+}
+
+/* Minimal, unobtrusive attribution — still visible per Stadia/OSM ToS */
+.mapFrame :global(.leaflet-control-attribution) {
+  background: rgba(0, 0, 0, 0.35);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 7px;
+  line-height: 1.2;
+  padding: 0 3px;
+  border-radius: 4px 0 0 0;
+  box-shadow: none;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mapFrame :global(.leaflet-control-attribution a) {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.actions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 8px;
+  padding: 10px 16px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.shareButton,
+.saveButton,
+.readButton {
+  appearance: none;
+  min-width: 0;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.shareButton,
+.saveButton {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+}
+
+.shareButton {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: transparent;
+  color: #e2e8f0;
+}
+
+.shareButton:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.saveButton {
+  border: 1px solid rgba(244, 63, 94, 0.5);
+  background: transparent;
+  color: #fb7185;
+}
+
+.saveButton:hover:not(:disabled) {
+  background: rgba(244, 63, 94, 0.12);
+}
+
+.saveButton:disabled {
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #64748b;
+  cursor: default;
+}
+
+.readButton {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 10px;
+  border: none;
+  background: linear-gradient(135deg, #0ea5e9, #14b8a6);
+  color: #ffffff;
+}
+
+.readButton:hover {
+  opacity: 0.92;
+}
+
+.readButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

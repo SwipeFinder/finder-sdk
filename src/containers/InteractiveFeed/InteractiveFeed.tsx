@@ -67,6 +67,8 @@ export interface InteractiveFeedProps extends Omit<
   summaryUIConfig: SummaryUIConfig;
   /** Logo UI configuration */
   logoUIConfig: LogoUIConfig;
+  /** Callback when the URL button is clicked; opens the card detail view */
+  onUrlButtonClick?: (card: Card) => void;
   /** Additional CSS class name */
   className?: string;
 }
@@ -92,6 +94,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   navigationUIConfig,
   summaryUIConfig,
   logoUIConfig,
+  onUrlButtonClick,
   id
 }) => {
   const { 
@@ -279,6 +282,11 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
           <UrlButton
             config={finderUiConfig.urlButton}
             url={'url' in (filteredCards[currentCardIndex] ?? {}) ? (filteredCards[currentCardIndex] as { url?: string }).url : undefined}
+            onClick={
+              onUrlButtonClick && filteredCards[currentCardIndex]
+                ? () => onUrlButtonClick(filteredCards[currentCardIndex])
+                : undefined
+            }
           />
         </div>
       )}

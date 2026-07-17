@@ -3,6 +3,8 @@ export type CardBase = {
   type: 'image' | 'video' | 'article';
   title: string;
   description?: string;
+  /** Longer AI-generated summary of the card, returned by the /queue endpoint */
+  summary?: string;
   url?: string;
   price?: number;
   currency?: string;

@@ -23,6 +23,7 @@ export class StoryDataService extends DataService {
     return {
       finder: this.finder,
       cards: this.cards,
+      locations: [],
       categories: this.categories,
       adsConfig: null,
     };

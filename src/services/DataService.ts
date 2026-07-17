@@ -1,8 +1,9 @@
 import { Card } from '../types/card';
 import { Category } from '../types/category';
-import { ApiResponse } from '../types/api';
+import { ApiResponse, Pagination } from '../types/api';
 import { FinderUIConfig } from '../types/FeedUIConfig';
 import { AdsConfig, ServeAdResponse, ServedAd } from '../types/ad';
+import { Location } from '../types/location';
 
 /**
  * DefaultDataService - Default implementation
@@ -116,6 +117,7 @@ export class DataService {
   async loadFinderFromApi(finderId: string, backendUrl: string, categoryIds?: string[], prompt?: string): Promise<{
     finder: FinderUIConfig | null;
     cards: Card[];
+    locations: Location[];
     categories: Category[];
     adsConfig: AdsConfig | null;
   }> {
@@ -140,6 +142,7 @@ export class DataService {
       return {
         finder: this.mapFinder(apiData.finder),
         cards: this.mapCards(apiData.cards.items),
+        locations: apiData.cards.locations ?? [],
         categories: apiData.categories,
         adsConfig: apiData.adsConfig || null,
       };
@@ -148,6 +151,7 @@ export class DataService {
       return {
         finder: null,
         cards: [],
+        locations: [],
         categories: [],
         adsConfig: null,
       };
@@ -159,6 +163,7 @@ export class DataService {
    */
   async loadCardsByCategories(finderId: string, backendUrl: string, categoryIds: string[], prompt?: string): Promise<{
     cards: Card[];
+    locations: Location[];
     categories: Category[];
   }> {
     const apiUrl = `${backendUrl}/api/finders/${finderId}/queue`;
@@ -180,7 +185,43 @@ export class DataService {
 
     return {
       cards: this.mapCards(apiData.cards.items),
+      locations: apiData.cards.locations ?? [],
       categories: apiData.categories,
+    };
+  }
+
+  /**
+   * Fetch a single, optionally prompt-filtered page of cards from the /queue endpoint.
+   * Used by the Search view's paginated, lazily-loaded results list.
+   */
+  async searchCards(
+    finderId: string,
+    backendUrl: string,
+    prompt: string,
+    page: number,
+    pageLimit: number,
+  ): Promise<{ cards: Card[]; locations: Location[]; pagination: Pagination }> {
+    const apiUrl = `${backendUrl}/api/finders/${finderId}/queue`;
+    const body: Record<string, unknown> = { categories: [], exclude: [], page, pageLimit };
+    if (prompt) body.prompt = prompt;
+    const response = await fetch(apiUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    });
+
+    if (!response.ok) {
+      throw new Error(`API returned status: ${response.status}`);
+    }
+
+    const apiData: ApiResponse = await response.json();
+
+    return {
+      cards: this.mapCards(apiData.cards.items),
+      locations: apiData.cards.locations ?? [],
+      pagination: apiData.cards.pagination,
     };
   }
 }

@@ -5,9 +5,11 @@ import { FeedView } from '../../components/views/FeedView/FeedView';
 import { MapView } from '../../components/views/MapView/MapView';
 import { SearchView } from '../../components/views/SearchView/SearchView';
 import { SavedView } from '../../components/views/SavedView/SavedView';
+import { CardDetailView } from '../../components/views/CardDetailView/CardDetailView';
 import { ViewKey, DEFAULT_VIEW } from '../../components/views/viewRegistry';
 import { useSavedCards } from '../../services/savedCardsStore';
 import { Card } from '../../types/card';
+import { Location } from '../../types/location';
 import { FinderUIConfig } from '../../types/FeedUIConfig';
 import { useData } from '../../contexts/DataContext';
 import styles from './SwippingJourney.module.css';
@@ -50,37 +52,89 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
   onAllCardsSwiped,
   onFilterChange,
 }) => {
-  const { finder, loadCardsByCategories, finderId, loading } = useData();
+  const { finder, finderId, cards, locations } = useData();
 
   const finderOverride = finderUiConfig ?? finder;
 
   const [activeView, setActiveView] = useState<ViewKey>(DEFAULT_VIEW);
+  /** The view to return to when backing out of Search (the view active just before it) */
+  const [previousView, setPreviousView] = useState<ViewKey>(DEFAULT_VIEW);
+  /** The card (and its location, if any) whose detail view is open, or null when closed */
+  const [detail, setDetail] = useState<{ card: Card; location: Location | null } | null>(null);
 
-  const { savedCards, remove: removeSavedCard, clear: clearSavedCards } = useSavedCards(
+  const { savedCards, remove: removeSavedCard, clear: clearSavedCards, add: addSavedCard } = useSavedCards(
     finderId ?? undefined
   );
 
   const handleNavSelect = useCallback((key: ViewKey) => {
-    setActiveView(key);
+    setActiveView((current) => {
+      if (current !== key) setPreviousView(current);
+      return key;
+    });
   }, []);
 
-  // Run a free-text search, then return to the Feed to show the results
-  const handleSearch = useCallback(
-    async (prompt: string) => {
-      await loadCardsByCategories([], prompt);
+  // Report search terms entered in the Search view to the host app
+  const handleSearchFilterChange = useCallback(
+    (prompt: string) => {
       onFilterChange?.([], prompt);
-      setActiveView('feed');
     },
-    [loadCardsByCategories, onFilterChange]
+    [onFilterChange]
   );
 
-  // Open a saved card's destination URL when clicked
-  const handleSavedCardClick = useCallback((card: Card) => {
-    const url = 'url' in card ? card.url : undefined;
-    if (url) {
-      window.open(url, '_blank', 'noopener,noreferrer');
-    }
+  // Return to whichever view was active before Search was opened
+  const handleSearchBack = useCallback(() => {
+    setActiveView(previousView === 'search' ? DEFAULT_VIEW : previousView);
+  }, [previousView]);
+
+  const openDetail = useCallback((card: Card, location: Location | null) => {
+    setDetail({ card, location });
   }, []);
+
+  // Open the card detail view for a saved card when clicked
+  const handleSavedCardClick = useCallback(
+    (card: Card) => {
+      openDetail(card, locations.find((loc) => loc.cardId === card.id) ?? null);
+    },
+    [locations, openDetail]
+  );
+
+  // Open the card detail view for a location selected on the map
+  const handleMapCardSelect = useCallback(
+    (location: Location) => {
+      const card = cards.find((c) => c.type !== 'ad' && c.id === location.cardId);
+      if (card) openDetail(card, location);
+    },
+    [cards, openDetail]
+  );
+
+  // Open the card detail view from the feed's URL button
+  const handleUrlButtonClick = useCallback(
+    (card: Card) => {
+      openDetail(card, locations.find((loc) => loc.cardId === card.id) ?? null);
+    },
+    [locations, openDetail]
+  );
+
+  // Open the card detail view for a card selected in Search's results list
+  const handleSearchCardClick = useCallback(
+    (card: Card, location: Location | null) => {
+      openDetail(card, location);
+    },
+    [openDetail]
+  );
+
+  const handleCloseDetail = useCallback(() => {
+    setDetail(null);
+  }, []);
+
+  // Save the currently open detail card to the saved cards list
+  const handleSaveDetailCard = useCallback(() => {
+    if (detail) addSavedCard(detail.card);
+  }, [detail, addSavedCard]);
+
+  const isDetailCardSaved = detail
+    ? savedCards.some((c) => c.id === detail.card.id)
+    : false;
 
   if (!finderOverride) {
     return null;
@@ -99,26 +153,42 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
             onSummaryCardClick={onSummaryCardClick}
             onSummaryShareClick={onSummaryShareClick}
             onAllCardsSwiped={onAllCardsSwiped}
+            onUrlButtonClick={handleUrlButtonClick}
           />
         </div>
 
         <div className={viewClass('map')}>
-          <MapView active={activeView === 'map'} />
+          <MapView active={activeView === 'map'} onCardSelect={handleMapCardSelect} />
         </div>
 
         <div className={viewClass('search')}>
-          <SearchView onSearch={handleSearch} loading={loading} />
+          <SearchView
+            onBack={handleSearchBack}
+            onCardClick={handleSearchCardClick}
+            onFilterChange={handleSearchFilterChange}
+          />
         </div>
 
         <div className={viewClass('saved')}>
           <SavedView
             cards={savedCards}
+            locations={locations}
             onRemove={removeSavedCard}
             onClear={clearSavedCards}
             onCardClick={handleSavedCardClick}
           />
         </div>
       </div>
+
+      {detail && (
+        <CardDetailView
+          card={detail.card}
+          location={detail.location}
+          onBack={handleCloseDetail}
+          onSave={handleSaveDetailCard}
+          isSaved={isDetailCardSaved}
+        />
+      )}
 
       <BottomNav active={activeView} onSelect={handleNavSelect} savedCount={savedCards.length} />
     </div>

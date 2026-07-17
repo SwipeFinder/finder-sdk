@@ -2,6 +2,7 @@ import { FinderUIConfig } from './FeedUIConfig';
 import { Card } from './card';
 import { Category } from './category';
 import { AdsConfig } from './ad';
+import { Location } from './location';
 
 /**
  * Pagination information
@@ -29,6 +30,8 @@ export interface CardsResponse {
   items: Card[];
   /** Pagination information */
   pagination: Pagination;
+  /** Geographic locations associated with the cards */
+  locations?: Location[];
 }
 
 /**

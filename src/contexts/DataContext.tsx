@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode, useRef, useEffect } from 'react';
 import { Card, AdCard } from '../types/card';
 import { Category } from '../types/category';
+import { Location } from '../types/location';
+import { Pagination } from '../types/api';
 import { FinderUIConfig } from '../types/FeedUIConfig';
 import { DataService } from '../services/DataService';
 import { AdsConfig, ServedAd } from '../types/ad';
@@ -33,6 +35,8 @@ function injectAdsIntoCards(regularCards: Card[], adsConfig: AdsConfig | null): 
 interface DataContextType {
   // State
   cards: Card[];
+  /** Geographic locations associated with the cards */
+  locations: Location[];
   finder: FinderUIConfig | null;
   categories: Category[];
   loading: boolean;
@@ -48,6 +52,12 @@ interface DataContextType {
   setCategories: (categories: Category[]) => void;
   loadFinder: () => Promise<void>;
   loadCardsByCategories: (categoryIds: string[], prompt?: string) => Promise<void>;
+  /** Fetch a single, optionally prompt-filtered page of cards for the Search view */
+  searchCards: (
+    prompt: string,
+    page: number,
+    pageLimit: number
+  ) => Promise<{ cards: Card[]; locations: Location[]; pagination: Pagination | null }>;
   /** Fetch ad data for a campaign — call only when the ad slot is about to be displayed */
   serveAd: (campaignId: string) => Promise<ServedAd | null | 'limit_reached'>;
   /** Send a campaign tracking event — impression or click */
@@ -84,6 +94,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
   const hasPresetCategories = Array.isArray(presetCategoryIds) && presetCategoryIds.length > 0;
   const isInitiallyLoaded = useRef<boolean>(false);
   const [cards, setCards] = useState<Card[]>(initialCards);
+  const [locations, setLocations] = useState<Location[]>([]);
   const [finder, setFinder] = useState<FinderUIConfig | null>(initialFinder);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [loading, setLoading] = useState(false);
@@ -127,6 +138,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
       const result = await dataService.loadFinderFromApi(finderId, backendUrl, presetCategoryIds);
       setFinder(result.finder);
       setCategories(result.categories);
+      setLocations(result.locations);
       adsConfigRef.current = result.adsConfig;
       setCards(injectAdsIntoCards(result.cards, disableAds ? null : result.adsConfig));
     } catch (err) {
@@ -158,6 +170,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
       const result = await dataService.loadCardsByCategories(finderId, backendUrl, categoryIds, prompt);
       setCards(injectAdsIntoCards(result.cards, disableAds ? null : adsConfigRef.current));
       setCategories(result.categories);
+      setLocations(result.locations);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to load cards';
       setError(errorMessage);
@@ -167,8 +180,31 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     }
   }, [dataService, finderId, backendUrl, disableAds]);
 
+  /**
+   * Fetch a single, optionally prompt-filtered page of cards from the /queue endpoint.
+   * Used by the Search view; unlike loadCardsByCategories, it never mutates the
+   * main feed's `cards` state, so browsing search results doesn't disturb the feed.
+   */
+  const searchCards = useCallback(async (
+    prompt: string,
+    page: number,
+    pageLimit: number,
+  ): Promise<{ cards: Card[]; locations: Location[]; pagination: Pagination | null }> => {
+    if (!finderId || !backendUrl) {
+      return { cards: [], locations: [], pagination: null };
+    }
+
+    try {
+      return await dataService.searchCards(finderId, backendUrl, prompt, page, pageLimit);
+    } catch (err) {
+      console.error('Error searching cards:', err);
+      return { cards: [], locations: [], pagination: null };
+    }
+  }, [dataService, finderId, backendUrl]);
+
   const value: DataContextType = {
     cards,
+    locations,
     finder,
     categories,
     loading,
@@ -181,6 +217,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     setCategories,
     loadFinder,
     loadCardsByCategories,
+    searchCards,
     serveAd,
     sendCampaignEvent,
   };

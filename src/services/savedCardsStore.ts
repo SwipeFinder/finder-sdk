@@ -63,6 +63,7 @@ export function useSavedCards(finderId?: string): {
   savedCards: Card[];
   remove: (cardId: string) => void;
   clear: () => void;
+  add: (card: Card) => void;
 } {
   const [savedCards, setSavedCards] = useState<Card[]>(() => readStore(finderId));
 
@@ -79,6 +80,7 @@ export function useSavedCards(finderId?: string): {
 
   const remove = useCallback((cardId: string) => removeSavedCard(cardId, finderId), [finderId]);
   const clear = useCallback(() => clearSavedCards(finderId), [finderId]);
+  const add = useCallback((card: Card) => addSavedCard(card, finderId), [finderId]);
 
-  return { savedCards, remove, clear };
+  return { savedCards, remove, clear, add };
 }

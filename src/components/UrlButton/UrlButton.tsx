@@ -5,6 +5,8 @@ import { UrlButtonUIConfig } from '../../types/FeedUIConfig';
 export interface UrlButtonProps {
   config: UrlButtonUIConfig;
   url?: string;
+  /** Called instead of opening `url` directly, e.g. to open the card detail view */
+  onClick?: () => void;
 }
 
 function applyOpacity(color: string, opacity: number): string {
@@ -20,7 +22,7 @@ function applyOpacity(color: string, opacity: number): string {
   return color;
 }
 
-export const UrlButton: React.FC<UrlButtonProps> = ({ config, url }) => {
+export const UrlButton: React.FC<UrlButtonProps> = ({ config, url, onClick }) => {
   if (!url) {
     return null;
   }
@@ -48,6 +50,10 @@ export const UrlButton: React.FC<UrlButtonProps> = ({ config, url }) => {
     : bgColor;
 
   const handleClick = () => {
+    if (onClick) {
+      onClick();
+      return;
+    }
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 

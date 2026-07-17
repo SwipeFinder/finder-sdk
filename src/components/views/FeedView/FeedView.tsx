@@ -4,6 +4,7 @@ import { Summary } from '../../Summary/Summary';
 import { useData } from '../../../contexts/DataContext';
 import { useAppState } from '../../../contexts/AppStateContext';
 import { FinderUIConfig } from '../../../types/FeedUIConfig';
+import { Card } from '../../../types/card';
 
 export interface FeedViewProps {
   /** Whether the summary screen is shown once every card is swiped */
@@ -20,6 +21,8 @@ export interface FeedViewProps {
   onSummaryShareClick?: (rightCardIds: string[], upCardIds: string[]) => void;
   /** Callback when all cards are swiped (before showing the summary) */
   onAllCardsSwiped?: () => void;
+  /** Callback when the URL button on a card is clicked; opens the card detail view */
+  onUrlButtonClick?: (card: Card) => void;
 }
 
 /**
@@ -35,6 +38,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
   onSummaryCardClick,
   onSummaryShareClick,
   onAllCardsSwiped,
+  onUrlButtonClick,
 }) => {
   const { cards, categories } = useData();
   const { noMoreCards, getCardsByDirection, swipeHistory } = useAppState();
@@ -88,6 +92,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
       summaryUIConfig={finderUiConfig.summary}
       logoUIConfig={finderUiConfig.logo}
       onAllCardsSwiped={handleAllCardsSwiped}
+      onUrlButtonClick={onUrlButtonClick}
     />
   );
 };
