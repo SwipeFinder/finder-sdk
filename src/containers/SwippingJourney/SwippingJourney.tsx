@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import classNames from 'classnames';
 import { BottomNav } from '../../components/BottomNav/BottomNav';
 import { FeedView } from '../../components/views/FeedView/FeedView';
@@ -55,6 +55,7 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
   const { finder, finderId, cards, locations } = useData();
 
   const finderOverride = finderUiConfig ?? finder;
+  const showMapTab = finderOverride?.map?.enabled ?? true;
 
   const [activeView, setActiveView] = useState<ViewKey>(DEFAULT_VIEW);
   /** The view to return to when backing out of Search (the view active just before it) */
@@ -72,6 +73,13 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
       return key;
     });
   }, []);
+
+  // If the Map tab gets disabled while it's the active view, fall back to Feed
+  useEffect(() => {
+    if (!showMapTab) {
+      setActiveView((current) => (current === 'map' ? DEFAULT_VIEW : current));
+    }
+  }, [showMapTab]);
 
   // Report search terms entered in the Search view to the host app
   const handleSearchFilterChange = useCallback(
@@ -158,7 +166,9 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
         </div>
 
         <div className={viewClass('map')}>
-          <MapView active={activeView === 'map'} onCardSelect={handleMapCardSelect} />
+          {showMapTab && (
+            <MapView active={activeView === 'map'} onCardSelect={handleMapCardSelect} />
+          )}
         </div>
 
         <div className={viewClass('search')}>
@@ -187,10 +197,16 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
           onBack={handleCloseDetail}
           onSave={handleSaveDetailCard}
           isSaved={isDetailCardSaved}
+          showMap={showMapTab}
         />
       )}
 
-      <BottomNav active={activeView} onSelect={handleNavSelect} savedCount={savedCards.length} />
+      <BottomNav
+        active={activeView}
+        onSelect={handleNavSelect}
+        savedCount={savedCards.length}
+        showMapTab={showMapTab}
+      />
     </div>
   );
 };

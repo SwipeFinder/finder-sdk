@@ -272,6 +272,12 @@ export interface UrlButtonUIConfig {
   positionBottom: number;
 }
 
+export interface MapUIConfig {
+  /** Whether the Map tab is shown in the bottom navigation and the map is shown
+   * in the card detail view (when a location is available) - default is true */
+  enabled: boolean;
+}
+
 export interface FinderUIConfig {
   /** Initial volume (0-1) - default is 0.5, 0 is initially muted */
   initialVolume: number;
@@ -308,4 +314,7 @@ export interface FinderUIConfig {
 
   /** URL button UI configuration */
   urlButton?: UrlButtonUIConfig;
+
+  /** Map UI configuration */
+  map?: MapUIConfig;
 }

@@ -9,6 +9,8 @@ export interface BottomNavProps {
   onSelect: (key: ViewKey) => void;
   /** Number of saved cards, shown as a badge on the Saved item */
   savedCount?: number;
+  /** Whether the Map tab is shown - default is true */
+  showMapTab?: boolean;
 }
 
 /**
@@ -17,11 +19,18 @@ export interface BottomNavProps {
  * item selects its corresponding view. Items are driven by the shared view
  * registry so new views appear here automatically.
  */
-export const BottomNav: React.FC<BottomNavProps> = ({ active, onSelect, savedCount = 0 }) => {
+export const BottomNav: React.FC<BottomNavProps> = ({
+  active,
+  onSelect,
+  savedCount = 0,
+  showMapTab = true,
+}) => {
+  const visibleViews = showMapTab ? VIEWS : VIEWS.filter((v) => v.key !== 'map');
+
   return (
     <nav className={styles.nav} aria-label="Main navigation">
       <div className={styles.track}>
-        {VIEWS.map(({ key, label, Icon, accentFrom, accentTo }) => {
+        {visibleViews.map(({ key, label, Icon, accentFrom, accentTo }) => {
           const isActive = active === key;
           return (
             <button

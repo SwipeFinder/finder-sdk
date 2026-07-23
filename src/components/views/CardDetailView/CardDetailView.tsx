@@ -19,6 +19,8 @@ export interface CardDetailViewProps {
   onSave: () => void;
   /** Whether this card is already in the saved cards list */
   isSaved?: boolean;
+  /** Whether to show the map (when a location is available) - default is true */
+  showMap?: boolean;
 }
 
 const DETAIL_ZOOM = 14;
@@ -98,6 +100,7 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({
   onBack,
   onSave,
   isSaved = false,
+  showMap = true,
 }) => {
   const [shareStatus, setShareStatus] = useState<'idle' | 'copied'>('idle');
 
@@ -106,6 +109,7 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({
   const summaryParagraphs = summary ? getSummaryParagraphs(summary) : [];
   const url = getUrl(card);
   const hasLocation = !!location && isValidLocation(location);
+  const showMapArea = hasLocation && showMap;
   const backgroundImageUrl = getBackgroundImageUrl(card);
 
   const handleShare = async (): Promise<void> => {
@@ -173,7 +177,7 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({
         </div>
 
         <div className={styles.content}>
-          {hasLocation && (
+          {showMapArea && (
             <div className={styles.mapWrap}>
               <MapContainer
                 className={styles.mapFrame}
