@@ -148,39 +148,6 @@
   display: block;
 }
 
-/* Shrink Leaflet's default zoom control buttons significantly (26px -> 16px) */
-.mapFrame :global(.leaflet-control-zoom) {
-  border: none;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-}
-
-.mapFrame :global(.leaflet-control-zoom-in),
-.mapFrame :global(.leaflet-control-zoom-out) {
-  width: 16px;
-  height: 16px;
-  line-height: 14px;
-  font-size: 11px;
-}
-
-/* Minimal, unobtrusive attribution — still visible per Stadia/OSM ToS */
-.mapFrame :global(.leaflet-control-attribution) {
-  background: rgba(0, 0, 0, 0.35);
-  color: rgba(255, 255, 255, 0.75);
-  font-size: 7px;
-  line-height: 1.2;
-  padding: 0 3px;
-  border-radius: 4px 0 0 0;
-  box-shadow: none;
-  max-width: 55%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mapFrame :global(.leaflet-control-attribution a) {
-  color: rgba(255, 255, 255, 0.85);
-}
-
 .actions {
   flex: 0 0 auto;
   display: flex;

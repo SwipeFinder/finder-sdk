@@ -1,11 +1,15 @@
 import React, { useState } from 'react';
-import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet';
-import 'leaflet/dist/leaflet.css';
+import { APIProvider, Map, Marker, useMap } from '@vis.gl/react-google-maps';
 import { Card } from '../../../types/card';
 import { Location } from '../../../types/location';
 import { isVideoCard } from '../../../guards/cardType.guard';
 import { SavedIcon } from '../../BottomNav/icons';
-import { STADIA_TILE_URL, STADIA_ATTRIBUTION, isValidLocation } from '../mapConfig';
+import {
+  GOOGLE_MAPS_API_KEY,
+  DARK_MAP_STYLE,
+  getMarkerIcon,
+  isValidLocation,
+} from '../mapConfig';
 import styles from './CardDetailView.module.css';
 
 export interface CardDetailViewProps {
@@ -24,6 +28,18 @@ export interface CardDetailViewProps {
 }
 
 const DETAIL_ZOOM = 14;
+
+/** Renders the single location marker once the Google Maps API is ready. */
+const DetailMarker: React.FC<{ location: Location }> = ({ location }) => {
+  const map = useMap();
+  if (!map) return null;
+  return (
+    <Marker
+      position={{ lat: location.latitude, lng: location.longitude }}
+      icon={getMarkerIcon()}
+    />
+  );
+};
 
 function getTitle(card: Card): string {
   return 'title' in card && card.title ? card.title : 'Untitled';
@@ -109,7 +125,7 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({
   const summaryParagraphs = summary ? getSummaryParagraphs(summary) : [];
   const url = getUrl(card);
   const hasLocation = !!location && isValidLocation(location);
-  const showMapArea = hasLocation && showMap;
+  const showMapArea = hasLocation && showMap && !!GOOGLE_MAPS_API_KEY;
   const backgroundImageUrl = getBackgroundImageUrl(card);
 
   const handleShare = async (): Promise<void> => {
@@ -179,20 +195,19 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({
         <div className={styles.content}>
           {showMapArea && (
             <div className={styles.mapWrap}>
-              <MapContainer
-                className={styles.mapFrame}
-                center={[location!.latitude, location!.longitude]}
-                zoom={DETAIL_ZOOM}
-                scrollWheelZoom={false}
-                attributionControl
-              >
-                <TileLayer url={STADIA_TILE_URL} attribution={STADIA_ATTRIBUTION} />
-                <CircleMarker
-                  center={[location!.latitude, location!.longitude]}
-                  radius={9}
-                  pathOptions={{ color: '#14b8a6', fillColor: '#0ea5e9', fillOpacity: 1, weight: 2 }}
-                />
-              </MapContainer>
+              <APIProvider apiKey={GOOGLE_MAPS_API_KEY}>
+                <Map
+                  className={styles.mapFrame}
+                  defaultCenter={{ lat: location!.latitude, lng: location!.longitude }}
+                  defaultZoom={DETAIL_ZOOM}
+                  gestureHandling="none"
+                  disableDefaultUI
+                  clickableIcons={false}
+                  styles={DARK_MAP_STYLE}
+                >
+                  <DetailMarker location={location!} />
+                </Map>
+              </APIProvider>
             </div>
           )}
         </div>

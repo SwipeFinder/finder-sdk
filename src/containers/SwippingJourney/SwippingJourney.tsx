@@ -12,6 +12,7 @@ import { Card } from '../../types/card';
 import { Location } from '../../types/location';
 import { FinderUIConfig } from '../../types/FeedUIConfig';
 import { useData } from '../../contexts/DataContext';
+import { GOOGLE_MAPS_API_KEY } from '../../components/views/mapConfig';
 import styles from './SwippingJourney.module.css';
 
 export interface SwippingJourneyProps {
@@ -55,7 +56,7 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
   const { finder, finderId, cards, locations } = useData();
 
   const finderOverride = finderUiConfig ?? finder;
-  const showMapTab = finderOverride?.map?.enabled ?? true;
+  const showMapTab = (finderOverride?.map?.enabled ?? true) && !!GOOGLE_MAPS_API_KEY;
 
   const [activeView, setActiveView] = useState<ViewKey>(DEFAULT_VIEW);
   /** The view to return to when backing out of Search (the view active just before it) */
