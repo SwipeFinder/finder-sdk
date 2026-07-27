@@ -7,7 +7,7 @@ import { Location } from '../../types/location';
  */
 export const GOOGLE_MAPS_API_KEY: string = import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? '';
 
-/** Location marker colors, mirroring the previous Leaflet CircleMarker styling. */
+/** Location marker brand colors. */
 export const MARKER_FILL_COLOR = '#0ea5e9';
 export const MARKER_STROKE_COLOR = '#14b8a6';
 
@@ -36,14 +36,32 @@ export const DARK_MAP_STYLE: google.maps.MapTypeStyle[] = [
   { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#4e6d70' }] },
 ];
 
-/** Builds the circle marker icon once the Google Maps API namespace is available. */
-export const getMarkerIcon = (): google.maps.Symbol => ({
-  path: google.maps.SymbolPath.CIRCLE,
-  scale: 8,
-  fillColor: MARKER_FILL_COLOR,
-  fillOpacity: 1,
-  strokeColor: MARKER_STROKE_COLOR,
-  strokeWeight: 2,
+/**
+ * Universal teardrop map pin as an inline SVG. Category-agnostic (news markers
+ * span politics, sport, etc.), using the brand gradient with a dark outline for
+ * contrast on both light and dark map styles and a white center for a clean,
+ * recognizable "location" look.
+ */
+const PIN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="42" viewBox="0 0 30 42">
+  <defs>
+    <linearGradient id="pinFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="${MARKER_FILL_COLOR}"/>
+    </linearGradient>
+  </defs>
+  <path d="M15 1.5C8.1 1.5 2.5 7.1 2.5 14c0 4.7 3.3 10.4 6.4 14.7A63 63 0 0 0 15 36.5a63 63 0 0 0 6.1-7.8C24.2 24.4 27.5 18.7 27.5 14 27.5 7.1 21.9 1.5 15 1.5Z" fill="url(#pinFill)" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle cx="15" cy="14" r="6.2" fill="#ffffff"/>
+  <circle cx="15" cy="14" r="3" fill="${MARKER_STROKE_COLOR}"/>
+</svg>`;
+
+/**
+ * Builds the location marker icon once the Google Maps API namespace is
+ * available. Anchored at the pin tip so it points precisely at the coordinates.
+ */
+export const getMarkerIcon = (): google.maps.Icon => ({
+  url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(PIN_SVG)}`,
+  scaledSize: new google.maps.Size(30, 42),
+  anchor: new google.maps.Point(15, 41),
 });
 
 /** Whether a location carries finite, plottable coordinates. */
