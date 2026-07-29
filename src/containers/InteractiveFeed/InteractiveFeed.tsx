@@ -264,7 +264,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         >
           <Logo
             logoUIConfig={logoUIConfig}
-            visible={logoVisible}
+            visible={logoVisible && !isCurrentCardAd}
           />
         </Positioned>
       )}
