@@ -45,6 +45,10 @@ export interface AdWrapperProps {
   onSwipeRight?: () => void;
   /** Called when the user rates the ad negatively (triggers left swipe) */
   onSwipeLeft?: () => void;
+  /** Whether to show the "Rate this ad" swipe buttons. Mirrors the visibility of the
+   *  default swipe buttons on regular cards (e.g. hidden when buttonStyle is 'none'),
+   *  so users are still able to swipe via gesture even when it's false. */
+  showRatingButtons?: boolean;
 }
 
 /**
@@ -53,7 +57,7 @@ export interface AdWrapperProps {
  * is about to be displayed), which automatically records an impression.
  * Clicking the card opens the ad's target URL in a new tab.
  */
-export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, onAdClick, onSwipeRight, onSwipeLeft }) => {
+export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, onAdClick, onSwipeRight, onSwipeLeft, showRatingButtons = true }) => {
   const { serveAd, sendCampaignEvent } = useData();
   const { removeAdCards } = useAppState();
   const [ad, setAd] = useState<ServedAd | null>(null);
@@ -196,30 +200,34 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
         </div>
       )}
 
-      {/* Rating section — Yes / No buttons trigger a swipe */}
-      <div className={styles.adRatingSection}>
-        <span className={styles.adRatingText}>Rate this ad</span>
-        <div className={styles.adRatingButtons}>
-          <button
-            className={styles.adRatingButton}
-            onMouseDown={(e) => e.stopPropagation()}
-            onTouchStart={(e) => e.stopPropagation()}
-            onClick={(e) => { e.stopPropagation(); onSwipeRight?.(); }}
-            aria-label="Yes"
-          >
-            <img src={yesEmojiSrc} alt="Yes" />
-          </button>
-          <button
-            className={styles.adRatingButton}
-            onMouseDown={(e) => e.stopPropagation()}
-            onTouchStart={(e) => e.stopPropagation()}
-            onClick={(e) => { e.stopPropagation(); onSwipeLeft?.(); }}
-            aria-label="No"
-          >
-            <img src={noEmojiSrc} alt="No" />
-          </button>
+      {/* Rating section — Yes / No buttons trigger a swipe. Hidden when the default
+          swipe buttons are hidden (e.g. buttonStyle 'none'), leaving swipe gesture as the
+          only way to advance, matching regular cards' behavior. */}
+      {showRatingButtons && (
+        <div className={styles.adRatingSection}>
+          <span className={styles.adRatingText}>Rate this ad</span>
+          <div className={styles.adRatingButtons}>
+            <button
+              className={styles.adRatingButton}
+              onMouseDown={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); onSwipeRight?.(); }}
+              aria-label="Yes"
+            >
+              <img src={yesEmojiSrc} alt="Yes" />
+            </button>
+            <button
+              className={styles.adRatingButton}
+              onMouseDown={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); onSwipeLeft?.(); }}
+              aria-label="No"
+            >
+              <img src={noEmojiSrc} alt="No" />
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

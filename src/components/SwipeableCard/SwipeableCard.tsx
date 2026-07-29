@@ -43,6 +43,9 @@ export interface SwipeableCardProps {
   onSwipeDown?: () => void;
   /** Callback when card is clicked without drag (used for ad cards) */
   onCardClick?: () => void;
+  /** Whether the default swipe buttons are shown for regular cards (buttonStyle !== 'none').
+   *  Ad cards mirror this to decide whether to show their own "Rate this ad" buttons. */
+  showSwipeButtons?: boolean;
   /** Whether video is muted (for video cards) */
   isMuted?: boolean;
   /** Video volume (0-1, for video cards) */
@@ -126,6 +129,7 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
   onSwipeUp,
   onSwipeDown,
   onCardClick,
+  showSwipeButtons = true,
   isMuted = true,
   volume = 0.5,
   onVideoReady,
@@ -540,6 +544,7 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
           isActive={isActive}
           onSwipeRight={onSwipeRight}
           onSwipeLeft={onSwipeLeft}
+          showRatingButtons={showSwipeButtons}
         />
       ) : (
         <CardWrapper

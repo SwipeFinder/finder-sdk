@@ -658,6 +658,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
               onSwipeUp={isInteractive ? handleSwipeUp : undefined}
               onSwipeDown={isInteractive ? handleSwipeDown : undefined}
               onCardClick={undefined}
+              showSwipeButtons={buttonConfig !== null}
               onVideoReady={handleVideoReady}
               onPlayRequested={handlePlayRequested}
               onImageReady={handleImageReady}
