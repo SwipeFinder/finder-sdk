@@ -8,6 +8,7 @@ import { SavedView } from '../../components/views/SavedView/SavedView';
 import { CardDetailView } from '../../components/views/CardDetailView/CardDetailView';
 import { ViewKey, DEFAULT_VIEW } from '../../components/views/viewRegistry';
 import { useSavedCards } from '../../services/savedCardsStore';
+import { clearResumeState, consumeResumeState, saveResumeState } from '../../services/resumeStore';
 import { Card } from '../../types/card';
 import { Location } from '../../types/location';
 import { FinderUIConfig } from '../../types/FeedUIConfig';
@@ -134,7 +135,47 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
 
   const handleCloseDetail = useCallback(() => {
     setDetail(null);
-  }, []);
+    clearResumeState(finderId);
+  }, [finderId]);
+
+  /**
+   * Persist the open detail view before the tab navigates to the external
+   * article, so the back button brings the user straight back to it.
+   */
+  const handleReadOriginal = useCallback(
+    (url: string) => {
+      if (!detail) return;
+      saveResumeState({
+        finderId,
+        card: detail.card,
+        location: detail.location,
+        view: activeView,
+        url,
+      });
+    },
+    [detail, finderId, activeView]
+  );
+
+  /**
+   * Restore the detail view the user left via "Read original". Runs once per
+   * mount and consumes the stored state so it is never restored twice. When the
+   * page comes back from the bfcache the widget still holds its state, so the
+   * pending entry is simply dropped.
+   */
+  useEffect(() => {
+    const pending = consumeResumeState(finderId);
+    if (pending?.card) {
+      if (pending.view) setActiveView(pending.view);
+      setDetail({ card: pending.card, location: pending.location ?? null });
+    }
+
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) clearResumeState(finderId);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finderId]);
 
   // Save the currently open detail card to the saved cards list
   const handleSaveDetailCard = useCallback(() => {
@@ -199,6 +240,7 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
           onSave={handleSaveDetailCard}
           isSaved={isDetailCardSaved}
           showMap={showMapTab}
+          onReadOriginal={handleReadOriginal}
         />
       )}
 

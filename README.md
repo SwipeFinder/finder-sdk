@@ -116,6 +116,17 @@ Returns a launcher handle: `{ open, close, isOpen, destroy }`.
 When loaded via the `sdk.js` snippet, options are read from
 `window.SwipeFinderConfig` (with `backendUrl` defaulting to the production API).
 
+### Returning from an article
+
+The "Read original" button in the card detail view navigates the **current tab**
+to the article. Before leaving, the widget stores the open card (and the active
+view) in `sessionStorage` under `swipefinder:resume:<finderId>` — no query
+parameters are added to the page URL. When the user goes back in the browser,
+the widget boots on the publisher page, re-opens the launcher modal (if the
+launcher is used) and restores that card's detail view. The stored state is
+valid for 2 hours, only on the page it was saved on, and is consumed on the
+first restore.
+
 ## Builds
 
 | Entry                   | Format    | React bundled? | Use case                        |

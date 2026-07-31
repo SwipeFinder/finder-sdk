@@ -1,4 +1,5 @@
 import { initSwipeFinder, SwipeFinderOptions } from './index';
+import { hasResumeState } from '../services/resumeStore';
 
 /** Options accepted by the floating launcher (everything from SwipeFinderOptions except `element`, which the launcher manages itself). */
 export interface SwipeFinderLauncherOptions extends Omit<SwipeFinderOptions, 'element'> {
@@ -294,7 +295,9 @@ export function initSwipeFinderLauncher(options: SwipeFinderLauncherOptions): Sw
     }
   });
 
-  if (autoOpen) {
+  // Re-open automatically when the user returns from an article they opened
+  // with "Read original" — the widget then restores that card's detail view.
+  if (autoOpen || hasResumeState(widgetOptions.finderId)) {
     openModal();
   }
 

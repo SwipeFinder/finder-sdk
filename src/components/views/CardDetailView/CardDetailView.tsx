@@ -25,6 +25,12 @@ export interface CardDetailViewProps {
   isSaved?: boolean;
   /** Whether to show the map (when a location is available) - default is true */
   showMap?: boolean;
+  /**
+   * Called with the article URL right before the current tab navigates to it.
+   * Use it to persist any state needed to restore this view when the user
+   * comes back with the browser's back button.
+   */
+  onReadOriginal?: (url: string) => void;
 }
 
 const DETAIL_ZOOM = 14;
@@ -106,9 +112,11 @@ const ExternalLinkGlyph: React.FC = () => (
  * CardDetailView - Full-screen details for a single card.
  *
  * Shows the card title and summary, a mini-map pinned to the card's location
- * (when available), and Share / Read original actions. "Read original" opens the
- * card's external URL in a new tab. Typically reached by clicking a card title in
- * the Map view's location popup.
+ * (when available), and Share / Read original actions. "Read original" navigates
+ * the current tab to the card's external URL, after notifying the host via
+ * {@link CardDetailViewProps.onReadOriginal} so this view can be restored when
+ * the user navigates back. Typically reached by clicking a card title in the Map
+ * view's location popup.
  */
 export const CardDetailView: React.FC<CardDetailViewProps> = ({
   card,
@@ -117,6 +125,7 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({
   onSave,
   isSaved = false,
   showMap = true,
+  onReadOriginal,
 }) => {
   const [shareStatus, setShareStatus] = useState<'idle' | 'copied'>('idle');
 
@@ -147,9 +156,9 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({
   };
 
   const handleReadOriginal = (): void => {
-    if (url) {
-      window.open(url, '_blank', 'noopener,noreferrer');
-    }
+    if (!url) return;
+    onReadOriginal?.(url);
+    window.location.assign(url);
   };
 
   return (
