@@ -1,7 +1,7 @@
 declare const __SWIPEFINDER_CAMPAIGN_MONITOR_URL__: string;
 
 /** Default URL used to send campaign monitoring events. */
-export const DEFAULT_MONITOR_URL = 'https://swipefinder-campaign-monitor.dev-50f.workers.dev';
+export const DEFAULT_MONITOR_URL = 'https://u3w4zsnjq2.execute-api.eu-north-1.amazonaws.com/test/ad-unit-event';
 
 export class MonitorService {
   constructor(private monitorUrl?: string) {}
