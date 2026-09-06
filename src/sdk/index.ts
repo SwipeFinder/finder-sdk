@@ -1,8 +1,10 @@
 import React from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { MainBootstrap, MainBootstrapProps } from '../containers/MainBootstrap/MainBootstrap';
-import { MonitorService } from '../services/MonitorService';
+import { MonitorService, DEFAULT_MONITOR_URL } from '../services/MonitorService';
 import { DataService } from '../services/DataService';
+
+export { DEFAULT_MONITOR_URL };
 
 // Extract optional config props from MainBootstrapProps (excluding required service props and IDs)
 export type SwipeFinderConfig = Omit<
@@ -25,7 +27,7 @@ export interface SwipeFinderOptions extends SwipeFinderConfig {
  * @returns Cleanup function to unmount the React app
  */
 export function initSwipeFinder(options: SwipeFinderOptions): () => void {
-  const { backendUrl, finderId, element, ...config } = options;
+  const { backendUrl, finderId, element, monitorUrl = DEFAULT_MONITOR_URL, ...config } = options;
 
   // Validate element
   if (!element || !(element instanceof HTMLElement)) {
@@ -33,7 +35,7 @@ export function initSwipeFinder(options: SwipeFinderOptions): () => void {
   }
 
   // Create service instances
-  const monitorService = new MonitorService();
+  const monitorService = new MonitorService(monitorUrl);
   const dataService = new DataService();
 
   // Create React root and render

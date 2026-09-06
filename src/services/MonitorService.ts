@@ -1,10 +1,21 @@
 declare const __SWIPEFINDER_CAMPAIGN_MONITOR_URL__: string;
 
+/** Default URL used to send campaign monitoring events. */
+export const DEFAULT_MONITOR_URL = 'https://swipefinder-campaign-monitor.dev-50f.workers.dev';
+
 export class MonitorService {
+  constructor(private monitorUrl?: string) {}
+
   /**
-   * Get monitor URL from window or environment variable
+   * Get monitor URL: explicit constructor value takes priority, then
+   * `window.SWIPEFINDER_CAMPAIGN_MONITOR_URL`, then the build-time env
+   * variable, falling back to `DEFAULT_MONITOR_URL`.
    */
   private getMonitorUrl(): string {
+    if (this.monitorUrl) {
+      return this.monitorUrl;
+    }
+
     if (typeof window !== 'undefined' && (window as any).SWIPEFINDER_CAMPAIGN_MONITOR_URL) {
       return (window as any).SWIPEFINDER_CAMPAIGN_MONITOR_URL;
     }
@@ -13,7 +24,7 @@ export class MonitorService {
       return __SWIPEFINDER_CAMPAIGN_MONITOR_URL__;
     }
 
-    throw new Error('SWIPEFINDER_CAMPAIGN_MONITOR_URL is not set.');
+    return DEFAULT_MONITOR_URL;
   }
 
   /**

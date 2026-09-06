@@ -96,6 +96,7 @@ const launcher = initSwipeFinderLauncher({
 | `backendUrl` | `string`      | ✅       | Backend API URL                    |
 | `finderId`   | `string`      | ✅       | Finder identifier                  |
 | `element`    | `HTMLElement`  | ✅       | DOM element to mount into          |
+| `monitorUrl` | `string`      | —        | Campaign monitor URL, used instead of `window.SWIPEFINDER_CAMPAIGN_MONITOR_URL` (default `https://swipefinder-campaign-monitor.dev-50f.workers.dev`) |
 
 Returns a `() => void` cleanup function that unmounts the widget.
 

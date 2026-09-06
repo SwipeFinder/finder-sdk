@@ -1,6 +1,6 @@
 import React from 'react';
 import { SwippingJourney, SwippingJourneyProps } from '../SwippingJourney/SwippingJourney';
-import { MonitorService } from '../../services/MonitorService';
+import { MonitorService, DEFAULT_MONITOR_URL } from '../../services/MonitorService';
 import { DataService } from '../../services/DataService';
 import styles from './MainBootstrap.module.css';
 import classNames from 'classnames';
@@ -9,6 +9,12 @@ import { AppProviders } from '../../contexts';
 export interface MainBootstrapProps extends Omit<SwippingJourneyProps, 'cards' | 'creation' | 'categories'> {
   /** Monitor service instance */
   monitorService?: MonitorService;
+  /**
+   * URL used to send campaign monitoring events, used instead of
+   * `window.SWIPEFINDER_CAMPAIGN_MONITOR_URL`. Ignored if `monitorService` is
+   * provided. Defaults to the SwipeFinder campaign monitor service.
+   */
+  monitorUrl?: string;
   /** Data service instance */
   dataService: DataService;
   /** Backend URL for API calls */
@@ -26,7 +32,8 @@ export interface MainBootstrapProps extends Omit<SwippingJourneyProps, 'cards' |
 }
 
 export const MainBootstrap: React.FC<MainBootstrapProps> = ({
-  monitorService = new MonitorService(),
+  monitorService,
+  monitorUrl = DEFAULT_MONITOR_URL,
   dataService,
   backendUrl,
   finderId,
@@ -35,10 +42,11 @@ export const MainBootstrap: React.FC<MainBootstrapProps> = ({
   collectEvents = true,
   disableAds = false,
 }) => {
+  const resolvedMonitorService = monitorService ?? new MonitorService(monitorUrl);
   return (
     <div className={classNames(styles.mainBootstrap, className)}>
       <AppProviders
-       monitorService={monitorService}
+       monitorService={resolvedMonitorService}
        dataService={dataService}
        backendUrl={backendUrl}
        finderId={finderId}
