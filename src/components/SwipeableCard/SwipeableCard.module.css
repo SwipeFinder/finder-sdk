@@ -2,7 +2,11 @@
   position: relative;
   width: 100%;
   height: 100%;
-  will-change: transform, opacity;
+  /* `will-change: transform` is applied imperatively (see applyTransform in
+     SwipeableCard.tsx) only while the card is actually being moved. Declaring it
+     permanently would make every card a containing block for `position: fixed`
+     descendants, which breaks third-party ad snippets that rely on fixed/sticky
+     overlays inside ad cards. */
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   touch-action: none;

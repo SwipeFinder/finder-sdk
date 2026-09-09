@@ -210,7 +210,22 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
       const cardWidth = el.offsetWidth || 300;
       totalRotate += clamp(tutorialX / cardWidth, -1, 1) * SWIPE_CONFIG.MAX_ROTATION;
     }
-    el.style.transform = `translate3d(${translateX}px, ${y}px, 0) rotate(${totalRotate}deg)`;
+    // When the card sits at rest we deliberately leave `transform` (and `will-change:
+    // transform`) unset instead of writing an identity matrix. Any non-`none` transform —
+    // and `will-change: transform` too — turns the element into a containing block for
+    // `position: fixed` descendants. Some third-party ad snippets (e.g. Viralize/ShowHeroes)
+    // detect that and refuse to run their sticky/"VIP" mode with
+    // `VIP Mode cannot be enabled: unit is inside an element with "transform" property`.
+    // Since external snippets are only injected once the card is active and settled, keeping
+    // the resting state transform-free lets them initialise correctly.
+    const isNeutral = translateX === 0 && y === 0 && totalRotate === 0;
+    if (isNeutral) {
+      el.style.transform = '';
+      el.style.willChange = '';
+    } else {
+      el.style.transform = `translate3d(${translateX}px, ${y}px, 0) rotate(${totalRotate}deg)`;
+      el.style.willChange = 'transform, opacity';
+    }
     el.style.opacity = String(opacity);
   }, []);
 
@@ -535,7 +550,6 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
       style={{
         zIndex: zIndex,
         cursor: dragEnabled ? 'grab' : 'default',
-        willChange: 'transform, opacity',
       }}
     >
       {isAdCard(card) ? (
