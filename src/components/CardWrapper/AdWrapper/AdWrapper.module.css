@@ -67,10 +67,15 @@
  */
 
 /*
- * Touch devices: a full-surface shield, so a swipe can start anywhere on the ad.
- * A tap (no drag) is passed through to the ad by disabling the shield's pointer-events
- * for a moment — see AdWrapper.tsx — which lets the browser-synthesised click
- * hit-test straight onto the ad iframe.
+ * Full-surface shield: a swipe can start anywhere on the ad, on every device.
+ *
+ * Touch: a tap (no drag) is passed through to the ad by disabling the shield's
+ * pointer-events for a moment — see AdWrapper.tsx — which lets the browser-synthesised
+ * click hit-test straight onto the ad iframe.
+ *
+ * Mouse: a synthesised click doesn't exist, so the first click "unlocks" the ad (the
+ * shield is lowered for a short window) and the next click reaches the creative
+ * natively; the shield then re-arms so the card stays swipeable.
  */
 .adSwipeShield {
   position: absolute;
@@ -79,13 +84,13 @@
   background: transparent;
   touch-action: none;
   pointer-events: auto;
+  cursor: grab;
 }
 
 /*
- * Mouse devices: the synthesised-click trick doesn't apply, because a click requires a
- * mousedown *and* mouseup on the same node, and a drag can't be detected once the
- * pointer events go to the iframe. Instead, only narrow edge strips catch the drag,
- * leaving the bulk of the creative natively clickable.
+ * Narrow edge strips that keep catching drags even while the shield is unlocked
+ * (pointer-events: none) after a mouse click, so a swipe from the card edges
+ * always works no matter the shield state.
  */
 .adSwipeGutter {
   position: absolute;

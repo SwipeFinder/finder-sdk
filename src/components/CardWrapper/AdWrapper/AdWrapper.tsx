@@ -39,47 +39,19 @@ function injectExternalSnippet(container: HTMLElement, html: string): void {
 const SHIELD_TAP_THRESHOLD = 10;
 
 /**
- * How long (ms) the shield stays transparent to pointer events after a tap, so the
+ * How long (ms) the shield stays transparent to pointer events after a touch tap, so the
  * browser-synthesised click can land on the ad iframe. Mobile browsers emit that click
  * up to ~300ms after `touchend`; the extra margin covers slower devices.
  */
 const SHIELD_CLICK_THROUGH_MS = 700;
 
 /**
- * Whether the primary pointing device is touch-based. Touch devices get the full-surface
- * swipe shield; mouse-driven ones fall back to edge gutters so the creative stays clickable.
+ * How long (ms) the shield stays disabled after a mouse click "unlocks" the ad. Unlike touch,
+ * a mouse click can't be replayed onto the iframe (it needs a real mousedown+mouseup inside
+ * it), so the first click only lowers the shield and the user's next click within this window
+ * reaches the creative natively. Afterwards the shield re-arms so swiping keeps working.
  */
-const hasCoarsePrimaryPointer = (): boolean =>
-  typeof window !== 'undefined' &&
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(pointer: coarse)').matches;
-
-/**
- * Tracks whether the *last used* input device was touch. It starts from the media query and
- * then follows actual input, so hybrid devices (touch laptops) get the full shield while a
- * finger is in use and native ad clicks back as soon as the mouse is used again.
- */
-function useTouchInput(): boolean {
-  const [isTouch, setIsTouch] = useState(hasCoarsePrimaryPointer);
-
-  useEffect(() => {
-    const handleTouch = () => setIsTouch(true);
-    const handlePointer = (e: PointerEvent) => {
-      if (e.pointerType === 'mouse') setIsTouch(false);
-    };
-    const options = { capture: true, passive: true } as const;
-    window.addEventListener('touchstart', handleTouch, options);
-    window.addEventListener('pointerdown', handlePointer, options);
-    window.addEventListener('pointermove', handlePointer, options);
-    return () => {
-      window.removeEventListener('touchstart', handleTouch, { capture: true });
-      window.removeEventListener('pointerdown', handlePointer, { capture: true });
-      window.removeEventListener('pointermove', handlePointer, { capture: true });
-    };
-  }, []);
-
-  return isTouch;
-}
+const SHIELD_MOUSE_UNLOCK_MS = 1500;
 
 export interface AdWrapperProps {
   card: AdCard;
@@ -120,7 +92,6 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
   const externalSnippetInjectedRef = useRef(false);
   const impressionSentRef = useRef(false);
   const isActiveRef = useRef(isActive);
-  const isTouchInput = useTouchInput();
   const shieldRef = useRef<HTMLDivElement>(null);
   const shieldStartRef = useRef<{ x: number; y: number } | null>(null);
   const shieldDraggedRef = useRef(false);
@@ -208,6 +179,18 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
 
   useEffect(() => clearShieldRestoreTimer, [clearShieldRestoreTimer]);
 
+  /** Lowers the shield for `duration` ms so pointer events hit-test onto the ad iframe. */
+  const lowerShield = useCallback((duration: number) => {
+    const shield = shieldRef.current;
+    if (!shield) return;
+    clearShieldRestoreTimer();
+    shield.style.pointerEvents = 'none';
+    shieldRestoreTimerRef.current = window.setTimeout(() => {
+      shieldRestoreTimerRef.current = null;
+      if (shieldRef.current) shieldRef.current.style.pointerEvents = '';
+    }, duration);
+  }, [clearShieldRestoreTimer]);
+
   const handleShieldTouchStart = (e: React.TouchEvent) => {
     const touch = e.touches[0];
     if (!touch) return;
@@ -228,19 +211,45 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
   };
 
   const handleShieldTouchEnd = () => {
-    const shield = shieldRef.current;
     const wasDrag = shieldDraggedRef.current;
     shieldStartRef.current = null;
     shieldDraggedRef.current = false;
-    if (!shield || wasDrag) return;
+    if (wasDrag) return;
 
     // A tap: step out of the way so the click the browser synthesises right after
     // `touchend` hit-tests onto the ad iframe and the provider registers the click.
-    shield.style.pointerEvents = 'none';
-    shieldRestoreTimerRef.current = window.setTimeout(() => {
-      shieldRestoreTimerRef.current = null;
+    lowerShield(SHIELD_CLICK_THROUGH_MS);
+  };
+
+  const handleShieldMouseDown = (e: React.MouseEvent) => {
+    if (e.button !== 0) return;
+    clearShieldRestoreTimer();
+    shieldStartRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handleShieldClick = (e: React.MouseEvent) => {
+    const start = shieldStartRef.current;
+    shieldStartRef.current = null;
+    if (!start) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (Math.sqrt(dx * dx + dy * dy) > SHIELD_TAP_THRESHOLD) return; // drag → it was a swipe
+
+    // A mouse click can't be replayed onto the cross-origin iframe (unlike the
+    // touch case there is no delayed synthesised click to exploit), so the first
+    // click "unlocks" the ad: the shield is lowered and the user's next click
+    // lands on the creative natively. The shield re-arms shortly after.
+    lowerShield(SHIELD_MOUSE_UNLOCK_MS);
+  };
+
+  // Re-arm the shield as soon as the mouse leaves the ad area, so an unlocked card
+  // doesn't stay swipe-dead when the user moves on. Attached to the container because
+  // the shield itself has pointer-events: none while unlocked.
+  const handleContainerMouseLeave = () => {
+    if (shieldRestoreTimerRef.current !== null) {
+      clearShieldRestoreTimer();
       if (shieldRef.current) shieldRef.current.style.pointerEvents = '';
-    }, SHIELD_CLICK_THROUGH_MS);
+    }
   };
 
   const handleClick = (e: React.MouseEvent) => {
@@ -275,23 +284,25 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
         // collapses the whole card's height instead of just the ad slot.
         // The snippet itself is only injected (via injectExternalSnippet, see effect above) once this card is
         // on top and settled, since providers like Google Ads don't allow loading an ad while it isn't displayed.
-        <div className={styles.adExternalContainer}>
+        <div className={styles.adExternalContainer} onMouseLeave={handleContainerMouseLeave}>
           <div ref={externalContainerRef} className={styles.adExternalSection} />
           {/* Transparent gesture catchers layered over the provider's (cross-origin) iframe,
-              which would otherwise swallow the swipe. See AdWrapper.module.css. */}
+              which would otherwise swallow the swipe. The edge gutters stay active even while
+              the shield is unlocked, so a swipe from the card edges always works.
+              See AdWrapper.module.css. */}
           <div className={`${styles.adSwipeGutter} ${styles.adSwipeGutterLeft}`} aria-hidden="true" />
           <div className={`${styles.adSwipeGutter} ${styles.adSwipeGutterRight}`} aria-hidden="true" />
-          {isTouchInput && (
-            <div
-              ref={shieldRef}
-              className={styles.adSwipeShield}
-              aria-hidden="true"
-              onTouchStart={handleShieldTouchStart}
-              onTouchMove={handleShieldTouchMove}
-              onTouchEnd={handleShieldTouchEnd}
-              onTouchCancel={handleShieldTouchEnd}
-            />
-          )}
+          <div
+            ref={shieldRef}
+            className={styles.adSwipeShield}
+            aria-hidden="true"
+            onTouchStart={handleShieldTouchStart}
+            onTouchMove={handleShieldTouchMove}
+            onTouchEnd={handleShieldTouchEnd}
+            onTouchCancel={handleShieldTouchEnd}
+            onMouseDown={handleShieldMouseDown}
+            onClick={handleShieldClick}
+          />
         </div>
       ) : (
         /* Asset section — clicking opens the ad's target URL */
