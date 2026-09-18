@@ -52,6 +52,60 @@
   overflow: auto;
 }
 
+/*
+ * Swipe shield / gutters for externally-injected ad snippets.
+ *
+ * External providers (Google Ads et al.) render their creative inside a cross-origin
+ * iframe. Pointer gestures that start over that iframe are consumed by the ad document
+ * and never reach this page, so the card becomes impossible to swipe. Neither
+ * `pointer-events` nor any other CSS property can "split" a gesture between the iframe
+ * and the host page, so we layer transparent, same-origin catchers on top of the ad:
+ * their events bubble up to SwipeableCard and drive the normal drag logic.
+ *
+ * Both layers sit inside .adExternalContainer but *outside* .adExternalSection, whose
+ * innerHTML is wiped when the provider snippet is (re)injected.
+ */
+
+/*
+ * Touch devices: a full-surface shield, so a swipe can start anywhere on the ad.
+ * A tap (no drag) is passed through to the ad by disabling the shield's pointer-events
+ * for a moment — see AdWrapper.tsx — which lets the browser-synthesised click
+ * hit-test straight onto the ad iframe.
+ */
+.adSwipeShield {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: transparent;
+  touch-action: none;
+  pointer-events: auto;
+}
+
+/*
+ * Mouse devices: the synthesised-click trick doesn't apply, because a click requires a
+ * mousedown *and* mouseup on the same node, and a drag can't be detected once the
+ * pointer events go to the iframe. Instead, only narrow edge strips catch the drag,
+ * leaving the bulk of the creative natively clickable.
+ */
+.adSwipeGutter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 15%;
+  z-index: 5;
+  background: transparent;
+  touch-action: none;
+  pointer-events: auto;
+}
+
+.adSwipeGutterLeft {
+  left: 0;
+}
+
+.adSwipeGutterRight {
+  right: 0;
+}
+
 .adAsset {
   width: 100%;
   height: 100%;

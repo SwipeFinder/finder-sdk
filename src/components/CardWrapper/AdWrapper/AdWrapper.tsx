@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { AdCard } from '../../../types/card';
 import { ServedAd } from '../../../types/ad';
 import { useData } from '../../../contexts/DataContext';
@@ -33,6 +33,52 @@ function injectExternalSnippet(container: HTMLElement, html: string): void {
       container.appendChild(node.cloneNode(true));
     }
   });
+}
+
+/** Pointer travel (px) below which a gesture on the ad shield counts as a tap, not a drag. */
+const SHIELD_TAP_THRESHOLD = 10;
+
+/**
+ * How long (ms) the shield stays transparent to pointer events after a tap, so the
+ * browser-synthesised click can land on the ad iframe. Mobile browsers emit that click
+ * up to ~300ms after `touchend`; the extra margin covers slower devices.
+ */
+const SHIELD_CLICK_THROUGH_MS = 700;
+
+/**
+ * Whether the primary pointing device is touch-based. Touch devices get the full-surface
+ * swipe shield; mouse-driven ones fall back to edge gutters so the creative stays clickable.
+ */
+const hasCoarsePrimaryPointer = (): boolean =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(pointer: coarse)').matches;
+
+/**
+ * Tracks whether the *last used* input device was touch. It starts from the media query and
+ * then follows actual input, so hybrid devices (touch laptops) get the full shield while a
+ * finger is in use and native ad clicks back as soon as the mouse is used again.
+ */
+function useTouchInput(): boolean {
+  const [isTouch, setIsTouch] = useState(hasCoarsePrimaryPointer);
+
+  useEffect(() => {
+    const handleTouch = () => setIsTouch(true);
+    const handlePointer = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') setIsTouch(false);
+    };
+    const options = { capture: true, passive: true } as const;
+    window.addEventListener('touchstart', handleTouch, options);
+    window.addEventListener('pointerdown', handlePointer, options);
+    window.addEventListener('pointermove', handlePointer, options);
+    return () => {
+      window.removeEventListener('touchstart', handleTouch, { capture: true });
+      window.removeEventListener('pointerdown', handlePointer, { capture: true });
+      window.removeEventListener('pointermove', handlePointer, { capture: true });
+    };
+  }, []);
+
+  return isTouch;
 }
 
 export interface AdWrapperProps {
@@ -74,6 +120,11 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
   const externalSnippetInjectedRef = useRef(false);
   const impressionSentRef = useRef(false);
   const isActiveRef = useRef(isActive);
+  const isTouchInput = useTouchInput();
+  const shieldRef = useRef<HTMLDivElement>(null);
+  const shieldStartRef = useRef<{ x: number; y: number } | null>(null);
+  const shieldDraggedRef = useRef(false);
+  const shieldRestoreTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     isActiveRef.current = isActive;
@@ -139,6 +190,59 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
     pointerStartRef.current = { x: e.clientX, y: e.clientY };
   };
 
+  const clearShieldRestoreTimer = useCallback(() => {
+    if (shieldRestoreTimerRef.current !== null) {
+      window.clearTimeout(shieldRestoreTimerRef.current);
+      shieldRestoreTimerRef.current = null;
+    }
+  }, []);
+
+  // Restore the shield when the card is torn down or stops being the top card, so a card
+  // that was tapped right before it swiped away doesn't come back click-through.
+  useEffect(() => {
+    if (!isActive && shieldRef.current) {
+      clearShieldRestoreTimer();
+      shieldRef.current.style.pointerEvents = '';
+    }
+  }, [isActive, clearShieldRestoreTimer]);
+
+  useEffect(() => clearShieldRestoreTimer, [clearShieldRestoreTimer]);
+
+  const handleShieldTouchStart = (e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    clearShieldRestoreTimer();
+    shieldStartRef.current = { x: touch.clientX, y: touch.clientY };
+    shieldDraggedRef.current = false;
+  };
+
+  const handleShieldTouchMove = (e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    const start = shieldStartRef.current;
+    if (!touch || !start || shieldDraggedRef.current) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.sqrt(dx * dx + dy * dy) > SHIELD_TAP_THRESHOLD) {
+      shieldDraggedRef.current = true;
+    }
+  };
+
+  const handleShieldTouchEnd = () => {
+    const shield = shieldRef.current;
+    const wasDrag = shieldDraggedRef.current;
+    shieldStartRef.current = null;
+    shieldDraggedRef.current = false;
+    if (!shield || wasDrag) return;
+
+    // A tap: step out of the way so the click the browser synthesises right after
+    // `touchend` hit-tests onto the ad iframe and the provider registers the click.
+    shield.style.pointerEvents = 'none';
+    shieldRestoreTimerRef.current = window.setTimeout(() => {
+      shieldRestoreTimerRef.current = null;
+      if (shieldRef.current) shieldRef.current.style.pointerEvents = '';
+    }, SHIELD_CLICK_THROUGH_MS);
+  };
+
   const handleClick = (e: React.MouseEvent) => {
     if (!pointerStartRef.current) return;
     const dx = e.clientX - pointerStartRef.current.x;
@@ -173,6 +277,21 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
         // on top and settled, since providers like Google Ads don't allow loading an ad while it isn't displayed.
         <div className={styles.adExternalContainer}>
           <div ref={externalContainerRef} className={styles.adExternalSection} />
+          {/* Transparent gesture catchers layered over the provider's (cross-origin) iframe,
+              which would otherwise swallow the swipe. See AdWrapper.module.css. */}
+          <div className={`${styles.adSwipeGutter} ${styles.adSwipeGutterLeft}`} aria-hidden="true" />
+          <div className={`${styles.adSwipeGutter} ${styles.adSwipeGutterRight}`} aria-hidden="true" />
+          {isTouchInput && (
+            <div
+              ref={shieldRef}
+              className={styles.adSwipeShield}
+              aria-hidden="true"
+              onTouchStart={handleShieldTouchStart}
+              onTouchMove={handleShieldTouchMove}
+              onTouchEnd={handleShieldTouchEnd}
+              onTouchCancel={handleShieldTouchEnd}
+            />
+          )}
         </div>
       ) : (
         /* Asset section — clicking opens the ad's target URL */
