@@ -42,8 +42,28 @@ const SHIELD_TAP_THRESHOLD = 10;
  * How long (ms) the shield stays transparent to pointer events after a touch tap, so the
  * browser-synthesised click can land on the ad iframe. Mobile browsers emit that click
  * up to ~300ms after `touchend`; the extra margin covers slower devices.
+ *
+ * This click-through trick only works on browsers that re-hit-test when synthesising the
+ * click (Chromium/Android). WebKit (all iOS browsers) binds the click target to the element
+ * hit at `touchstart`, so on iOS the first tap can never be forwarded to the iframe —
+ * verified empirically against WebKit: lowering the shield via pointer-events, visibility,
+ * display or removal, at touchstart or touchend, never redirects the synthesised click.
  */
 const SHIELD_CLICK_THROUGH_MS = 700;
+
+/**
+ * iOS unlock window (ms). Since the first tap can't be passed through on WebKit (see above),
+ * it acts as an "unlock": the shield stays down long enough for the user's natural follow-up
+ * tap to land on the creative natively. Must comfortably cover the typical delay of a second
+ * tap after the first one appears to do nothing (~1-2s).
+ */
+const SHIELD_IOS_UNLOCK_MS = 2500;
+
+/** All iOS browsers run WebKit; `MacIntel` + touch identifies iPadOS masquerading as macOS. */
+const IS_IOS =
+  typeof navigator !== 'undefined' &&
+  (/iP(hone|ad|od)/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
 /**
  * How long (ms) the shield stays disabled after a mouse click "unlocks" the ad. Unlike touch,
@@ -216,9 +236,12 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
     shieldDraggedRef.current = false;
     if (wasDrag) return;
 
-    // A tap: step out of the way so the click the browser synthesises right after
-    // `touchend` hit-tests onto the ad iframe and the provider registers the click.
-    lowerShield(SHIELD_CLICK_THROUGH_MS);
+    // A tap. Chromium/Android: step out of the way so the click the browser synthesises
+    // right after `touchend` hit-tests onto the ad iframe — a single tap registers.
+    // WebKit/iOS: that synthesised click is bound to the shield regardless (see constants
+    // above), so the tap instead unlocks the ad for a longer window and the user's
+    // follow-up tap reaches the creative natively.
+    lowerShield(IS_IOS ? SHIELD_IOS_UNLOCK_MS : SHIELD_CLICK_THROUGH_MS);
   };
 
   const handleShieldMouseDown = (e: React.MouseEvent) => {
