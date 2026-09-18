@@ -7,21 +7,129 @@ import styles from './AdWrapper.module.css';
 import yesEmojiSrc from '../../../assets/emoji/regular/yes.svg';
 import noEmojiSrc from '../../../assets/emoji/regular/no.svg';
 
+/** Monotonic counter used to make ids inside injected snippets unique per injection. */
+let externalSnippetInstanceCount = 0;
+
+/** True when `char` may be part of an element id reference (so a match isn't a substring hit). */
+function isIdChar(char: string | undefined): boolean {
+  return char !== undefined && /[\w-]/.test(char);
+}
+
+/**
+ * Replaces every standalone occurrence of `oldId` with `newId`. Plain `String.replace` can't be
+ * used because ids routinely contain regex-special characters, and a naive replace would also
+ * rewrite ids that merely *start* with `oldId` (e.g. `div-gpt-ad-1-0` inside `div-gpt-ad-1-01`).
+ */
+function replaceIdReferences(text: string, oldId: string, newId: string): string {
+  let result = '';
+  let searchFrom = 0;
+
+  for (;;) {
+    const index = text.indexOf(oldId, searchFrom);
+    if (index === -1) break;
+    const before = text[index - 1];
+    const after = text[index + oldId.length];
+    const isStandalone = !isIdChar(before) && !isIdChar(after);
+    result += text.slice(searchFrom, index) + (isStandalone ? newId : oldId);
+    searchFrom = index + oldId.length;
+  }
+
+  return result + text.slice(searchFrom);
+}
+
+/**
+ * Rewrites every id declared inside the parsed snippet to an instance-unique one, updating all
+ * references to it (inline script bodies and attribute values such as `for`/`data-*`).
+ *
+ * Ad snippets ship with hardcoded container ids (e.g. Google's `div-gpt-ad-1789478551187-0`).
+ * Injecting the same snippet on a second ad card would otherwise duplicate that id in the
+ * document and make the provider fail: GPT keeps a global registry of slot ⇄ div associations,
+ * so `defineSlot` rejects the second call with "Div element ... is already associated with
+ * another slot" and the follow-up `.addService()` then throws on `null`.
+ *
+ * Returns the list of new ids so they can be released on unmount.
+ */
+function uniquifySnippetIds(fragment: DocumentFragment): string[] {
+  const suffix = `-sf${(externalSnippetInstanceCount += 1)}`;
+  const elementsWithId = Array.from(fragment.querySelectorAll<HTMLElement>('[id]'));
+  const renames = elementsWithId
+    .map((element) => ({ element, oldId: element.id, newId: `${element.id}${suffix}` }))
+    .filter(({ oldId }) => oldId !== '');
+
+  renames.forEach(({ element, newId }) => {
+    element.id = newId;
+  });
+
+  if (renames.length > 0) {
+    const allElements = Array.from(fragment.querySelectorAll<HTMLElement>('*'));
+    allElements.forEach((element) => {
+      const isScript = element instanceof HTMLScriptElement;
+      if (isScript && element.textContent) {
+        element.textContent = renames.reduce(
+          (text, { oldId, newId }) => replaceIdReferences(text, oldId, newId),
+          element.textContent,
+        );
+      }
+      Array.from(element.attributes).forEach((attr) => {
+        if (attr.name === 'id') return;
+        const updated = renames.reduce(
+          (value, { oldId, newId }) => replaceIdReferences(value, oldId, newId),
+          attr.value,
+        );
+        if (updated !== attr.value) element.setAttribute(attr.name, updated);
+      });
+    });
+  }
+
+  return renames.map(({ newId }) => newId);
+}
+
+/**
+ * Releases provider-side state tied to `slotIds` so the ids don't leak once the card is gone.
+ * Currently covers Google Publisher Tag, whose slot registry lives on `window.googletag` and
+ * survives the removal of the slot's div — leaving it behind would keep the global slot count
+ * (and memory) growing for every ad card the user swipes through.
+ */
+function releaseExternalSlots(slotIds: string[]): void {
+  if (slotIds.length === 0) return;
+  const googletag = (window as unknown as { googletag?: GoogleTagLike }).googletag;
+  if (!googletag?.cmd) return;
+
+  googletag.cmd.push(() => {
+    try {
+      const pubads = googletag.pubads?.();
+      const slots = pubads?.getSlots?.() ?? [];
+      const ownSlots = slots.filter((slot) => slotIds.includes(slot.getSlotElementId()));
+      if (ownSlots.length > 0) googletag.destroySlots?.(ownSlots);
+    } catch {
+      // Provider cleanup is best-effort; never break card teardown over it.
+    }
+  });
+}
+
+interface GoogleTagLike {
+  cmd?: { push: (fn: () => void) => void };
+  pubads?: () => { getSlots?: () => { getSlotElementId: () => string }[] } | undefined;
+  destroySlots?: (slots: unknown[]) => void;
+}
+
 /**
  * Injects an HTML snippet (e.g. a Google Ads ad tag) into `container`, executing any
- * <script> tags it contains.
+ * <script> tags it contains. Returns a cleanup function that tears the snippet down.
  *
  * Note: assigning to `innerHTML` (or React's `dangerouslySetInnerHTML`) never executes
  * embedded <script> tags — this is a browser security restriction, not a React limitation.
  * To actually run them, each <script> must be recreated via `document.createElement('script')`
  * and appended to a live document node.
  */
-function injectExternalSnippet(container: HTMLElement, html: string): void {
+function injectExternalSnippet(container: HTMLElement, html: string): () => void {
   container.innerHTML = '';
   // <template> parses the markup without executing scripts or fetching resources,
   // giving us an inert tree we can walk and selectively re-create.
   const template = document.createElement('template');
   template.innerHTML = html;
+
+  const slotIds = uniquifySnippetIds(template.content);
 
   Array.from(template.content.childNodes).forEach((node) => {
     if (node instanceof HTMLScriptElement) {
@@ -33,6 +141,11 @@ function injectExternalSnippet(container: HTMLElement, html: string): void {
       container.appendChild(node.cloneNode(true));
     }
   });
+
+  return () => {
+    releaseExternalSlots(slotIds);
+    container.innerHTML = '';
+  };
 }
 
 /** Pointer travel (px) below which a gesture on the ad shield counts as a tap, not a drag. */
@@ -127,14 +240,20 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
     }
   }, [isActive]);
 
-  // Actually inject (and execute) the external snippet once the card is on top and settled
+  // Actually inject (and execute) the external snippet once the card is on top and settled.
+  // The cleanup releases the provider's slot (and the unique ids it was bound to) when the
+  // card unmounts, so swiping through many ad cards doesn't leak provider state.
   useEffect(() => {
     if (!ad || ad.type !== 'external' || !canRenderExternalSnippet) return;
     if (externalSnippetInjectedRef.current) return;
     const container = externalContainerRef.current;
     if (!container) return;
     externalSnippetInjectedRef.current = true;
-    injectExternalSnippet(container, ad.externalSnippet);
+    const cleanup = injectExternalSnippet(container, ad.externalSnippet);
+    return () => {
+      externalSnippetInjectedRef.current = false;
+      cleanup();
+    };
   }, [ad, canRenderExternalSnippet]);
 
   useEffect(() => {
