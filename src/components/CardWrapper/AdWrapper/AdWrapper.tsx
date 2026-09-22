@@ -148,6 +148,74 @@ function injectExternalSnippet(container: HTMLElement, html: string): () => void
   };
 }
 
+/**
+ * Keeps an externally-injected creative fully visible inside a dynamically sized card.
+ *
+ * External snippets request a *fixed* creative size (e.g. GPT's `defineSlot(..., [371, 660])`)
+ * and the provider renders its iframe at exactly that size, no matter how big the card is.
+ * Because the card's dimensions depend on the host page / viewport, the creative is routinely
+ * larger than the slot, and the overflow is simply not visible (or smaller, leaving gaps).
+ *
+ * Since the creative lives in a cross-origin iframe, its internal layout can't be reflowed from
+ * here; the only reliable, provider-agnostic fix is to scale the rendered result down (or up) to
+ * fit, preserving its aspect ratio — the same "contain" behaviour used for image/video assets.
+ *
+ * `scaler` is measured at its natural (unscaled) size because a CSS transform doesn't affect
+ * layout metrics, so `offsetWidth/offsetHeight` always report the creative's intrinsic size.
+ *
+ * Returns a teardown function for the observers it installs.
+ */
+function observeExternalFit(section: HTMLElement, scaler: HTMLElement): () => void {
+  let frame = 0;
+  let lastTransform = '';
+
+  const applyFit = () => {
+    frame = 0;
+    const availableWidth = section.clientWidth;
+    const availableHeight = section.clientHeight;
+    const adWidth = scaler.offsetWidth;
+    const adHeight = scaler.offsetHeight;
+    if (!availableWidth || !availableHeight || !adWidth || !adHeight) return;
+
+    const scale = Math.min(availableWidth / adWidth, availableHeight / adHeight);
+    const transform = `translate(-50%, -50%) scale(${scale})`;
+    // Writing the same value would still emit a mutation record and re-trigger this callback.
+    if (transform === lastTransform) return;
+    lastTransform = transform;
+    scaler.style.transform = transform;
+  };
+
+  const schedule = () => {
+    if (frame !== 0) return;
+    frame = requestAnimationFrame(applyFit);
+  };
+
+  // The creative's size isn't known up front: the provider injects (and resizes) its iframe
+  // asynchronously, and the card itself resizes with the viewport.
+  const resizeObserver =
+    typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+  resizeObserver?.observe(section);
+  resizeObserver?.observe(scaler);
+
+  const mutationObserver =
+    typeof MutationObserver !== 'undefined' ? new MutationObserver(schedule) : null;
+  mutationObserver?.observe(scaler, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['style', 'width', 'height'],
+  });
+
+  schedule();
+
+  return () => {
+    if (frame !== 0) cancelAnimationFrame(frame);
+    resizeObserver?.disconnect();
+    mutationObserver?.disconnect();
+    scaler.style.transform = '';
+  };
+}
+
 /** Pointer travel (px) below which a gesture on the ad shield counts as a tap, not a drag. */
 const SHIELD_TAP_THRESHOLD = 10;
 
@@ -221,6 +289,7 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
   const [canRenderExternalSnippet, setCanRenderExternalSnippet] = useState(isActive);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const externalSectionRef = useRef<HTMLDivElement>(null);
   const externalContainerRef = useRef<HTMLDivElement>(null);
   const externalSnippetInjectedRef = useRef(false);
   const impressionSentRef = useRef(false);
@@ -254,6 +323,17 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
       externalSnippetInjectedRef.current = false;
       cleanup();
     };
+  }, [ad, canRenderExternalSnippet]);
+
+  // Scale the rendered creative to fit the card. Runs alongside the injection effect (not
+  // inside it) so the observers survive re-renders and keep tracking the provider's own
+  // asynchronous resizes as well as viewport/card size changes.
+  useEffect(() => {
+    if (!ad || ad.type !== 'external' || !canRenderExternalSnippet) return;
+    const section = externalSectionRef.current;
+    const scaler = externalContainerRef.current;
+    if (!section || !scaler) return;
+    return observeExternalFit(section, scaler);
   }, [ad, canRenderExternalSnippet]);
 
   useEffect(() => {
@@ -427,7 +507,11 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
         // The snippet itself is only injected (via injectExternalSnippet, see effect above) once this card is
         // on top and settled, since providers like Google Ads don't allow loading an ad while it isn't displayed.
         <div className={styles.adExternalContainer} onMouseLeave={handleContainerMouseLeave}>
-          <div ref={externalContainerRef} className={styles.adExternalSection} />
+          {/* The snippet is injected into the inner "scaler", which is measured at its natural
+              size and then transform-scaled to fit the card — see observeExternalFit above. */}
+          <div ref={externalSectionRef} className={styles.adExternalSection}>
+            <div ref={externalContainerRef} className={styles.adExternalScaler} />
+          </div>
           {/* Transparent gesture catchers layered over the provider's (cross-origin) iframe,
               which would otherwise swallow the swipe. The edge gutters stay active even while
               the shield is unlocked, so a swipe from the card edges always works.
