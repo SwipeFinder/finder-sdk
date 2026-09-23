@@ -271,9 +271,10 @@ export interface AdWrapperProps {
 }
 
 /**
- * AdWrapper - Fetches and renders an ad card asset (image or video) on mount.
- * The /serve endpoint is called only when this component mounts (i.e., when the ad
- * is about to be displayed), which automatically records an impression.
+ * AdWrapper - Fetches and renders an ad card asset (image, video or external snippet) on mount.
+ * The /serve endpoint is called when this component mounts (i.e., when the ad enters the
+ * rendered card stack, before it reaches the top), so the creative is preloaded. The
+ * impression event is only sent once the card actually becomes active.
  * Clicking the card opens the ad's target URL in a new tab.
  */
 export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, onAdClick, onSwipeRight, onSwipeLeft, showRatingButtons = true }) => {
@@ -281,12 +282,6 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
   const { removeAdCards } = useAppState();
   const [ad, setAd] = useState<ServedAd | null>(null);
   const [limitReached, setLimitReached] = useState(false);
-  // Google Ads (and similar external providers) forbid loading a snippet into the DOM before
-  // the card is actually the one on top and its entrance swipe animation has fully settled.
-  // We gate the actual snippet injection on `isActive` — by the time a card becomes active,
-  // the previous card's swipe-out animation has already finished (SwipeableFeed only advances
-  // currentCardIndex once that animation completes).
-  const [canRenderExternalSnippet, setCanRenderExternalSnippet] = useState(isActive);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const externalSectionRef = useRef<HTMLDivElement>(null);
@@ -303,17 +298,14 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
     isActiveRef.current = isActive;
   }, [isActive]);
 
-  useEffect(() => {
-    if (isActive) {
-      setCanRenderExternalSnippet(true);
-    }
-  }, [isActive]);
-
-  // Actually inject (and execute) the external snippet once the card is on top and settled.
+  // Inject (and execute) the external snippet as soon as the ad data is available, even while
+  // this card is still waiting underneath the top card. SwipeableFeed mounts the next card(s)
+  // of the stack in advance at full size, so the creative has time to load and is already
+  // rendered by the time the card on top is swiped away — no black placeholder flash.
   // The cleanup releases the provider's slot (and the unique ids it was bound to) when the
   // card unmounts, so swiping through many ad cards doesn't leak provider state.
   useEffect(() => {
-    if (!ad || ad.type !== 'external' || !canRenderExternalSnippet) return;
+    if (!ad || ad.type !== 'external') return;
     if (externalSnippetInjectedRef.current) return;
     const container = externalContainerRef.current;
     if (!container) return;
@@ -323,18 +315,18 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
       externalSnippetInjectedRef.current = false;
       cleanup();
     };
-  }, [ad, canRenderExternalSnippet]);
+  }, [ad]);
 
   // Scale the rendered creative to fit the card. Runs alongside the injection effect (not
   // inside it) so the observers survive re-renders and keep tracking the provider's own
   // asynchronous resizes as well as viewport/card size changes.
   useEffect(() => {
-    if (!ad || ad.type !== 'external' || !canRenderExternalSnippet) return;
+    if (!ad || ad.type !== 'external') return;
     const section = externalSectionRef.current;
     const scaler = externalContainerRef.current;
     if (!section || !scaler) return;
     return observeExternalFit(section, scaler);
-  }, [ad, canRenderExternalSnippet]);
+  }, [ad]);
 
   useEffect(() => {
     serveAd(card.campaignId).then((result) => {
@@ -504,8 +496,8 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
         // "fluid"/responsive ad script latches onto to set its `height: auto !important` — without it, Google
         // walks up the DOM to the nearest positioned ancestor, which is `.adCard` (position: absolute), and
         // collapses the whole card's height instead of just the ad slot.
-        // The snippet itself is only injected (via injectExternalSnippet, see effect above) once this card is
-        // on top and settled, since providers like Google Ads don't allow loading an ad while it isn't displayed.
+        // The snippet itself is injected (via injectExternalSnippet, see effect above) as soon as the ad data
+        // arrives — typically while this card is still the next one in the stack — so it's ready when revealed.
         <div className={styles.adExternalContainer} onMouseLeave={handleContainerMouseLeave}>
           {/* The snippet is injected into the inner "scaler", which is measured at its natural
               size and then transform-scaled to fit the card — see observeExternalFit above. */}

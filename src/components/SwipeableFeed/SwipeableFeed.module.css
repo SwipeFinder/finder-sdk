@@ -19,6 +19,11 @@
   height: 100%;
 }
 
+/* Upcoming ad card mounted ahead of time only so its creative can preload (see SwipeableFeed.tsx). */
+.swipeableFeedCardPreload {
+  visibility: hidden;
+}
+
 .swipeableFeedEmpty {
   display: flex;
   align-items: center;

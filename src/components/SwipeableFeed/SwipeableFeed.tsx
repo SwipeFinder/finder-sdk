@@ -169,6 +169,17 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     return cards.slice(currentCardIndex, currentCardIndex + maxVisibleCards);
   }, [cards, currentCardIndex, maxVisibleCards]);
 
+  // Ad cards (especially external snippets such as Google Ads) need time to load their creative.
+  // When the stack is too shallow to already contain the upcoming card (maxVisibleCards <= 1),
+  // mount the next ad card hidden underneath so it's rendered by the time it reaches the top.
+  // It keeps the same `key`, so it isn't remounted (and the ad isn't reloaded) once revealed.
+  const preloadedAdCard = useMemo(() => {
+    const nextIndex = currentCardIndex + displayedCards.length;
+    if (displayedCards.length === 0 || displayedCards.length >= 2) return null;
+    const nextCard = cards[nextIndex];
+    return nextCard && isAdCard(nextCard) ? nextCard : null;
+  }, [cards, currentCardIndex, displayedCards.length]);
+
   // Check if there are more cards
   const hasMoreCards = currentCardIndex < cards.length;
 
@@ -636,12 +647,13 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   return (
     <div ref={containerRef} className={styles.swipeableFeed} id={id} onMouseDown={finishTutorial} onTouchStart={finishTutorial}>
       <div className={styles.swipeableFeedCards}>
-        {displayedCards.map((card, index) => {
+        {(preloadedAdCard ? [...displayedCards, preloadedAdCard] : displayedCards).map((card, index) => {
           const cardIndex = currentCardIndex + index;
           const isActive = index === 0;
+          const isPreload = index >= displayedCards.length;
           // Card is only interactive if it's active AND ready AND not animating
           const isInteractive = isActive && (isCardReady[cardIndex] ?? true) && !isAnimating;
-          const zIndex = maxVisibleCards - index;
+          const zIndex = isPreload ? 0 : maxVisibleCards - index;
 
           return (
             <SwipeableCard
@@ -666,6 +678,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
               volume={volume}
               ready={true}
               zIndex={zIndex}
+              className={isPreload ? styles.swipeableFeedCardPreload : ''}
               tutorialXOffset={isActive ? tutorialXOffset : 0}
             />
           );
