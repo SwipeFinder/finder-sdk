@@ -114,8 +114,37 @@ interface GoogleTagLike {
 }
 
 /**
+ * Absolute URLs of external scripts (`<script src>`) already injected by any ad card.
+ *
+ * Every ad card runs its own copy of the snippet, but provider libraries (gpt.js, Storylines
+ * SDK, …) are page-level singletons meant to be loaded once. Re-executing them corrupts their
+ * global state — e.g. the Storylines SDK re-runs its `adsSdk.cmd` queue and then throws
+ * "Cannot redefine property: push", leaving `window.adsSdk` half-initialised. Removing the
+ * card's DOM doesn't unload a script, so this registry outlives the cards that added them.
+ */
+const loadedExternalScripts = new Set<string>();
+
+function resolveScriptSrc(script: HTMLScriptElement): string | null {
+  const src = script.getAttribute('src');
+  if (!src) return null;
+  try {
+    return new URL(src, document.baseURI).href;
+  } catch {
+    return src;
+  }
+}
+
+/** True if `src` was already injected by an ad card or is loaded by the host page itself. */
+function isExternalScriptLoaded(src: string): boolean {
+  if (loadedExternalScripts.has(src)) return true;
+  return Array.from(document.scripts).some((script) => script.src === src);
+}
+
+/**
  * Injects an HTML snippet (e.g. a Google Ads ad tag) into `container`, executing any
  * <script> tags it contains. Returns a cleanup function that tears the snippet down.
+ * External scripts are loaded only once per page (see `loadedExternalScripts`); inline
+ * scripts run for every injection.
  *
  * Note: assigning to `innerHTML` (or React's `dangerouslySetInnerHTML`) never executes
  * embedded <script> tags — this is a browser security restriction, not a React limitation.
@@ -133,7 +162,14 @@ function injectExternalSnippet(container: HTMLElement, html: string): () => void
 
   Array.from(template.content.childNodes).forEach((node) => {
     if (node instanceof HTMLScriptElement) {
+      const src = resolveScriptSrc(node);
+      if (src !== null && isExternalScriptLoaded(src)) return;
       const script = document.createElement('script');
+      if (src !== null) {
+        loadedExternalScripts.add(src);
+        // Allow a later card to retry if the provider's script failed to load.
+        script.addEventListener('error', () => loadedExternalScripts.delete(src), { once: true });
+      }
       Array.from(node.attributes).forEach((attr) => script.setAttribute(attr.name, attr.value));
       script.textContent = node.textContent;
       container.appendChild(script);
