@@ -216,6 +216,35 @@ function observeExternalFit(section: HTMLElement, scaler: HTMLElement): () => vo
   };
 }
 
+/**
+ * Optional hooks an external snippet may define on `window` to cooperate with the card stack:
+ * - `finderAdSetSize(cardWidth, cardHeight)` — called while the card is still hidden underneath
+ *   the top card (and again whenever the ad area resizes), so the creative can lay itself out.
+ * - `finderAdPlay()` — called once the card reaches the top of the stack, so the creative only
+ *   starts playing when the user can actually see it.
+ */
+interface FinderAdApi {
+  setSize?: (cardWidth: number, cardHeight: number) => void;
+  play?: () => void;
+}
+
+interface FinderAdWindow {
+  finderAdSetSize?: unknown;
+  finderAdPlay?: unknown;
+}
+
+function readGlobalAdApi(): FinderAdApi {
+  const win = window as unknown as FinderAdWindow;
+  return {
+    setSize: typeof win.finderAdSetSize === 'function' ? (win.finderAdSetSize as FinderAdApi['setSize']) : undefined,
+    play: typeof win.finderAdPlay === 'function' ? (win.finderAdPlay as FinderAdApi['play']) : undefined,
+  };
+}
+
+/** How often (ms) and how many times to look for hooks a snippet defines asynchronously. */
+const AD_API_POLL_INTERVAL_MS = 100;
+const AD_API_POLL_MAX_ATTEMPTS = 50;
+
 /** Pointer travel (px) below which a gesture on the ad shield counts as a tap, not a drag. */
 const SHIELD_TAP_THRESHOLD = 10;
 
@@ -293,6 +322,12 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
   const shieldStartRef = useRef<{ x: number; y: number } | null>(null);
   const shieldDraggedRef = useRef(false);
   const shieldRestoreTimerRef = useRef<number | null>(null);
+  /** Hooks (finderAdSetSize / finderAdPlay) defined by *this* card's snippet. */
+  const adApiRef = useRef<FinderAdApi>({});
+  /** Hooks already present on `window` before this snippet ran (i.e. owned by another card). */
+  const adApiBaselineRef = useRef<FinderAdApi>({});
+  const lastSentSizeRef = useRef<{ width: number; height: number } | null>(null);
+  const adPlayedRef = useRef(false);
 
   useEffect(() => {
     isActiveRef.current = isActive;
@@ -310,12 +345,117 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
     const container = externalContainerRef.current;
     if (!container) return;
     externalSnippetInjectedRef.current = true;
+    // The hooks are page-global, so another ad card's snippet may already have defined them.
+    // Remember those, and pin the ones this snippet defines (inline scripts run synchronously
+    // on append), so a snippet injected later on another card can't redirect our calls.
+    const baseline = readGlobalAdApi();
     const cleanup = injectExternalSnippet(container, ad.externalSnippet);
+    const current = readGlobalAdApi();
+    adApiBaselineRef.current = baseline;
+    adApiRef.current = {
+      setSize: current.setSize !== baseline.setSize ? current.setSize : undefined,
+      play: current.play !== baseline.play ? current.play : undefined,
+    };
+    lastSentSizeRef.current = null;
+    adPlayedRef.current = false;
     return () => {
       externalSnippetInjectedRef.current = false;
+      // Drop the globals if they're still ours, so they aren't mistaken for another card's.
+      const win = window as unknown as FinderAdWindow;
+      const own = adApiRef.current;
+      if (own.setSize && win.finderAdSetSize === own.setSize) delete win.finderAdSetSize;
+      if (own.play && win.finderAdPlay === own.play) delete win.finderAdPlay;
+      adApiRef.current = {};
+      adApiBaselineRef.current = {};
       cleanup();
     };
   }, [ad]);
+
+  /**
+   * Returns this card's snippet hooks. Hooks defined asynchronously (e.g. by an external script
+   * the snippet loads) are picked up lazily — as long as they differ from what was on `window`
+   * before injection — and pinned from then on.
+   */
+  const resolveAdApi = useCallback((): FinderAdApi => {
+    const own = adApiRef.current;
+    const baseline = adApiBaselineRef.current;
+    if (!own.setSize || !own.play) {
+      const current = readGlobalAdApi();
+      if (!own.setSize && current.setSize && current.setSize !== baseline.setSize) own.setSize = current.setSize;
+      if (!own.play && current.play && current.play !== baseline.play) own.play = current.play;
+    }
+    return own;
+  }, []);
+
+  /** Calls `finderAdSetSize` with the ad area's size, if defined and the size changed. */
+  const sendAdSize = useCallback(() => {
+    const setSize = resolveAdApi().setSize;
+    const section = externalSectionRef.current;
+    if (!setSize || !section) return false;
+    const width = section.clientWidth;
+    const height = section.clientHeight;
+    if (!width || !height) return false;
+    const last = lastSentSizeRef.current;
+    if (last && last.width === width && last.height === height) return true;
+    lastSentSizeRef.current = { width, height };
+    try {
+      setSize(width, height);
+    } catch (error) {
+      console.warn('finderAdSetSize failed:', error);
+    }
+    return true;
+  }, [resolveAdApi]);
+
+  /** Calls `finderAdPlay` once, if defined, always preceded by an up-to-date `finderAdSetSize`. */
+  const playAd = useCallback(() => {
+    if (adPlayedRef.current) return true;
+    const play = resolveAdApi().play;
+    if (!play) return false;
+    sendAdSize();
+    adPlayedRef.current = true;
+    try {
+      play();
+    } catch (error) {
+      console.warn('finderAdPlay failed:', error);
+    }
+    return true;
+  }, [resolveAdApi, sendAdSize]);
+
+  // Drive the snippet hooks: size the creative while the card is still covered by the card on
+  // top, and start playback only once it becomes the top card. Must run after the injection
+  // effect above. Polls briefly for hooks the snippet defines asynchronously.
+  useEffect(() => {
+    if (!ad || ad.type !== 'external' || !externalSnippetInjectedRef.current) return;
+
+    let attempts = 0;
+    let timer: number | null = null;
+    const tick = () => {
+      timer = null;
+      const sized = sendAdSize();
+      const done = isActive ? playAd() : sized;
+      attempts += 1;
+      if (!done && attempts < AD_API_POLL_MAX_ATTEMPTS) {
+        timer = window.setTimeout(tick, AD_API_POLL_INTERVAL_MS);
+      }
+    };
+    tick();
+
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, [ad, isActive, sendAdSize, playAd]);
+
+  // Keep the snippet informed when the ad area resizes (viewport / host layout changes).
+  useEffect(() => {
+    if (!ad || ad.type !== 'external') return;
+    const section = externalSectionRef.current;
+    if (!section || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (lastSentSizeRef.current) sendAdSize();
+    });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [ad, sendAdSize]);
 
   // Scale the rendered creative to fit the card. Runs alongside the injection effect (not
   // inside it) so the observers survive re-renders and keep tracking the provider's own

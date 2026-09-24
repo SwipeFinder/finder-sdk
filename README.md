@@ -128,6 +128,22 @@ launcher is used) and restores that card's detail view. The stored state is
 valid for 2 hours, only on the page it was saved on, and is consumed on the
 first restore.
 
+### External ad snippets
+
+External ad cards (e.g. Google Ads) are injected while the card is still hidden
+underneath the top card, so the creative is already loaded when revealed. To avoid
+playing it while nobody can see it, the snippet may define two optional hooks:
+
+```js
+// Called before the card reaches the top (and again whenever the ad area resizes).
+window.finderAdSetSize = function (cardWidth, cardHeight) { /* lay out the creative */ };
+// Called once, when the card becomes the top card.
+window.finderAdPlay = function () { /* start playback */ };
+```
+
+`cardWidth`/`cardHeight` are the size (in CSS px) of the card's ad area. Hooks
+defined asynchronously are picked up for up to ~5s after injection.
+
 ## Builds
 
 | Entry                   | Format    | React bundled? | Use case                        |
