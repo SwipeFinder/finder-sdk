@@ -258,6 +258,7 @@ function observeExternalFit(section: HTMLElement, scaler: HTMLElement): () => vo
  *   the top card (and again whenever the ad area resizes), so the creative can lay itself out.
  * - `finderAdPlay()` — called once the card reaches the top of the stack, so the creative only
  *   starts playing when the user can actually see it.
+ * The app in turn exposes `window.finderAdFailed(target?)` to the snippet (see below).
  */
 interface FinderAdApi {
   setSize?: (cardWidth: number, cardHeight: number) => void;
@@ -280,6 +281,45 @@ function readGlobalAdApi(): FinderAdApi {
 /** How often (ms) and how many times to look for hooks a snippet defines asynchronously. */
 const AD_API_POLL_INTERVAL_MS = 100;
 const AD_API_POLL_MAX_ATTEMPTS = 50;
+
+/**
+ * Ad cards with an injected external snippet, keyed by the element the snippet renders into.
+ * Backs `window.finderAdFailed`, which — unlike the other hooks — is defined by the app and
+ * called by the snippet, so it's a single page-global function that has to work out which
+ * card the call is about.
+ */
+const failedAdHandlers = new Map<HTMLElement, () => void>();
+
+/**
+ * `window.finderAdFailed(target?)` — lets a snippet report that it has nothing to show (no fill,
+ * provider error, …) so the card is dropped from the stack instead of staying blank.
+ * `target` is an element inside the snippet (or its id), e.g. the ad slot container. It may be
+ * omitted only while a single ad card is mounted, otherwise the call is ambiguous and ignored.
+ */
+function finderAdFailed(target?: Element | string | null): void {
+  const element = typeof target === 'string' ? document.getElementById(target) : target;
+  if (element) {
+    for (const [container, handler] of failedAdHandlers) {
+      if (container.contains(element)) {
+        handler();
+        return;
+      }
+    }
+  }
+  if (target == null && failedAdHandlers.size === 1) {
+    failedAdHandlers.values().next().value?.();
+    return;
+  }
+  console.warn('finderAdFailed: could not determine which ad card failed', target);
+}
+
+function registerFailedAdHandler(container: HTMLElement, handler: () => void): () => void {
+  (window as unknown as { finderAdFailed?: typeof finderAdFailed }).finderAdFailed = finderAdFailed;
+  failedAdHandlers.set(container, handler);
+  return () => {
+    if (failedAdHandlers.get(container) === handler) failedAdHandlers.delete(container);
+  };
+}
 
 /** Pointer travel (px) below which a gesture on the ad shield counts as a tap, not a drag. */
 const SHIELD_TAP_THRESHOLD = 10;
@@ -344,9 +384,10 @@ export interface AdWrapperProps {
  */
 export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, onAdClick, onSwipeRight, onSwipeLeft, showRatingButtons = true }) => {
   const { serveAd, sendCampaignEvent } = useData();
-  const { removeAdCards } = useAppState();
+  const { removeAdCards, removeAdCard, isAnimating } = useAppState();
   const [ad, setAd] = useState<ServedAd | null>(null);
   const [limitReached, setLimitReached] = useState(false);
+  const [adFailed, setAdFailed] = useState(false);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const externalSectionRef = useRef<HTMLDivElement>(null);
@@ -385,6 +426,7 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
     // Remember those, and pin the ones this snippet defines (inline scripts run synchronously
     // on append), so a snippet injected later on another card can't redirect our calls.
     const baseline = readGlobalAdApi();
+    const unregisterFailure = registerFailedAdHandler(container, () => setAdFailed(true));
     const cleanup = injectExternalSnippet(container, ad.externalSnippet);
     const current = readGlobalAdApi();
     adApiBaselineRef.current = baseline;
@@ -403,9 +445,17 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
       if (own.play && win.finderAdPlay === own.play) delete win.finderAdPlay;
       adApiRef.current = {};
       adApiBaselineRef.current = {};
+      unregisterFailure();
       cleanup();
     };
   }, [ad]);
+
+  // Drop the card once its snippet reports it has nothing to show. Deferred while a swipe is in
+  // progress: the pending swipe advances from the pre-removal index, and the card being swiped
+  // away (possibly this one) is leaving anyway.
+  useEffect(() => {
+    if (adFailed && !isAnimating) removeAdCard(card.id);
+  }, [adFailed, isAnimating, removeAdCard, card.id]);
 
   /**
    * Returns this card's snippet hooks. Hooks defined asynchronously (e.g. by an external script
@@ -682,7 +732,8 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
           </div>
           {/* Transparent gesture catchers layered over the provider's (cross-origin) iframe,
               which would otherwise swallow the swipe. The edge gutters stay active even while
-              the shield is unlocked, so a swipe from the card edges always works.
+              the shield is unlocked, so a swipe from the card edges always works. They cover only
+              the top 70% of the ad, so the bottom (where CTAs usually are) takes taps directly.
               See AdWrapper.module.css. */}
           <div className={`${styles.adSwipeGutter} ${styles.adSwipeGutterLeft}`} aria-hidden="true" />
           <div className={`${styles.adSwipeGutter} ${styles.adSwipeGutterRight}`} aria-hidden="true" />

@@ -144,6 +144,18 @@ window.finderAdPlay = function () { /* start playback */ };
 `cardWidth`/`cardHeight` are the size (in CSS px) of the card's ad area. Hooks
 defined asynchronously are picked up for up to ~5s after injection.
 
+When the snippet has nothing to show (no fill, provider error, …) it can ask the
+app to drop its card from the stack instead of leaving it blank:
+
+```js
+// Pass an element inside the snippet (or its id), e.g. the ad slot container.
+window.finderAdFailed?.(slotId);
+```
+
+The argument identifies the card and may only be omitted while a single ad card is
+mounted. Only cards not yet swiped are removed; if a swipe is in progress, the card
+is removed once it finishes.
+
 ## Builds
 
 | Entry                   | Format    | React bundled? | Use case                        |

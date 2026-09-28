@@ -32,6 +32,8 @@
  * (via flex: 1 on a fixed-height parent), Google's script stops here.
  */
 .adExternalContainer {
+  /* Height of the swipe catchers (shield + gutters), measured from the top of the ad. */
+  --ad-swipe-shield-height: 70%;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -89,10 +91,15 @@
  *
  * Both layers sit inside .adExternalContainer but *outside* .adExternalSection, whose
  * innerHTML is wiped when the provider snippet is (re)injected.
+ *
+ * The catchers cover only the top part of the ad (--ad-swipe-shield-height). Users
+ * usually grab the card in its upper half to swipe, while ad CTAs typically sit at the
+ * bottom of the creative — leaving that area uncovered lets a single tap reach the CTA
+ * directly (on iOS a tap on the shield otherwise requires a second tap to open the ad).
  */
 
 /*
- * Full-surface shield: a swipe can start anywhere on the ad, on every device.
+ * Shield over the top part of the ad: a swipe can start there on every device.
  *
  * Touch: a tap (no drag) is passed through to the ad by disabling the shield's
  * pointer-events for a moment — see AdWrapper.tsx — which lets the browser-synthesised
@@ -104,7 +111,10 @@
  */
 .adSwipeShield {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--ad-swipe-shield-height);
   z-index: 6;
   background: transparent;
   touch-action: none;
@@ -120,7 +130,7 @@
 .adSwipeGutter {
   position: absolute;
   top: 0;
-  bottom: 0;
+  height: var(--ad-swipe-shield-height);
   width: 15%;
   z-index: 5;
   background: transparent;
