@@ -156,6 +156,11 @@ The argument identifies the card and may only be omitted while a single ad card 
 mounted. Only cards not yet swiped are removed; if a swipe is in progress, the card
 is removed once it finishes.
 
+As a safety net, a card whose snippet hasn't rendered any visible content
+(`iframe`, `img`, `video`, `canvas`, `object`, `embed` or `svg`) within 15s of
+injection is dropped too — e.g. when the provider's script was blocked and the
+snippet never gets a chance to report the failure.
+
 ## Builds
 
 | Entry                   | Format    | React bundled? | Use case                        |

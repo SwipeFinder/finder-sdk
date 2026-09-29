@@ -321,6 +321,24 @@ function registerFailedAdHandler(container: HTMLElement, handler: () => void): (
   };
 }
 
+/**
+ * How long (ms) after injection an external snippet has to render something before its card is
+ * dropped. Safety net for snippets that never report failure themselves via `finderAdFailed` —
+ * e.g. the provider's script was blocked (ad blocker, CSP, network), so no event ever fires and
+ * the card would otherwise stay blank forever. Kept generous so slow fills aren't cut off.
+ */
+const EXTERNAL_AD_RENDER_TIMEOUT_MS = 15000;
+
+const RENDERED_CONTENT_SELECTOR = 'iframe, img, video, canvas, object, embed, svg';
+
+/** True if the snippet has rendered any visible creative content (provider iframe, image, …). */
+function hasRenderedContent(container: HTMLElement): boolean {
+  return Array.from(container.querySelectorAll(RENDERED_CONTENT_SELECTOR)).some((element) => {
+    const rect = element.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  });
+}
+
 /** Pointer travel (px) below which a gesture on the ad shield counts as a tap, not a drag. */
 const SHIELD_TAP_THRESHOLD = 10;
 
@@ -428,6 +446,18 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
     const baseline = readGlobalAdApi();
     const unregisterFailure = registerFailedAdHandler(container, () => setAdFailed(true));
     const cleanup = injectExternalSnippet(container, ad.externalSnippet);
+    const checkRendered = () => {
+      // Can't judge while the widget itself isn't laid out (e.g. launcher modal closed).
+      if (container.getClientRects().length === 0) {
+        renderTimer = window.setTimeout(checkRendered, EXTERNAL_AD_RENDER_TIMEOUT_MS);
+        return;
+      }
+      if (!hasRenderedContent(container)) {
+        console.warn('External ad snippet rendered nothing in time; dropping the ad card');
+        setAdFailed(true);
+      }
+    };
+    let renderTimer = window.setTimeout(checkRendered, EXTERNAL_AD_RENDER_TIMEOUT_MS);
     const current = readGlobalAdApi();
     adApiBaselineRef.current = baseline;
     adApiRef.current = {
@@ -437,6 +467,7 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
     lastSentSizeRef.current = null;
     adPlayedRef.current = false;
     return () => {
+      window.clearTimeout(renderTimer);
       externalSnippetInjectedRef.current = false;
       // Drop the globals if they're still ours, so they aren't mistaken for another card's.
       const win = window as unknown as FinderAdWindow;
