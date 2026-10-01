@@ -79,7 +79,11 @@ export class DataService {
       const type = data.type || 'internal';
       if (type === 'external') {
         if (!data.externalSnippet) return null;
-        return { type: 'external', externalSnippet: data.externalSnippet };
+        return {
+          type: 'external',
+          externalSnippet: data.externalSnippet,
+          reloadScriptsPerCard: data.reloadScriptsPerCard === true,
+        };
       }
       if (!data.ad) return null;
       return { type: 'internal', ...data.ad };

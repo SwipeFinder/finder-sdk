@@ -27,9 +27,14 @@ export interface ServeAdResponse {
   type: AdType;
   ad?: Ad;
   externalSnippet?: string;
+  /**
+   * External only: re-inject the snippet's `<script src>` tags on every ad card instead of
+   * loading each one once per page (for self-contained ad tags, e.g. Viralize).
+   */
+  reloadScriptsPerCard?: boolean;
 }
 
 /** Discriminated union representing what serveAd() resolves to for rendering */
 export type ServedAd =
   | ({ type: 'internal' } & Ad)
-  | { type: 'external'; externalSnippet: string };
+  | { type: 'external'; externalSnippet: string; reloadScriptsPerCard: boolean };

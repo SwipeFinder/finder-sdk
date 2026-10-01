@@ -143,15 +143,20 @@ function isExternalScriptLoaded(src: string): boolean {
 /**
  * Injects an HTML snippet (e.g. a Google Ads ad tag) into `container`, executing any
  * <script> tags it contains. Returns a cleanup function that tears the snippet down.
- * External scripts are loaded only once per page (see `loadedExternalScripts`); inline
- * scripts run for every injection.
+ * By default external scripts are loaded only once per page (see `loadedExternalScripts`);
+ * with `reloadScripts` they're re-injected every time, for self-contained ad tags that render
+ * next to their own <script> element (e.g. Viralize). Inline scripts run for every injection.
  *
  * Note: assigning to `innerHTML` (or React's `dangerouslySetInnerHTML`) never executes
  * embedded <script> tags — this is a browser security restriction, not a React limitation.
  * To actually run them, each <script> must be recreated via `document.createElement('script')`
  * and appended to a live document node.
  */
-function injectExternalSnippet(container: HTMLElement, html: string): () => void {
+function injectExternalSnippet(
+  container: HTMLElement,
+  html: string,
+  reloadScripts = false,
+): () => void {
   container.innerHTML = '';
   // <template> parses the markup without executing scripts or fetching resources,
   // giving us an inert tree we can walk and selectively re-create.
@@ -163,9 +168,9 @@ function injectExternalSnippet(container: HTMLElement, html: string): () => void
   Array.from(template.content.childNodes).forEach((node) => {
     if (node instanceof HTMLScriptElement) {
       const src = resolveScriptSrc(node);
-      if (src !== null && isExternalScriptLoaded(src)) return;
+      if (src !== null && !reloadScripts && isExternalScriptLoaded(src)) return;
       const script = document.createElement('script');
-      if (src !== null) {
+      if (src !== null && !reloadScripts) {
         loadedExternalScripts.add(src);
         // Allow a later card to retry if the provider's script failed to load.
         script.addEventListener('error', () => loadedExternalScripts.delete(src), { once: true });
@@ -445,7 +450,7 @@ export const AdWrapper: React.FC<AdWrapperProps> = ({ card, isActive = false, on
     // on append), so a snippet injected later on another card can't redirect our calls.
     const baseline = readGlobalAdApi();
     const unregisterFailure = registerFailedAdHandler(container, () => setAdFailed(true));
-    const cleanup = injectExternalSnippet(container, ad.externalSnippet);
+    const cleanup = injectExternalSnippet(container, ad.externalSnippet, ad.reloadScriptsPerCard);
     const checkRendered = () => {
       // Can't judge while the widget itself isn't laid out (e.g. launcher modal closed).
       if (container.getClientRects().length === 0) {

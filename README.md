@@ -161,6 +161,13 @@ As a safety net, a card whose snippet hasn't rendered any visible content
 injection is dropped too — e.g. when the provider's script was blocked and the
 snippet never gets a chance to report the failure.
 
+External scripts (`<script src>`) in a snippet are loaded only once per page by
+default, because ad libraries such as Google Publisher Tag must not be re-executed;
+inline scripts run on every card. Self-contained ad tags that render next to their
+own `<script>` element (e.g. Viralize) need the script on every card instead. For
+those, enable **Reload scripts on every ad card** on the external campaign in
+SwipeFinder Creator. The `/serve` endpoint then returns `reloadScriptsPerCard: true`.
+
 ## Builds
 
 | Entry                   | Format    | React bundled? | Use case                        |
