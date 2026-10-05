@@ -8,6 +8,8 @@ import { isVideoCard } from '../../../guards/cardType.guard';
 import styles from './SearchView.module.css';
 
 export interface SearchViewProps {
+  /** Whether the view is currently visible. Results aren't fetched until the view is first activated. */
+  active: boolean;
   /** Called when the user requests to go back to the previous view */
   onBack: () => void;
   /** Called with the clicked card (and its location, if any) to open its detail view */
@@ -33,7 +35,7 @@ function getImageUrl(card: Card): string | undefined {
  * Typing filters the list (debounced); scrolling near the bottom loads the next
  * page. Clicking a card opens its detail view.
  */
-export const SearchView: React.FC<SearchViewProps> = ({ onBack, onCardClick, onFilterChange }) => {
+export const SearchView: React.FC<SearchViewProps> = ({ active, onBack, onCardClick, onFilterChange }) => {
   const { searchCards } = useData();
 
   const [query, setQuery] = useState('');
@@ -49,10 +51,15 @@ export const SearchView: React.FC<SearchViewProps> = ({ onBack, onCardClick, onF
   const sentinelRef = useRef<HTMLDivElement>(null);
   // Guards against out-of-order responses (e.g. a slow earlier request resolving after a later one).
   const requestIdRef = useRef(0);
+  // The view stays mounted while hidden, so defer the first /queue request until it is actually opened.
+  const [activated, setActivated] = useState(active);
+  const hasFetchedRef = useRef(false);
 
   useEffect(() => {
+    if (!active) return;
+    setActivated(true);
     inputRef.current?.focus();
-  }, []);
+  }, [active]);
 
   const fetchPage = useCallback(
     async (prompt: string, pageToLoad: number, reset: boolean) => {
@@ -88,15 +95,18 @@ export const SearchView: React.FC<SearchViewProps> = ({ onBack, onCardClick, onF
 
   // Debounce query changes, then (re)load the first page.
   useEffect(() => {
+    if (!activated) return undefined;
     const trimmed = query.trim();
+    const delay = hasFetchedRef.current ? DEBOUNCE_MS : 0;
     const timeout = setTimeout(() => {
+      hasFetchedRef.current = true;
       fetchPage(trimmed, 1, true);
       onFilterChange?.(trimmed);
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, DEBOUNCE_MS);
+    }, delay);
     return () => clearTimeout(timeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query]);
+  }, [query, activated]);
 
   // Lazy pagination: load the next page once the sentinel below the list scrolls into view.
   useEffect(() => {

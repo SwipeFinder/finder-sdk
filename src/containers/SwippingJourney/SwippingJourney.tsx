@@ -215,6 +215,7 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
 
         <div className={viewClass('search')}>
           <SearchView
+            active={activeView === 'search'}
             onBack={handleSearchBack}
             onCardClick={handleSearchCardClick}
             onFilterChange={handleSearchFilterChange}
