@@ -56,7 +56,7 @@ export const CardWrapper: React.FC<CardProps> = ({
   );
 
   const hasTextContent = Boolean(
-    title.enabled || (description?.enabled && card.type === 'article' && card.description),
+    title.enabled || (description?.enabled && card.description),
   );
 
   // Keep the bottom gradient tall enough to always sit behind the title/description,
@@ -127,7 +127,7 @@ export const CardWrapper: React.FC<CardProps> = ({
 
       {/* Card Content */}
       <div className={styles.cardContent}>
-        {(title.enabled || (description?.enabled && card.type === 'article' && card.description)) && (
+        {(title.enabled || (description?.enabled && card.description)) && (
           <div
             ref={textContainerRef}
             className={styles.cardTextContainer}
@@ -146,7 +146,7 @@ export const CardWrapper: React.FC<CardProps> = ({
                 {card.title || ''}
               </div>
             )}
-            {description?.enabled && card.type === 'article' && card.description && (
+            {description?.enabled && card.description && (
               <div
                 className={styles.cardDescription}
                 style={{
