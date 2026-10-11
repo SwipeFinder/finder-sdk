@@ -59,6 +59,8 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
   const finderOverride = finderUiConfig ?? finder;
   const showMapTab = (finderOverride?.map?.enabled ?? true) && !!GOOGLE_MAPS_API_KEY;
 
+  const showBottomNav = finderOverride?.bottomNav?.enabled ?? true;
+
   const [activeView, setActiveView] = useState<ViewKey>(DEFAULT_VIEW);
   /** The view to return to when backing out of Search (the view active just before it) */
   const [previousView, setPreviousView] = useState<ViewKey>(DEFAULT_VIEW);
@@ -194,7 +196,7 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
     classNames(styles.view, { [styles.viewHidden]: activeView !== key });
 
   return (
-    <div className={styles.swippingJourney}>
+    <div className={classNames(styles.swippingJourney, { [styles.noNav]: !showBottomNav })}>
       <div className={styles.viewport}>
         <div className={viewClass('feed')}>
           <FeedView
@@ -245,12 +247,14 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
         />
       )}
 
-      <BottomNav
-        active={activeView}
-        onSelect={handleNavSelect}
-        savedCount={savedCards.length}
-        showMapTab={showMapTab}
-      />
+      {showBottomNav && (
+        <BottomNav
+          active={activeView}
+          onSelect={handleNavSelect}
+          savedCount={savedCards.length}
+          showMapTab={showMapTab}
+        />
+      )}
     </div>
   );
 };

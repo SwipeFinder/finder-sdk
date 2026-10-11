@@ -278,6 +278,11 @@ export interface MapUIConfig {
   enabled: boolean;
 }
 
+export interface BottomNavUIConfig {
+  /** Whether the bottom navigation bar (Feed, Map, Search, Saved) is shown - default is true */
+  enabled: boolean;
+}
+
 export interface FinderUIConfig {
   /** Initial volume (0-1) - default is 0.5, 0 is initially muted */
   initialVolume: number;
@@ -317,4 +322,7 @@ export interface FinderUIConfig {
 
   /** Map UI configuration */
   map?: MapUIConfig;
+
+  /** Bottom navigation bar UI configuration */
+  bottomNav?: BottomNavUIConfig;
 }

@@ -6,6 +6,12 @@
   overflow: hidden;
 }
 
+/* Bottom nav hidden: views reclaim the space it would occupy */
+.noNav {
+  --sf-nav-height: 0px;
+  --sf-journey-nav-height: 0px;
+}
+
 /* Stage that holds every view; the bottom nav bar sits above it */
 .viewport {
   position: absolute;
