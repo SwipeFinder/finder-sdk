@@ -30,7 +30,7 @@ export class DataService {
         ...card,
         description: card.description
           ? {
-              enabled: true,
+              enabled: card.description.enabled ?? true,
               textSize: card.description.textSize,
               ...(card.description.containerWidth !== undefined ? { containerWidth: card.description.containerWidth } : {}),
             }
