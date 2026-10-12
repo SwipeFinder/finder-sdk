@@ -10,6 +10,12 @@ import { Location } from '../types/location';
  */
 export class DataService {
   /**
+   * @param previewToken Optional signed token (issued by the Creator API) marking requests
+   * as previews, so they aren't charged as Finder views.
+   */
+  constructor(private readonly previewToken?: string) {}
+
+  /**
    * Map raw API finder config to FinderUIConfig
    */
   private mapFinder(finder: any): any {
@@ -129,6 +135,7 @@ export class DataService {
       const apiUrl = `${backendUrl}/api/finders/${finderId}/queue`;
       const body: Record<string, unknown> = { categories: categoryIds && categoryIds.length > 0 ? categoryIds : [], exclude: [] };
       if (prompt) body.prompt = prompt;
+      if (this.previewToken) body.previewToken = this.previewToken;
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers: {
@@ -173,6 +180,7 @@ export class DataService {
     const apiUrl = `${backendUrl}/api/finders/${finderId}/queue`;
     const body: Record<string, unknown> = { categories: categoryIds, exclude: [] };
     if (prompt) body.prompt = prompt;
+      if (this.previewToken) body.previewToken = this.previewToken;
     const response = await fetch(apiUrl, {
       method: 'POST',
       headers: {
@@ -208,6 +216,7 @@ export class DataService {
     const apiUrl = `${backendUrl}/api/finders/${finderId}/queue`;
     const body: Record<string, unknown> = { categories: [], exclude: [], page, pageLimit };
     if (prompt) body.prompt = prompt;
+      if (this.previewToken) body.previewToken = this.previewToken;
     const response = await fetch(apiUrl, {
       method: 'POST',
       headers: {

@@ -17,6 +17,8 @@ export interface SwipeFinderOptions extends SwipeFinderConfig {
   backendUrl: string;
   /** Finder ID */
   finderId: string;
+  /** Signed preview token; requests carrying it are not charged as Finder views */
+  previewToken?: string;
   /** DOM element where MainBootstrap will be rendered */
   element: HTMLElement;
 }
@@ -27,7 +29,7 @@ export interface SwipeFinderOptions extends SwipeFinderConfig {
  * @returns Cleanup function to unmount the React app
  */
 export function initSwipeFinder(options: SwipeFinderOptions): () => void {
-  const { backendUrl, finderId, element, monitorUrl = DEFAULT_MONITOR_URL, ...config } = options;
+  const { backendUrl, finderId, element, monitorUrl = DEFAULT_MONITOR_URL, previewToken, ...config } = options;
 
   // Validate element
   if (!element || !(element instanceof HTMLElement)) {
@@ -36,7 +38,7 @@ export function initSwipeFinder(options: SwipeFinderOptions): () => void {
 
   // Create service instances
   const monitorService = new MonitorService(monitorUrl);
-  const dataService = new DataService();
+  const dataService = new DataService(previewToken);
 
   // Create React root and render
   const root: Root = createRoot(element);
