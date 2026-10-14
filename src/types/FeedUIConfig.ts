@@ -193,9 +193,14 @@ export interface NavigationDemoTooltipUIConfig {
 	timeout: number;
 	/** Navigation button tooltip keep - default is false */
 	keep: boolean;
+	/**
+	 * Whether the tooltip is attached to the swipe buttons. Works only for 'vertical-emojis' type;
+	 * otherwise the tooltip is shown in the center of the feed. Default is true for 'vertical-emojis'.
+	 */
+	pointsToButtons?: boolean;
 
-  /** Applicable only for 'vertical-emojis' type */
-	/** Navigation button tooltip bottom offset in percentage */
+  /** Applicable only for the centered tooltip (when it does not point to the buttons) */
+	/** Vertical offset from the center in pixels (positive moves the tooltip up) */
 	bottomOffset: number;
 }
 

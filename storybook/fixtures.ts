@@ -115,6 +115,7 @@ export const defaultFeedUIConfig: FinderUIConfig = {
     backgroundColor: '#ffffff',
     timeout: 3000,
     keep: false,
+    pointsToButtons: true,
     bottomOffset: 16,
   },
   card: {

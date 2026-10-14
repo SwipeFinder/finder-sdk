@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { HorizontalCtaTooltip } from '../HorizontalCtaTooltip/HorizontalCtaTooltip';
 import styles from './SideArrowsButtons.module.css';
 
 /**
@@ -29,24 +28,6 @@ export interface SideArrowsButton {
 
 export interface SideArrowsButtonsProps {
   buttons: SideArrowsButton[];
-  /** CTA tooltip text (shown in demo mode) */
-  ctaText?: string;
-  /** Whether to show tooltip in demo mode */
-  isDemoMode?: boolean;
-  /** Tooltip text color */
-  tooltipTextColor?: string;
-  /** Tooltip text size in pixels */
-  tooltipTextSize?: number;
-  /** Tooltip background color */
-  tooltipBackgroundColor?: string;
-  /** Whether tooltip should stay visible after first swipe */
-  tooltipKeep?: boolean;
-  /** Tooltip bottom offset in pixels */
-  tooltipBottomOffset?: number;
-  /** Current card index for tooltip (optional) */
-  currentCardIndex?: number;
-  /** Callback when first swipe occurs (for tooltip) */
-  onFirstSwipe?: () => void;
   /** Additional CSS class for buttons */
   buttonClass?: string;
   /** Additional CSS class for container */
@@ -187,15 +168,6 @@ const ArrowButton: React.FC<{
 
 export const SideArrowsButtons: React.FC<SideArrowsButtonsProps> = ({
   buttons,
-  ctaText,
-  isDemoMode = false,
-  tooltipTextColor,
-  tooltipTextSize,
-  tooltipBackgroundColor,
-  tooltipKeep,
-  tooltipBottomOffset,
-  currentCardIndex,
-  onFirstSwipe,
   buttonClass,
   containerClass,
   labelClass,
@@ -226,9 +198,6 @@ export const SideArrowsButtons: React.FC<SideArrowsButtonsProps> = ({
   if (!visible) {
     return null;
   }
-
-  // Show tooltip in demo mode
-  const showTooltip = isDemoMode && ctaText && ctaText.trim().length > 0;
 
   return (
     <div
@@ -262,22 +231,6 @@ export const SideArrowsButtons: React.FC<SideArrowsButtonsProps> = ({
             currentAnimation={currentAnimation}
             buttonSize={buttonSize}
           />
-        )}
-
-        {/* CTA Tooltip in center (demo mode) */}
-        {showTooltip && (
-          <div className={styles.tooltipWrapper}>
-            <HorizontalCtaTooltip
-              tooltipText={ctaText}
-              tooltipTextColor={tooltipTextColor}
-              tooltipTextSize={tooltipTextSize}
-              tooltipBackgroundColor={tooltipBackgroundColor}
-              tooltipKeep={tooltipKeep}
-              tooltipBottomOffset={tooltipBottomOffset}
-              currentCardIndex={currentCardIndex ?? 0}
-              onFirstSwipe={onFirstSwipe}
-            />
-          </div>
         )}
 
         {/* Like button on the right */}

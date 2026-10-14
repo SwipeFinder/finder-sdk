@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
 import styles from './HorizontalCtaTooltip.module.css';
 
 export interface HorizontalCtaTooltipProps {
@@ -16,19 +16,17 @@ export interface HorizontalCtaTooltipProps {
   tooltipBackgroundColor?: string;
   /** Whether tooltip should stay visible after first swipe */
   tooltipKeep?: boolean;
-  /** Tooltip bottom offset in pixels */
+  /** Vertical offset from the center in pixels (positive moves the tooltip up) */
   tooltipBottomOffset?: number;
   /** Per-card tooltip settings (keyed by card ID) */
   assetTooltips?: Record<string, any>;
-  /** Callback when first swipe occurs */
-  onFirstSwipe?: () => void;
   /** Additional CSS class name */
   className?: string;
 }
 
 export const HorizontalCtaTooltip: React.FC<HorizontalCtaTooltipProps> = ({
   currentCardId: externalCurrentCardId,
-  currentCardIndex: externalCurrentCardIndex = 0,
+  currentCardIndex = 0,
   tooltipText,
   tooltipTextColor,
   tooltipTextSize,
@@ -36,13 +34,10 @@ export const HorizontalCtaTooltip: React.FC<HorizontalCtaTooltipProps> = ({
   tooltipKeep = false,
   tooltipBottomOffset,
   assetTooltips = {},
-  onFirstSwipe,
   className = '',
 }) => {
-  const [currentCardId, setCurrentCardId] = useState<string | null>(externalCurrentCardId ?? null);
-  const [currentCardIndex, setCurrentCardIndex] = useState(externalCurrentCardIndex);
-  const [hasSwiped, setHasSwiped] = useState(externalCurrentCardIndex > 0);
-  const previousCardIndexRef = useRef(externalCurrentCardIndex);
+  const currentCardId = externalCurrentCardId ?? null;
+  const hasSwiped = currentCardIndex > 0;
 
   // Get current card config from assetTooltips
   const currentCardConfig: any | null = currentCardId
@@ -52,36 +47,7 @@ export const HorizontalCtaTooltip: React.FC<HorizontalCtaTooltipProps> = ({
   // Get current tooltip text (prioritize card-specific config)
   const currentTooltipText = currentCardConfig?.text ?? tooltipText ?? null;
 
-  // Determine if tooltip should be visible
-  const isVisible =
-    (currentCardIndex === 0 || tooltipKeep || (currentCardConfig?.enabled ?? false)) &&
-    (currentTooltipText ?? '') !== '' &&
-    (!hasSwiped || tooltipKeep);
-
-  // Handle external currentCardId prop
-  useEffect(() => {
-    if (externalCurrentCardId !== undefined) {
-      setCurrentCardId(externalCurrentCardId);
-    }
-  }, [externalCurrentCardId]);
-
-  // Handle external currentCardIndex prop
-  useEffect(() => {
-    const previousIndex = previousCardIndexRef.current;
-    previousCardIndexRef.current = externalCurrentCardIndex;
-    setCurrentCardIndex(externalCurrentCardIndex);
-    
-    // Track first swipe (only when moving from 0 to > 0, not on initial mount)
-    if (externalCurrentCardIndex > 0 && previousIndex === 0 && !hasSwiped) {
-      setHasSwiped(true);
-      if (onFirstSwipe) {
-        onFirstSwipe();
-      }
-    } else if (externalCurrentCardIndex > 0 && !hasSwiped) {
-      // If we're already past index 0, mark as swiped but don't call callback
-      setHasSwiped(true);
-    }
-  }, [externalCurrentCardIndex, hasSwiped, onFirstSwipe]);
+  const isVisible = (currentTooltipText ?? '').trim() !== '' && (!hasSwiped || tooltipKeep);
 
   // Calculate dynamic styles
   const textColor = currentCardConfig?.textColor ?? tooltipTextColor;
@@ -101,12 +67,11 @@ export const HorizontalCtaTooltip: React.FC<HorizontalCtaTooltipProps> = ({
     <div
       className={`${styles.horizontalCtaTooltip} ${className}`.trim()}
       style={{
-        bottom: bottomOffset !== undefined ? `calc(${bottomOffset}px + 50%)` : '50%',
+        top: `calc(50% - ${bottomOffset ?? 0}px)`,
         backgroundColor: backgroundColor ?? '#FFFFFF',
         color: textColor ?? '#333333',
         fontSize: textSize ? `${textSize}px` : '12px',
         opacity: isVisible ? 1 : 0,
-        pointerEvents: isVisible ? 'auto' : 'none',
       }}
     >
       {formattedText}

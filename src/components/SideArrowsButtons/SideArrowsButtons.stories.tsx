@@ -200,11 +200,6 @@ export const WithDemoMode: Story = {
   ),
   args: {
     buttons: defaultButtons,
-    ctaText: 'Swipe to explore',
-    isDemoMode: true,
-    tooltipTextColor: '#333333',
-    tooltipTextSize: 14,
-    tooltipBackgroundColor: '#FFFFFF',
   },
 };
 

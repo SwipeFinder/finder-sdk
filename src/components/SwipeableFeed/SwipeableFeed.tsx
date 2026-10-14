@@ -3,6 +3,7 @@ import { Card } from '../../types/card';
 import { SwipeableCard } from '../SwipeableCard/SwipeableCard';
 import { VerticalEmojisButtons, VerticalEmojisButton } from '../VerticalEmojisButtons/VerticalEmojisButtons';
 import { SideEmojisButtons, SideEmojisButton } from '../SideEmojisButtons/SideEmojisButtons';
+import { HorizontalCtaTooltip } from '../HorizontalCtaTooltip/HorizontalCtaTooltip';
 import { SideArrowsButtons, SideArrowsButton } from '../SideArrowsButtons/SideArrowsButtons';
 import { SwipeTutorialOverlay } from '../SwipeTutorialOverlay/SwipeTutorialOverlay';
 import yesEmojiSrc from '../../assets/emoji/regular/yes.svg';
@@ -85,7 +86,6 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   id = 'swipeableFeed',
   hideTutorial,
 }) => {
-  const [hasSwipedOnce, setHasSwipedOnce] = useState(false);
   const [swipeDirection, setSwipeDirection] = useState<'left' | 'right' | 'up' | 'down' | null>(null);
   const [isCardReady, setIsCardReady] = useState<Record<number, boolean>>({});
   const [tutorialXOffset, setTutorialXOffset] = useState(0);
@@ -192,7 +192,6 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
 
     // Mark as animating
     setIsAnimating(true);
-    setHasSwipedOnce(true);
     // A real swipe (finger or button) was performed: dismiss the tutorial so
     // it doesn't keep running on the next card.
     finishTutorial();
@@ -428,21 +427,24 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     };
   }, [finderUiConfig.navigation.options]);
 
+  // Tooltip is an independent element: it is attached to the buttons only for 'vertical-emojis',
+  // in every other case it is displayed in the center of the feed.
+  const tooltipConfig = finderUiConfig.navigationDemoTooltip;
+  const hasTooltip = tooltipConfig.enabled !== false && (tooltipConfig.text ?? '').trim() !== '';
+  const tooltipPointsToButtons =
+    hasTooltip && finderUiConfig.navigation.type === 'vertical-emojis' && (tooltipConfig.pointsToButtons ?? true);
+  const showCenteredTooltip =
+    hasTooltip && !tooltipPointsToButtons && hasMoreCards && !isAdCard(cards[currentCardIndex]);
+
   // Prepare button configurations based on button style
   const buttonConfig = useMemo(() => {
     const baseConfig = {
       buttonStyle: finderUiConfig.navigation.type,
-      tooltipText: finderUiConfig.navigationDemoTooltip.text,
-      tooltipTextColor: finderUiConfig.navigationDemoTooltip.textColor,
-      tooltipTextSize: finderUiConfig.navigationDemoTooltip.textSize,
-      tooltipBackgroundColor: finderUiConfig.navigationDemoTooltip.backgroundColor,
-      tooltipKeep: finderUiConfig.navigationDemoTooltip.keep,
       onButtonClick: handleButtonClick,
       isAnimating,
       visible: hasMoreCards,
       currentCardIndex,
       totalCards: cards.length,
-      onFirstSwipe: () => setHasSwipedOnce(true),
     };
 
     switch (baseConfig.buttonStyle) {
@@ -496,6 +498,13 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
           props: {
             ...baseConfig,
             buttons,
+            ...(tooltipPointsToButtons && {
+              tooltipText: tooltipConfig.text,
+              tooltipTextColor: tooltipConfig.textColor,
+              tooltipTextSize: tooltipConfig.textSize,
+              tooltipBackgroundColor: tooltipConfig.backgroundColor,
+              tooltipKeep: tooltipConfig.keep,
+            }),
             verticalPosition: finderUiConfig.navigation.positionTop,
             horizontalPosition: finderUiConfig.navigation.positionRight,
           },
@@ -577,9 +586,6 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
           props: {
             ...baseConfig,
             buttons,
-            ctaText: finderUiConfig.navigationDemoTooltip.text,
-            isDemoMode: Boolean(finderUiConfig.navigationDemoTooltip.text && !hasSwipedOnce),
-            tooltipBottomOffset: finderUiConfig.navigationDemoTooltip.bottomOffset,
           },
         };
       }
@@ -590,13 +596,16 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   }, [
     finderUiConfig.navigation.type,
     finderUiConfig.navigation.options,
+    finderUiConfig.navigation.positionTop,
+    finderUiConfig.navigation.positionRight,
+    tooltipConfig,
+    tooltipPointsToButtons,
     swipeOptions,
     handleButtonClick,
     isAnimating,
     hasMoreCards,
     currentCardIndex,
     cards.length,
-    hasSwipedOnce,
   ]);
 
   // Render button component
@@ -685,6 +694,18 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
         })}
       </div>
       {renderButtons()}
+
+      {showCenteredTooltip && (
+        <HorizontalCtaTooltip
+          tooltipText={tooltipConfig.text}
+          tooltipTextColor={tooltipConfig.textColor}
+          tooltipTextSize={tooltipConfig.textSize}
+          tooltipBackgroundColor={tooltipConfig.backgroundColor}
+          tooltipKeep={tooltipConfig.keep}
+          tooltipBottomOffset={tooltipConfig.bottomOffset}
+          currentCardIndex={currentCardIndex}
+        />
+      )}
 
       {tutorialVisible && (
         <div className={styles.swipeTutorialContainer}>
