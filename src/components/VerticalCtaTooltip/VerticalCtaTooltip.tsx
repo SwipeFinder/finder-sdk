@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTooltipTimeout } from '../../hooks/useTooltipTimeout';
 import styles from './VerticalCtaTooltip.module.css';
 
 export interface VerticalCtaTooltipProps {
@@ -18,6 +19,8 @@ export interface VerticalCtaTooltipProps {
   tooltipBackgroundColor?: string;
   /** Whether tooltip should stay visible after first swipe */
   tooltipKeep?: boolean;
+  /** How long the tooltip stays visible in milliseconds (0 or undefined - no limit) */
+  tooltipTimeout?: number;
   /** Per-card tooltip settings (keyed by card ID) */
   assetTooltips?: Record<string, any>;
   /** Button container element ID */
@@ -37,6 +40,7 @@ export const VerticalCtaTooltip: React.FC<VerticalCtaTooltipProps> = ({
   tooltipTextSize,
   tooltipBackgroundColor,
   tooltipKeep = false,
+  tooltipTimeout,
   assetTooltips = {},
   buttonContainerId = 'buttonsContainer',
   onFirstSwipe,
@@ -60,10 +64,12 @@ export const VerticalCtaTooltip: React.FC<VerticalCtaTooltipProps> = ({
   // Determine if tooltip should be visible
   // Hide on last card, show otherwise if text exists
   const isLastCard = currentCardIndex >= totalCards;
-  const isVisible =
+  const shouldShow =
     !isLastCard &&
     (currentTooltipText ?? '') !== '' &&
     (!hasSwiped || tooltipKeep);
+  const timedOut = useTooltipTimeout(tooltipTimeout, currentCardIndex, shouldShow);
+  const isVisible = shouldShow && !timedOut;
 
   // Handle external currentCardId prop
   useEffect(() => {

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTooltipTimeout } from '../../hooks/useTooltipTimeout';
 import styles from './HorizontalCtaTooltip.module.css';
 
 export interface HorizontalCtaTooltipProps {
@@ -16,6 +17,8 @@ export interface HorizontalCtaTooltipProps {
   tooltipBackgroundColor?: string;
   /** Whether tooltip should stay visible after first swipe */
   tooltipKeep?: boolean;
+  /** How long the tooltip stays visible in milliseconds (0 or undefined - no limit) */
+  tooltipTimeout?: number;
   /** Vertical offset from the center in pixels (positive moves the tooltip up) */
   tooltipBottomOffset?: number;
   /** Per-card tooltip settings (keyed by card ID) */
@@ -32,6 +35,7 @@ export const HorizontalCtaTooltip: React.FC<HorizontalCtaTooltipProps> = ({
   tooltipTextSize,
   tooltipBackgroundColor,
   tooltipKeep = false,
+  tooltipTimeout,
   tooltipBottomOffset,
   assetTooltips = {},
   className = '',
@@ -47,7 +51,9 @@ export const HorizontalCtaTooltip: React.FC<HorizontalCtaTooltipProps> = ({
   // Get current tooltip text (prioritize card-specific config)
   const currentTooltipText = currentCardConfig?.text ?? tooltipText ?? null;
 
-  const isVisible = (currentTooltipText ?? '').trim() !== '' && (!hasSwiped || tooltipKeep);
+  const shouldShow = (currentTooltipText ?? '').trim() !== '' && (!hasSwiped || tooltipKeep);
+  const timedOut = useTooltipTimeout(tooltipTimeout, currentCardIndex, shouldShow);
+  const isVisible = shouldShow && !timedOut;
 
   // Calculate dynamic styles
   const textColor = currentCardConfig?.textColor ?? tooltipTextColor;

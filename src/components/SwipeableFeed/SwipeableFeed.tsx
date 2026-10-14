@@ -504,6 +504,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
               tooltipTextSize: tooltipConfig.textSize,
               tooltipBackgroundColor: tooltipConfig.backgroundColor,
               tooltipKeep: tooltipConfig.keep,
+              tooltipTimeout: tooltipConfig.timeout,
             }),
             verticalPosition: finderUiConfig.navigation.positionTop,
             horizontalPosition: finderUiConfig.navigation.positionRight,
@@ -702,6 +703,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
           tooltipTextSize={tooltipConfig.textSize}
           tooltipBackgroundColor={tooltipConfig.backgroundColor}
           tooltipKeep={tooltipConfig.keep}
+          tooltipTimeout={tooltipConfig.timeout}
           tooltipBottomOffset={tooltipConfig.bottomOffset}
           currentCardIndex={currentCardIndex}
         />

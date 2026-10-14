@@ -22,6 +22,8 @@ export interface VerticalEmojisButtonsProps {
   tooltipBackgroundColor?: string;
   /** Whether tooltip should stay visible after first swipe */
   tooltipKeep?: boolean;
+  /** Tooltip display duration in milliseconds */
+  tooltipTimeout?: number;
   /** Vertical position from top in pixels */
   verticalPosition?: number;
   /** Horizontal position from right in pixels */
@@ -57,6 +59,7 @@ export const VerticalEmojisButtons: React.FC<VerticalEmojisButtonsProps> = ({
   tooltipTextSize,
   tooltipBackgroundColor,
   tooltipKeep,
+  tooltipTimeout,
   verticalPosition,
   horizontalPosition,
   buttonClass,
@@ -131,6 +134,7 @@ export const VerticalEmojisButtons: React.FC<VerticalEmojisButtonsProps> = ({
           tooltipTextSize={tooltipTextSize}
           tooltipBackgroundColor={tooltipBackgroundColor}
           tooltipKeep={tooltipKeep}
+          tooltipTimeout={tooltipTimeout}
           buttonContainerId={id}
           currentCardIndex={currentCardIndex}
           totalCards={totalCards}
