@@ -193,6 +193,18 @@ export interface NavigationDemoTooltipUIConfig {
 	timeout: number;
 	/** Navigation button tooltip keep - default is false */
 	keep: boolean;
+	/** Background color for gradient transition (optional) */
+	backgroundColorTransition?: string;
+	/** Border color (empty - no border) */
+	borderColor?: string;
+	/** Border radius in pixels */
+	borderRadius?: number;
+	/** Horizontal padding (left/right) in pixels */
+	paddingX?: number;
+	/** Vertical padding (top/bottom) in pixels */
+	paddingY?: number;
+	/** Background opacity (0–100) — does not affect text */
+	opacity?: number;
 	/**
 	 * Whether the tooltip is attached to the swipe buttons. Works only for 'vertical-emojis' type;
 	 * otherwise the tooltip is shown in the center of the feed. Default is true for 'vertical-emojis'.

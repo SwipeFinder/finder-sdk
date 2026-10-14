@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTooltipTimeout } from '../../hooks/useTooltipTimeout';
+import { getTooltipBoxStyle, TooltipBoxStyle } from '../../utils/tooltipStyle';
 import styles from './HorizontalCtaTooltip.module.css';
 
 export interface HorizontalCtaTooltipProps {
@@ -19,6 +20,8 @@ export interface HorizontalCtaTooltipProps {
   tooltipKeep?: boolean;
   /** How long the tooltip stays visible in milliseconds (0 or undefined - no limit) */
   tooltipTimeout?: number;
+  /** Box styling (gradient, border, radius, padding, opacity) */
+  tooltipBoxStyle?: TooltipBoxStyle;
   /** Vertical offset from the center in pixels (positive moves the tooltip up) */
   tooltipBottomOffset?: number;
   /** Per-card tooltip settings (keyed by card ID) */
@@ -36,6 +39,7 @@ export const HorizontalCtaTooltip: React.FC<HorizontalCtaTooltipProps> = ({
   tooltipBackgroundColor,
   tooltipKeep = false,
   tooltipTimeout,
+  tooltipBoxStyle,
   tooltipBottomOffset,
   assetTooltips = {},
   className = '',
@@ -74,7 +78,7 @@ export const HorizontalCtaTooltip: React.FC<HorizontalCtaTooltipProps> = ({
       className={`${styles.horizontalCtaTooltip} ${className}`.trim()}
       style={{
         top: `calc(50% - ${bottomOffset ?? 0}px)`,
-        backgroundColor: backgroundColor ?? '#FFFFFF',
+        ...getTooltipBoxStyle(backgroundColor ?? '#FFFFFF', tooltipBoxStyle).style,
         color: textColor ?? '#333333',
         fontSize: textSize ? `${textSize}px` : '12px',
         opacity: isVisible ? 1 : 0,

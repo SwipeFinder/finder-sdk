@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTooltipTimeout } from '../../hooks/useTooltipTimeout';
+import { getTooltipBoxStyle, TooltipBoxStyle } from '../../utils/tooltipStyle';
 import styles from './VerticalCtaTooltip.module.css';
 
 export interface VerticalCtaTooltipProps {
@@ -21,6 +22,8 @@ export interface VerticalCtaTooltipProps {
   tooltipKeep?: boolean;
   /** How long the tooltip stays visible in milliseconds (0 or undefined - no limit) */
   tooltipTimeout?: number;
+  /** Box styling (gradient, border, radius, padding, opacity) */
+  tooltipBoxStyle?: TooltipBoxStyle;
   /** Per-card tooltip settings (keyed by card ID) */
   assetTooltips?: Record<string, any>;
   /** Button container element ID */
@@ -41,6 +44,7 @@ export const VerticalCtaTooltip: React.FC<VerticalCtaTooltipProps> = ({
   tooltipBackgroundColor,
   tooltipKeep = false,
   tooltipTimeout,
+  tooltipBoxStyle,
   assetTooltips = {},
   buttonContainerId = 'buttonsContainer',
   onFirstSwipe,
@@ -143,6 +147,7 @@ export const VerticalCtaTooltip: React.FC<VerticalCtaTooltipProps> = ({
   const formattedText = currentTooltipText.replace(/<br>/g, '\n');
 
   const tooltipBgColor = backgroundColor ?? '#FFFFFF';
+  const box = getTooltipBoxStyle(tooltipBgColor, tooltipBoxStyle);
   const arrowRight = `calc((${buttonContainerWidth}px / 2) + 2px)`;
 
   return (
@@ -150,7 +155,7 @@ export const VerticalCtaTooltip: React.FC<VerticalCtaTooltipProps> = ({
       className={`${styles.ctaTooltip} ${className}`.trim()}
       style={{
         fontSize: textSize ? `${textSize}px` : '12px',
-        backgroundColor: tooltipBgColor,
+        ...box.style,
         color: textColor ?? '#333333',
         opacity: isVisible ? 1 : 0,
       }}
@@ -160,7 +165,11 @@ export const VerticalCtaTooltip: React.FC<VerticalCtaTooltipProps> = ({
         className={styles.ctaTooltipArrow}
         style={{
           right: arrowRight,
-          backgroundColor: tooltipBgColor,
+          backgroundColor: box.arrowColor,
+          ...(box.borderColor && {
+            borderRight: `1px solid ${box.borderColor}`,
+            borderBottom: `1px solid ${box.borderColor}`,
+          }),
         }}
       />
     </div>

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { VerticalCtaTooltip } from '../VerticalCtaTooltip/VerticalCtaTooltip';
+import type { TooltipBoxStyle } from '../../utils/tooltipStyle';
 import styles from './VerticalEmojisButtons.module.css';
 
 export interface VerticalEmojisButton {
@@ -24,6 +25,8 @@ export interface VerticalEmojisButtonsProps {
   tooltipKeep?: boolean;
   /** Tooltip display duration in milliseconds */
   tooltipTimeout?: number;
+  /** Tooltip box styling */
+  tooltipBoxStyle?: TooltipBoxStyle;
   /** Vertical position from top in pixels */
   verticalPosition?: number;
   /** Horizontal position from right in pixels */
@@ -60,6 +63,7 @@ export const VerticalEmojisButtons: React.FC<VerticalEmojisButtonsProps> = ({
   tooltipBackgroundColor,
   tooltipKeep,
   tooltipTimeout,
+  tooltipBoxStyle,
   verticalPosition,
   horizontalPosition,
   buttonClass,
@@ -135,6 +139,7 @@ export const VerticalEmojisButtons: React.FC<VerticalEmojisButtonsProps> = ({
           tooltipBackgroundColor={tooltipBackgroundColor}
           tooltipKeep={tooltipKeep}
           tooltipTimeout={tooltipTimeout}
+          tooltipBoxStyle={tooltipBoxStyle}
           buttonContainerId={id}
           currentCardIndex={currentCardIndex}
           totalCards={totalCards}

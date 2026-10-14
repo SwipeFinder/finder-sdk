@@ -430,6 +430,14 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   // Tooltip is an independent element: it is attached to the buttons only for 'vertical-emojis',
   // in every other case it is displayed in the center of the feed.
   const tooltipConfig = finderUiConfig.navigationDemoTooltip;
+  const tooltipBoxStyle = useMemo(() => ({
+    backgroundColorTransition: tooltipConfig.backgroundColorTransition,
+    borderColor: tooltipConfig.borderColor,
+    borderRadius: tooltipConfig.borderRadius,
+    paddingX: tooltipConfig.paddingX,
+    paddingY: tooltipConfig.paddingY,
+    opacity: tooltipConfig.opacity,
+  }), [tooltipConfig]);
   const hasTooltip = tooltipConfig.enabled !== false && (tooltipConfig.text ?? '').trim() !== '';
   const tooltipPointsToButtons =
     hasTooltip && finderUiConfig.navigation.type === 'vertical-emojis' && (tooltipConfig.pointsToButtons ?? true);
@@ -505,6 +513,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
               tooltipBackgroundColor: tooltipConfig.backgroundColor,
               tooltipKeep: tooltipConfig.keep,
               tooltipTimeout: tooltipConfig.timeout,
+              tooltipBoxStyle,
             }),
             verticalPosition: finderUiConfig.navigation.positionTop,
             horizontalPosition: finderUiConfig.navigation.positionRight,
@@ -600,6 +609,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     finderUiConfig.navigation.positionTop,
     finderUiConfig.navigation.positionRight,
     tooltipConfig,
+    tooltipBoxStyle,
     tooltipPointsToButtons,
     swipeOptions,
     handleButtonClick,
@@ -704,6 +714,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
           tooltipBackgroundColor={tooltipConfig.backgroundColor}
           tooltipKeep={tooltipConfig.keep}
           tooltipTimeout={tooltipConfig.timeout}
+          tooltipBoxStyle={tooltipBoxStyle}
           tooltipBottomOffset={tooltipConfig.bottomOffset}
           currentCardIndex={currentCardIndex}
         />
