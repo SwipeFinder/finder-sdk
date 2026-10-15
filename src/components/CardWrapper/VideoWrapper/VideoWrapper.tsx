@@ -33,6 +33,80 @@ const MAX_PRELOAD_STACK_POSITION = 1;
 const BACKGROUND_BUFFER = { maxBufferLength: 4, maxMaxBufferLength: 4 };
 const ACTIVE_BUFFER = { maxBufferLength: 30, maxMaxBufferLength: 60 };
 
+// Every card gets its own hls.js instance, which would otherwise start ABR from scratch
+// and pick a low rendition for the first (6 s on Bunny) segment — visibly worse than the
+// full-resolution poster. Share the measured bandwidth across instances and visits instead.
+const BANDWIDTH_STORAGE_KEY = 'sf-hls-bandwidth';
+// Used before anything was measured: lands on ~480p for Bunny's ladder
+const DEFAULT_BANDWIDTH_ESTIMATE = 2_500_000;
+// Above Bunny's top rendition (~4.3 Mbps 1080p). Capping keeps a measurement made on a fast
+// connection from pinning the next session (maybe on mobile data) to a rendition it can't sustain.
+const MAX_BANDWIDTH_ESTIMATE = 8_000_000;
+// How long the card underneath waits for the active card's first measurement before preloading anyway
+// (e.g. when the active card is an image and nothing gets measured)
+const BANDWIDTH_WAIT_MS = 1000;
+
+let sharedBandwidthEstimate: number | undefined = (() => {
+  try {
+    const stored = Number(localStorage.getItem(BANDWIDTH_STORAGE_KEY));
+    return stored > 0 ? Math.min(stored, MAX_BANDWIDTH_ESTIMATE) : undefined;
+  } catch {
+    return undefined;
+  }
+})();
+const bandwidthListeners = new Set<() => void>();
+
+function rememberBandwidthEstimate(estimate: number): void {
+  if (!Number.isFinite(estimate) || estimate <= 0) return;
+  sharedBandwidthEstimate = Math.min(estimate, MAX_BANDWIDTH_ESTIMATE);
+  bandwidthListeners.forEach(listener => listener());
+  bandwidthListeners.clear();
+  try {
+    localStorage.setItem(BANDWIDTH_STORAGE_KEY, String(Math.round(sharedBandwidthEstimate)));
+  } catch {
+    // Storage unavailable (private mode, blocked third-party storage) — keep it in memory only
+  }
+}
+
+// hls.js only starts on renditions of <= 30 fps, which on Bunny (720p/1080p keep the source's
+// 50 fps) means 480p at most — so the start rendition is picked here instead: the best one whose
+// first segment downloads within the time budget. The card underneath has more time, since it
+// loads while the user is still watching the current card.
+const START_TIME_BUDGET_SECONDS = { active: 2, background: 5 };
+const ASSUMED_SEGMENT_SECONDS = 6; // Bunny Stream segment length; level playlists aren't loaded yet
+const START_BANDWIDTH_FACTOR = 0.8;
+
+function pickStartLevel(hls: Hls, estimate: number, budgetSeconds: number): number {
+  const usableBandwidth = estimate * START_BANDWIDTH_FACTOR;
+  // maxAutoLevel respects capLevelToPlayerSize
+  for (let i = Math.min(hls.maxAutoLevel, hls.levels.length - 1); i > 0; i--) {
+    const downloadSeconds = (hls.levels[i].maxBitrate * ASSUMED_SEGMENT_SECONDS) / usableBandwidth;
+    if (downloadSeconds <= budgetSeconds) return i;
+  }
+  return 0;
+}
+
+/** Calls `callback` once a bandwidth estimate exists (or after a timeout). Returns a cancel function. */
+function whenBandwidthKnown(callback: () => void): () => void {
+  if (sharedBandwidthEstimate !== undefined) {
+    callback();
+    return () => {};
+  }
+  const timeout = setTimeout(() => {
+    bandwidthListeners.delete(callback);
+    callback();
+  }, BANDWIDTH_WAIT_MS);
+  const listener = () => {
+    clearTimeout(timeout);
+    callback();
+  };
+  bandwidthListeners.add(listener);
+  return () => {
+    clearTimeout(timeout);
+    bandwidthListeners.delete(listener);
+  };
+}
+
 /**
  * VideoComponent - Only supports HLS format videos (.m3u8)
  * Uses hls.js where Media Source Extensions are available and falls back to
@@ -53,8 +127,6 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
   const hlsRef = useRef<Hls | null>(null);
   const loadStartedRef = useRef(false);
   const shouldPreload = stackPosition <= MAX_PRELOAD_STACK_POSITION;
-  const shouldPreloadRef = useRef(shouldPreload);
-  shouldPreloadRef.current = shouldPreload;
   const isActiveRef = useRef(isActive);
   isActiveRef.current = isActive;
 
@@ -74,15 +146,23 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
 
     const hls = new Hls({
       enableWorker: true,
-      autoStartLoad: shouldPreloadRef.current,
+      // Loading is started by the effect below, once we know which rendition to start with
+      autoStartLoad: false,
       startFragPrefetch: true,
-      // Start around 360p instead of the default 500 kbps guess, ABR ramps up from there
-      abrEwmaDefaultEstimate: 1_000_000,
+      abrEwmaDefaultEstimate: sharedBandwidthEstimate ?? DEFAULT_BANDWIDTH_ESTIMATE,
+      // Don't spend the first segment on the lowest rendition just to measure bandwidth
+      testBandwidth: false,
       capLevelToPlayerSize: true,
       ...(isActiveRef.current ? ACTIVE_BUFFER : BACKGROUND_BUFFER),
     });
     hlsRef.current = hls;
-    loadStartedRef.current = shouldPreloadRef.current;
+    loadStartedRef.current = false;
+
+    hls.on(Hls.Events.FRAG_LOADED, (_event, data) => {
+      if (data.frag.type === 'main') {
+        rememberBandwidthEstimate(hls.bandwidthEstimate);
+      }
+    });
 
     hls.on(Hls.Events.ERROR, (_event, data) => {
       if (!data.fatal) return;
@@ -110,13 +190,35 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
   }, [ready, card.videoUrl]);
 
   // Start downloading once the card moves close enough to the top of the stack.
-  // Native HLS playback follows the `preload` attribute instead.
+  // The active card starts right away; the one underneath waits for a bandwidth measurement
+  // so its preloaded first segment isn't a low rendition (it also leaves the active card
+  // the whole connection meanwhile). Native HLS playback follows the `preload` attribute instead.
   useEffect(() => {
     const hls = hlsRef.current;
     if (!hls || !shouldPreload || loadStartedRef.current) return;
-    loadStartedRef.current = true;
-    hls.startLoad();
-  }, [shouldPreload, ready]);
+
+    const start = () => {
+      if (loadStartedRef.current || hlsRef.current !== hls) return;
+      if (!hls.levels.length) {
+        hls.once(Hls.Events.MANIFEST_PARSED, start);
+        return;
+      }
+      loadStartedRef.current = true;
+      // Without a measurement yet, leave the start rendition to hls.js
+      if (sharedBandwidthEstimate !== undefined) {
+        hls.bandwidthEstimate = sharedBandwidthEstimate;
+        const budget = isActive ? START_TIME_BUDGET_SECONDS.active : START_TIME_BUDGET_SECONDS.background;
+        hls.startLevel = pickStartLevel(hls, sharedBandwidthEstimate, budget);
+      }
+      hls.startLoad();
+    };
+
+    if (isActive) {
+      start();
+      return;
+    }
+    return whenBandwidthKnown(start);
+  }, [shouldPreload, isActive, ready]);
 
   // The active card buffers further ahead; the one underneath only a few seconds
   useEffect(() => {
