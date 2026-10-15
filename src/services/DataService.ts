@@ -4,6 +4,7 @@ import { ApiResponse, Pagination } from '../types/api';
 import { FinderUIConfig } from '../types/FeedUIConfig';
 import { AdsConfig, ServeAdResponse, ServedAd } from '../types/ad';
 import { Location } from '../types/location';
+import { preconnectVideoOrigins } from '../utils/preconnect';
 
 /**
  * DefaultDataService - Default implementation
@@ -43,7 +44,7 @@ export class DataService {
    * Map raw API card items to Card types
    */
   private mapCards(items: any[]): Card[] {
-    return items.map((card: any) => {
+    const cards: Card[] = items.map((card: any) => {
       if (card.type === 'image') {
         const { image, ...rest } = card;
         return {
@@ -65,6 +66,9 @@ export class DataService {
       }
       return card;
     });
+    // Warm up the video CDN connection while React renders the feed
+    preconnectVideoOrigins(cards);
+    return cards;
   }
 
   /**

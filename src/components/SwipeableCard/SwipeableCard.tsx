@@ -16,6 +16,8 @@ export interface SwipeableCardProps {
   card: Card;
   /** Card index in the stack */
   cardIndex?: number;
+  /** Position of the card in the visible stack (0 = top/active, 1 = next, ...) */
+  stackPosition?: number;
   /** Card UI configuration */
   cardUIConfig: CardUIConfig;
   /** Whether the card is currently active/visible */
@@ -118,6 +120,7 @@ const getSwipeDirection = (deltaX: number, deltaY: number, capitalize = false): 
 export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
   card,
   cardIndex = 0,
+  stackPosition = 0,
   cardUIConfig,
   isActive = false,
   swipeOptions: propSwipeOptions,
@@ -569,6 +572,7 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
             <VideoWrapper
               card={card}
               cardIndex={cardIndex}
+              stackPosition={stackPosition}
               isActive={isActive}
               isMuted={isMuted}
               volume={volume}

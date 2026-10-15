@@ -100,68 +100,35 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     setTutorialXOffset(0);
     hideTutorial?.();
   }, [hideTutorial]);
-  // Helper function to setup video playback
-  const setupVideoPlayback = useCallback(async (videoElement: HTMLVideoElement | HTMLImageElement | null): Promise<void> => {
-    if (!videoElement) return;
+  // Start playback of the active video as soon as it is requested. play() waits for
+  // data on its own, so there is no need to wait for `loadeddata` or seek to 0 first.
+  // Never call video.load() here — it would tear down the hls.js MediaSource.
+  const setupVideoPlayback = useCallback((video: HTMLVideoElement | null) => {
+    if (!video) return;
 
-    // Check if it's a video element
-    const isVideo = videoElement.tagName === 'VIDEO' || 'play' in videoElement;
-    if (!isVideo) return;
+    let retryCount = 0;
+    const maxRetries = 3;
 
-    const video = videoElement as any;
-
-    try {
-      video.muted = true;
-      if (video.setAttribute) {
+    const attemptPlay = async () => {
+      try {
+        // Start muted (browser autoplay policy), restore user preference once playing
+        video.muted = true;
         video.setAttribute('muted', '');
-      }
-
-      if (video.readyState === undefined || video.readyState < 2) {
-        await new Promise<void>((resolve) => {
-          const onLoadedData = () => {
-            video.removeEventListener('loadeddata', onLoadedData);
-            resolve();
-          };
-          video.addEventListener('loadeddata', onLoadedData);
-          setTimeout(() => {
-            video.removeEventListener('loadeddata', onLoadedData);
-            resolve();
-          }, 3000);
-        });
-      }
-
-      if (video.currentTime !== undefined) {
-        video.currentTime = 0;
-      }
-
-      let retryCount = 0;
-      const maxRetries = 5;
-
-      const attemptPlay = async () => {
-        try {
-          // Re-ensure muted before each play attempt (browser policy)
-          video.muted = true;
-          if (video.play) {
-            await video.play();
-          }
-          video.muted = isMutedRef.current;
-        } catch (error) {
-          if (retryCount < maxRetries) {
-            retryCount++;
-            if (video.load) {
-              video.load();
-            }
-            setTimeout(attemptPlay, 500 * retryCount);
-          }
+        await video.play();
+        video.muted = isMutedRef.current;
+      } catch (error) {
+        // AbortError means the card was swiped/unmounted meanwhile — nothing to retry
+        if ((error as DOMException)?.name === 'AbortError' || !video.isConnected) return;
+        if (retryCount < maxRetries) {
+          retryCount++;
+          setTimeout(attemptPlay, 250 * retryCount);
+        } else {
+          console.warn('Video playback setup error:', error);
         }
-      };
+      }
+    };
 
-      setTimeout(() => {
-        attemptPlay();
-      }, 200);
-    } catch (error) {
-      console.warn('Video playback setup error:', error);
-    }
+    attemptPlay();
   }, []);
 
   // Calculate displayed cards (only forward, no backward)
@@ -264,20 +231,6 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
         if (nextCard?.id && !isAdCard(nextCard)) {
           startCardImpression(nextCard.id);
           sendImpressionEvent(nextCard.id);
-
-          // Setup video playback for next card if it's a video
-          if (nextCard.type === 'video' && nextCard.videoUrl) {
-            // Find the video element for the next card
-            setTimeout(() => {
-              const nextCardElement = containerRef.current?.querySelector(`[id="${nextCard.id}"]`);
-              if (nextCardElement) {
-                const videoElement = nextCardElement.querySelector('video');
-                if (videoElement) {
-                  setupVideoPlayback(videoElement as any);
-                }
-              }
-            }, 100);
-          }
         }
       }
     }, 600); // Match animation duration
@@ -350,7 +303,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     const currentCard = cards[currentCardIndex];
     if (currentCard && cardId === currentCard.id) {
       // This is the active card, setup playback
-      setupVideoPlayback(element as any);
+      setupVideoPlayback(element);
     }
   }, [setupVideoPlayback, cards, currentCardIndex]);
 
@@ -388,29 +341,16 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     });
   }, [displayedCards, currentCardIndex]);
 
-  // Send impression for first card on mount and auto-play first video card
+  // Send impression for first card on mount
   useEffect(() => {
     if (cards.length > 0 && currentCardIndex === 0) {
       const firstCard = cards[0];
       if (firstCard?.id && !isAdCard(firstCard)) {
         startCardImpression(firstCard.id);
         sendImpressionEvent(firstCard.id);
-
-        // Auto-play first video card after mount
-        if (firstCard.type === 'video' && firstCard.videoUrl) {
-          setTimeout(() => {
-            const firstCardElement = containerRef.current?.querySelector(`[id="${firstCard.id}"]`);
-            if (firstCardElement) {
-              const videoElement = firstCardElement.querySelector('video');
-              if (videoElement) {
-                setupVideoPlayback(videoElement as any);
-              }
-            }
-          }, 500);
-        }
       }
     }
-  }, [cards, currentCardIndex, startCardImpression, sendImpressionEvent, setupVideoPlayback]); // Only run on mount or when cards change
+  }, [cards, currentCardIndex, startCardImpression, sendImpressionEvent]); // Only run on mount or when cards change
 
   // Reset tutorial offset when card index changes
   useEffect(() => {
@@ -681,6 +621,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
               card={card}
               cardUIConfig={finderUiConfig.card}
               cardIndex={cardIndex}
+              stackPosition={index}
               isActive={isActive}
               swipeOptions={swipeOptions}
               isAnimating={isAnimating && isActive}
