@@ -55,15 +55,19 @@ export const HorizontalCtaTooltip: React.FC<HorizontalCtaTooltipProps> = ({
   // Get current tooltip text (prioritize card-specific config)
   const currentTooltipText = currentCardConfig?.text ?? tooltipText ?? null;
 
-  const shouldShow = (currentTooltipText ?? '').trim() !== '' && (!hasSwiped || tooltipKeep);
-  const timedOut = useTooltipTimeout(tooltipTimeout, currentCardIndex, shouldShow);
-  const isVisible = shouldShow && !timedOut;
-
   // Calculate dynamic styles
   const textColor = currentCardConfig?.textColor ?? tooltipTextColor;
   const textSize = currentCardConfig?.textSize ?? tooltipTextSize;
   const backgroundColor = currentCardConfig?.backgroundColor ?? tooltipBackgroundColor;
   const bottomOffset = currentCardConfig?.bottomOffset ?? tooltipBottomOffset;
+
+  // Restart the display timer on a new card or whenever the tooltip settings change (e.g. live editing)
+  const timeoutResetKey = JSON.stringify([
+    currentCardIndex, currentTooltipText, textColor, textSize, backgroundColor, bottomOffset, tooltipBoxStyle, tooltipTimeout,
+  ]);
+  const shouldShow = (currentTooltipText ?? '').trim() !== '' && (!hasSwiped || tooltipKeep);
+  const timedOut = useTooltipTimeout(tooltipTimeout, timeoutResetKey, shouldShow);
+  const isVisible = shouldShow && !timedOut;
 
   // Don't render if no text
   if (!currentTooltipText) {

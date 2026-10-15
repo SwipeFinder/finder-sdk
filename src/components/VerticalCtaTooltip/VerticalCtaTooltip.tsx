@@ -72,7 +72,17 @@ export const VerticalCtaTooltip: React.FC<VerticalCtaTooltipProps> = ({
     !isLastCard &&
     (currentTooltipText ?? '') !== '' &&
     (!hasSwiped || tooltipKeep);
-  const timedOut = useTooltipTimeout(tooltipTimeout, currentCardIndex, shouldShow);
+  // Restart the display timer on a new card or whenever the tooltip settings change (e.g. live editing)
+  const timeoutResetKey = JSON.stringify([
+    currentCardIndex,
+    currentTooltipText,
+    currentCardConfig?.textColor ?? tooltipTextColor,
+    currentCardConfig?.textSize ?? tooltipTextSize,
+    currentCardConfig?.backgroundColor ?? tooltipBackgroundColor,
+    tooltipBoxStyle,
+    tooltipTimeout,
+  ]);
+  const timedOut = useTooltipTimeout(tooltipTimeout, timeoutResetKey, shouldShow);
   const isVisible = shouldShow && !timedOut;
 
   // Handle external currentCardId prop

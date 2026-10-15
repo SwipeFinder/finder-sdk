@@ -189,7 +189,7 @@ export interface NavigationDemoTooltipUIConfig {
 	textSize: number;
 	/** Navigation button tooltip background color - default is '#FFFFFF' */
 	backgroundColor: string;
-	/** Navigation button tooltip timeout in milliseconds - default is 3000 */
+	/** Navigation button tooltip timeout in milliseconds (0 - no limit, tooltip stays until the first swipe) - default is 0 */
 	timeout: number;
 	/** Navigation button tooltip keep - default is false */
 	keep: boolean;

@@ -2,7 +2,11 @@
   position: absolute;
   transform: translateX(-50%) translateY(-50%);
   left: 50%;
-  max-width: 80%;
+  /* Without an explicit width, an absolutely positioned box at left: 50% shrinks to the remaining
+     50% of the container, wrapping the text into short lines. Size to the content instead. */
+  width: max-content;
+  max-width: 90%;
+  box-sizing: border-box;
   pointer-events: none;
   padding: 10px 15px;
   border-radius: 6px;
