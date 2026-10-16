@@ -318,8 +318,64 @@ function finderAdFailed(target?: Element | string | null): void {
   console.warn('finderAdFailed: could not determine which ad card failed', target);
 }
 
+/** Returns our document's child frame `source` belongs to (itself or an ancestor), if any. */
+function findOwnChildFrame(source: MessageEventSource | null): Window | null {
+  if (!source || !('parent' in source)) return null;
+  let current = source as Window;
+  // Cross-origin frames still expose `parent`, so the chain can be walked without access errors
+  for (let depth = 0; depth < 20 && current !== current.parent; depth++) {
+    if (current.parent === window) return current;
+    current = current.parent;
+  }
+  return null;
+}
+
+/** True if the window belongs to an iframe inside one of the external ad containers. */
+function isFromExternalAd(source: MessageEventSource | null): boolean {
+  const childFrame = findOwnChildFrame(source);
+  if (!childFrame) return false;
+  for (const container of failedAdHandlers.keys()) {
+    for (const iframe of Array.from(container.querySelectorAll('iframe'))) {
+      if (iframe.contentWindow === childFrame) return true;
+    }
+  }
+  return false;
+}
+
+let topMessageRelayInstalled = false;
+
+/**
+ * Some creatives message `window.top` to reach the ad SDK of the snippet (e.g. SeenThis /
+ * Storylines posts its `vertical-ad-init` handshake there). When the finder itself is embedded
+ * in an iframe, top is the host page, the SDK in our frame never hears back and the ad reports
+ * itself unresponsive, so its card gets dropped. If top is same-origin, forward messages coming
+ * from external ad frames to our window, keeping `source` so replies still reach the creative.
+ */
+function installTopMessageRelay(): void {
+  if (topMessageRelayInstalled || window === window.top || !window.top) return;
+  const top = window.top;
+  try {
+    // Throws for a cross-origin top, which can't be listened to
+    void top.document;
+  } catch {
+    return;
+  }
+  topMessageRelayInstalled = true;
+  top.addEventListener('message', (event: MessageEvent) => {
+    if (!isFromExternalAd(event.source)) return;
+    window.dispatchEvent(new MessageEvent('message', {
+      data: event.data,
+      origin: event.origin,
+      lastEventId: event.lastEventId,
+      source: event.source,
+      ports: Array.from(event.ports),
+    }));
+  });
+}
+
 function registerFailedAdHandler(container: HTMLElement, handler: () => void): () => void {
   (window as unknown as { finderAdFailed?: typeof finderAdFailed }).finderAdFailed = finderAdFailed;
+  installTopMessageRelay();
   failedAdHandlers.set(container, handler);
   return () => {
     if (failedAdHandlers.get(container) === handler) failedAdHandlers.delete(container);
