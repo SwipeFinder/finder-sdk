@@ -108,9 +108,21 @@ function whenBandwidthKnown(callback: () => void): () => void {
 }
 
 /**
+ * iPhone Safari has no regular MediaSource, only ManagedMediaSource (iOS 17.1+), which hls.js
+ * picks up. With MMS, WebKit decides when each player may buffer, and with several stacked
+ * players the cards below the first one never start (only the poster is shown).
+ * Native HLS playback is reliable there, so it's used whenever MMS would be the only option.
+ */
+function shouldUseNativeHls(video: HTMLVideoElement): boolean {
+  if (!Hls.isSupported()) return true;
+  const hasRegularMediaSource = typeof window !== 'undefined' && typeof window.MediaSource !== 'undefined';
+  return !hasRegularMediaSource && video.canPlayType('application/vnd.apple.mpegurl') !== '';
+}
+
+/**
  * VideoComponent - Only supports HLS format videos (.m3u8)
  * Uses hls.js where Media Source Extensions are available and falls back to
- * native HLS playback (Safari on older iOS) otherwise.
+ * native HLS playback (iPhone Safari, which only has ManagedMediaSource) otherwise.
  * This is a pure component that receives all configuration via props
  */
 export const VideoWrapper: React.FC<VideoWrapperProps> = ({
@@ -136,7 +148,7 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
     const video = videoRef.current;
     if (!video || !ready || !card.videoUrl) return;
 
-    if (!Hls.isSupported()) {
+    if (shouldUseNativeHls(video)) {
       video.src = card.videoUrl;
       return () => {
         video.removeAttribute('src');
@@ -197,17 +209,17 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
     const hls = hlsRef.current;
     if (!hls || !shouldPreload || loadStartedRef.current) return;
 
-    const start = () => {
+    const start = (urgent = isActive) => {
       if (loadStartedRef.current || hlsRef.current !== hls) return;
       if (!hls.levels.length) {
-        hls.once(Hls.Events.MANIFEST_PARSED, start);
+        hls.once(Hls.Events.MANIFEST_PARSED, () => start(urgent));
         return;
       }
       loadStartedRef.current = true;
       // Without a measurement yet, leave the start rendition to hls.js
       if (sharedBandwidthEstimate !== undefined) {
         hls.bandwidthEstimate = sharedBandwidthEstimate;
-        const budget = isActive ? START_TIME_BUDGET_SECONDS.active : START_TIME_BUDGET_SECONDS.background;
+        const budget = urgent ? START_TIME_BUDGET_SECONDS.active : START_TIME_BUDGET_SECONDS.background;
         hls.startLevel = pickStartLevel(hls, sharedBandwidthEstimate, budget);
       }
       hls.startLoad();
@@ -217,7 +229,42 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
       start();
       return;
     }
-    return whenBandwidthKnown(start);
+
+    // The card underneath starts playing as soon as the card above is swiped away —
+    // don't keep it waiting for a bandwidth measurement then
+    const video = videoRef.current;
+    const startNow = () => start(true);
+    video?.addEventListener('play', startNow);
+    const cancelWait = whenBandwidthKnown(() => start());
+    return () => {
+      video?.removeEventListener('play', startNow);
+      cancelWait();
+    };
+  }, [shouldPreload, isActive, ready]);
+
+  // iPhone Safari ignores preload="auto" for native HLS and only loads metadata. Briefly playing
+  // the card underneath (muted) makes it buffer the first segment, so it starts instantly once
+  // the card above is swiped away. Skipped if the feed has already started its playback meanwhile.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !ready || hlsRef.current || isActive || !shouldPreload || !video.paused) return;
+    if (video.dataset.sfWarmedUp) return;
+
+    video.dataset.sfWarmedUp = '1';
+    video.dataset.sfWarmup = '1';
+    video.muted = true;
+    const stopWarmup = () => {
+      if (video.dataset.sfWarmup && !isActiveRef.current) video.pause();
+      delete video.dataset.sfWarmup;
+    };
+    video.addEventListener('playing', stopWarmup, { once: true });
+    video.play().catch(() => {
+      delete video.dataset.sfWarmup;
+    });
+    return () => {
+      video.removeEventListener('playing', stopWarmup);
+      delete video.dataset.sfWarmup;
+    };
   }, [shouldPreload, isActive, ready]);
 
   // The active card buffers further ahead; the one underneath only a few seconds
@@ -251,7 +298,7 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
       if (isMuted) {
         // Muting is always safe
         videoRef.current.muted = true;
-      } else if (!videoRef.current.paused) {
+      } else if (!videoRef.current.paused && !videoRef.current.dataset.sfWarmup) {
         // Only unmute if video is already playing
         videoRef.current.muted = false;
       }
@@ -266,7 +313,8 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
     if (!video || !ready) return;
 
     const handlePlaying = () => {
-      if (!isMuted && video.muted) {
+      // The card underneath is only warming up its buffer and stays silent
+      if (!isMuted && video.muted && !video.dataset.sfWarmup) {
         video.muted = false;
       }
     };

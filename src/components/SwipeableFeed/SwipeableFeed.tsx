@@ -91,6 +91,9 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   const [tutorialXOffset, setTutorialXOffset] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  // Video elements of mounted video cards, by card id
+  const videoElementsRef = useRef<Map<string, HTMLVideoElement>>(new Map());
+
   const isMutedRef = useRef(isMuted);
   useEffect(() => {
     isMutedRef.current = isMuted;
@@ -105,6 +108,14 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   // Never call video.load() here — it would tear down the hls.js MediaSource.
   const setupVideoPlayback = useCallback((video: HTMLVideoElement | null) => {
     if (!video) return;
+
+    // Ends a buffer warm-up of the card underneath (see VideoWrapper) — this is the real playback
+    delete video.dataset.sfWarmup;
+    // Already started while the card above was being swiped away
+    if (!video.paused) {
+      video.muted = isMutedRef.current;
+      return;
+    }
 
     let retryCount = 0;
     const maxRetries = 3;
@@ -176,6 +187,17 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     // Call user callback (skip for ad cards)
     if (!isAdCard(currentCard)) {
       onCardSwiped?.(currentCard, direction);
+    }
+
+    // Hand playback over to the next card right away, so its video is already running
+    // while the swipe animation reveals it (and on iOS this still happens within the user gesture)
+    const outgoingVideo = currentCard.id ? videoElementsRef.current.get(currentCard.id) : undefined;
+    outgoingVideo?.pause();
+    if (currentCard.id) videoElementsRef.current.delete(currentCard.id);
+    const upcomingCard = cards[currentCardIndex + 1];
+    const upcomingVideo = upcomingCard?.id ? videoElementsRef.current.get(upcomingCard.id) : undefined;
+    if (upcomingVideo?.isConnected) {
+      setupVideoPlayback(upcomingVideo);
     }
 
     // Set swipe direction to trigger animation in SwipeableCard
@@ -288,8 +310,11 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   // Handle video ready callback - just for preloading, don't play yet
   const handleVideoReady = useCallback((element: HTMLVideoElement | null, cardId?: string) => {
     // Video is ready, but don't play yet - just let it preload
-    // Playback will be triggered by handlePlayRequested when card becomes active
+    // Playback is started by handleSwipe (when the card above leaves) or handlePlayRequested
     // Mark card as ready
+    if (cardId && element) {
+      videoElementsRef.current.set(cardId, element);
+    }
     if (cardId) {
       markCardReady(cardId);
     }
