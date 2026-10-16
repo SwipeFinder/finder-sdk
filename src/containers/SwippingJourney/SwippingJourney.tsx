@@ -13,6 +13,7 @@ import { Card } from '../../types/card';
 import { Location } from '../../types/location';
 import { FinderUIConfig } from '../../types/FeedUIConfig';
 import { useData } from '../../contexts/DataContext';
+import { useMonitoring } from '../../contexts/MonitoringContext';
 import { GOOGLE_MAPS_API_KEY } from '../../components/views/mapConfig';
 import styles from './SwippingJourney.module.css';
 
@@ -21,7 +22,10 @@ export interface SwippingJourneyProps {
   summaryEnabled?: boolean;
   /** Finder UI configuration */
   finderUiConfig?: FinderUIConfig;
-  /** Callback when a card in summary is clicked */
+  /**
+   * Callback when a card in summary is clicked. When omitted, the card's URL
+   * (or its `window.clickTag{position}` override) is opened in a new tab.
+   */
   onSummaryCardClick?: (
     cardId: string | undefined,
     cardUrl: string | undefined,
@@ -55,6 +59,7 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
   onFilterChange,
 }) => {
   const { finder, finderId, cards, locations } = useData();
+  const { sendClickEvent } = useMonitoring();
 
   const finderOverride = finderUiConfig ?? finder;
   const showMapTab = (finderOverride?.map?.enabled ?? true) && !!GOOGLE_MAPS_API_KEY;
@@ -125,6 +130,27 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
       openDetail(card, locations.find((loc) => loc.cardId === card.id) ?? null);
     },
     [locations, openDetail]
+  );
+
+  // Track the click and open the card's URL from the summary, unless the host app handles it
+  const handleSummaryCardClick = useCallback(
+    (cardId: string | undefined, cardUrl: string | undefined, cardPosition: number | undefined) => {
+      if (cardId) sendClickEvent(cardId);
+
+      if (onSummaryCardClick) {
+        onSummaryCardClick(cardId, cardUrl, cardPosition);
+        return;
+      }
+
+      const clickTag = cardPosition
+        ? (window as unknown as Record<string, unknown>)[`clickTag${cardPosition}`]
+        : undefined;
+      const url = typeof clickTag === 'string' && clickTag ? clickTag : cardUrl;
+      if (url) {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    },
+    [onSummaryCardClick, sendClickEvent]
   );
 
   // Open the card detail view for a card selected in Search's results list
@@ -202,7 +228,7 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
           <FeedView
             summaryEnabled={summaryEnabled}
             finderUiConfig={finderOverride}
-            onSummaryCardClick={onSummaryCardClick}
+            onSummaryCardClick={handleSummaryCardClick}
             onSummaryShareClick={onSummaryShareClick}
             onAllCardsSwiped={onAllCardsSwiped}
             onUrlButtonClick={handleUrlButtonClick}

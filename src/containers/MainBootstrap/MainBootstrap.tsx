@@ -41,6 +41,7 @@ export const MainBootstrap: React.FC<MainBootstrapProps> = ({
   className = '',
   collectEvents = true,
   disableAds = false,
+  ...journeyProps
 }) => {
   const resolvedMonitorService = monitorService ?? new MonitorService(monitorUrl);
   return (
@@ -54,7 +55,7 @@ export const MainBootstrap: React.FC<MainBootstrapProps> = ({
        collectEvents={collectEvents}
        disableAds={disableAds}
       >
-        <SwippingJourney />
+        <SwippingJourney {...journeyProps} />
       </AppProviders>
     </div>
   );
