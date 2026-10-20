@@ -119,6 +119,14 @@ function shouldUseNativeHls(video: HTMLVideoElement): boolean {
   return !hasRegularMediaSource && video.canPlayType('application/vnd.apple.mpegurl') !== '';
 }
 
+// iPhone Safari suspends the media session of a native HLS player that was paused while
+// loading (which the warm-up below does on purpose) and can refuse to start one of several
+// stacked players. Playback then stops at the end of the buffered range — or never starts —
+// and play() alone doesn't resume it. Reloading the source at the current position does.
+// How long a stall ('waiting'/'stalled' with no progress) may last before reloading:
+const NATIVE_STALL_RECOVERY_DELAY_MS = 1500;
+const NATIVE_STALL_RECOVERY_MAX_ATTEMPTS = 3;
+
 /**
  * VideoComponent - Only supports HLS format videos (.m3u8)
  * Uses hls.js where Media Source Extensions are available and falls back to
@@ -149,8 +157,11 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
     if (!video || !ready || !card.videoUrl) return;
 
     if (shouldUseNativeHls(video)) {
+      // Marks the element for the native-HLS stall recovery effect below
+      video.dataset.sfNativeHls = '1';
       video.src = card.videoUrl;
       return () => {
+        delete video.dataset.sfNativeHls;
         video.removeAttribute('src');
         video.load();
       };
@@ -266,6 +277,74 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
       delete video.dataset.sfWarmup;
     };
   }, [shouldPreload, isActive, ready]);
+
+  // Native HLS (iPhone) stall recovery — see NATIVE_STALL_RECOVERY_DELAY_MS above.
+  // Only watches the active card; hls.js playback has its own error recovery.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !ready || !isActive || !video.dataset.sfNativeHls) return;
+
+    let attempts = 0;
+    let timer: number | undefined;
+
+    const hasDataAhead = () => {
+      for (let i = 0; i < video.buffered.length; i++) {
+        if (video.currentTime >= video.buffered.start(i) && video.currentTime < video.buffered.end(i) - 0.5) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    const recover = () => {
+      timer = undefined;
+      if (video.paused || hasDataAhead() || attempts >= NATIVE_STALL_RECOVERY_MAX_ATTEMPTS) return;
+      attempts++;
+      const position = video.currentTime;
+      video.addEventListener(
+        'loadedmetadata',
+        () => {
+          if (position > 0) video.currentTime = position;
+          video.play().catch(() => {
+            // Unmuted play() without a fresh gesture can be rejected — better muted than frozen
+            video.muted = true;
+            video.play().catch(() => {});
+          });
+        },
+        { once: true }
+      );
+      // Drops the suspended session and starts a fresh one
+      video.load();
+    };
+
+    const schedule = () => {
+      if (timer === undefined) timer = window.setTimeout(recover, NATIVE_STALL_RECOVERY_DELAY_MS);
+    };
+    const cancel = () => {
+      if (timer !== undefined) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
+    };
+
+    video.addEventListener('waiting', schedule);
+    video.addEventListener('stalled', schedule);
+    video.addEventListener('error', schedule);
+    video.addEventListener('playing', cancel);
+    video.addEventListener('timeupdate', cancel);
+    // The stall may predate this effect (e.g. play() was issued during the swipe gesture,
+    // before the card became active) — in that case no further event will fire, so check now
+    if (!video.paused && !hasDataAhead()) schedule();
+
+    return () => {
+      cancel();
+      video.removeEventListener('waiting', schedule);
+      video.removeEventListener('stalled', schedule);
+      video.removeEventListener('error', schedule);
+      video.removeEventListener('playing', cancel);
+      video.removeEventListener('timeupdate', cancel);
+    };
+  }, [isActive, ready]);
 
   // The active card buffers further ahead; the one underneath only a few seconds
   useEffect(() => {
