@@ -88,6 +88,11 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
 }) => {
   const [swipeDirection, setSwipeDirection] = useState<'left' | 'right' | 'up' | 'down' | null>(null);
   const [isCardReady, setIsCardReady] = useState<Record<number, boolean>>({});
+  // Mirror of isCardReady for polling inside timeouts without stale closures
+  const isCardReadyRef = useRef(isCardReady);
+  useEffect(() => {
+    isCardReadyRef.current = isCardReady;
+  }, [isCardReady]);
   const [tutorialXOffset, setTutorialXOffset] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -205,44 +210,42 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     setTimeout(() => {
       const nextIndex = currentCardIndex + 1;
 
-      // Clear swipe direction
-      setSwipeDirection(null);
-
       // Check if we've reached the end
       if (nextIndex >= cards.length) {
+        setSwipeDirection(null);
         setIsAnimating(false);
         setNoMoreCards(true);
         onAllCardsSwiped?.();
         return;
       }
 
-      // Check if next card is ready before making it active
-      const nextCard = cards[nextIndex];
-      const isNextCardReady = nextCard ? (isCardReady[nextIndex] ?? false) : true;
-
-      // If card is not ready yet, wait for it to be ready (with timeout)
-      if (!isNextCardReady && nextCard) {
-        // Wait for card to be ready (with timeout)
-        const checkReady = (attempts: number = 0) => {
-          if (attempts > 20) {
-            // Timeout after 2 seconds (20 * 100ms), proceed anyway to prevent blocking
-            setIsAnimating(false);
-            setCurrentCardIndex(nextIndex);
-            return;
-          }
-
-          const ready = isCardReady[nextIndex] ?? false;
-          if (ready) {
-            setIsAnimating(false);
-            setCurrentCardIndex(nextIndex);
-          } else {
-            setTimeout(() => checkReady(attempts + 1), 100);
-          }
-        };
-        checkReady();
-      } else {
+      // Advance to the next card. The swipe direction is cleared in the same
+      // render as the index change so the flown-out card unmounts without ever
+      // snapping back to the center (which caused a visible flash).
+      const advance = () => {
+        setSwipeDirection(null);
         setIsAnimating(false);
         setCurrentCardIndex(nextIndex);
+      };
+
+      // If the next card is not ready yet, wait for it (with timeout). Read the
+      // readiness through a ref — the state captured by this closure goes stale.
+      const checkReady = (attempts: number = 0) => {
+        const ready = isCardReadyRef.current[nextIndex] ?? false;
+        if (ready || attempts > 20) {
+          // After 2s (20 * 100ms) proceed anyway to prevent blocking
+          advance();
+          return;
+        }
+        setTimeout(() => checkReady(attempts + 1), 100);
+      };
+
+      const nextCard = cards[nextIndex];
+      const isNextCardReady = nextCard ? (isCardReadyRef.current[nextIndex] ?? false) : true;
+      if (!isNextCardReady && nextCard) {
+        checkReady();
+      } else {
+        advance();
       }
 
       // Start impression tracking for next card (after it becomes active, skip for ad cards)
@@ -269,7 +272,6 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     onCardSwiped,
     onAllCardsSwiped,
     setupVideoPlayback,
-    isCardReady,
     setNoMoreCards,
     finishTutorial,
   ]);

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 // UMD build: the only one that bundles the transmuxing Web Worker (hls.mjs runs it on the main thread)
 import Hls from 'hls.js/dist/hls.js';
 import { VideoCard as VideoCardType } from '../../../types/card';
@@ -40,6 +40,18 @@ function shouldUseNativeHls(video: HTMLVideoElement): boolean {
   return video.canPlayType('application/vnd.apple.mpegurl') !== '';
 }
 
+// Same check as shouldUseNativeHls, usable before the <video> element exists
+// (needed to pick the right `preload` strategy at render time).
+const IS_NATIVE_HLS_DEVICE = (() => {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+  if (typeof window.MediaSource !== 'undefined' && Hls.isSupported()) return false;
+  try {
+    return document.createElement('video').canPlayType('application/vnd.apple.mpegurl') !== '';
+  } catch {
+    return false;
+  }
+})();
+
 /**
  * VideoComponent - Only supports HLS format videos (.m3u8)
  * Uses hls.js where regular Media Source Extensions are available and falls back to
@@ -59,6 +71,16 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const shouldPreload = stackPosition <= MAX_PRELOAD_STACK_POSITION;
+  // Shown until the video has actually presented a frame; prevents the white
+  // card flash on iPhone, where a preloaded paused <video> often paints nothing.
+  const [posterVisible, setPosterVisible] = useState(true);
+
+  // iPhone Safari throttles pages with several buffering videos, which makes the
+  // active one stall mid-playback. Let only the active card buffer aggressively;
+  // the next card just fetches metadata (the poster overlay covers it visually).
+  const preload = IS_NATIVE_HLS_DEVICE
+    ? (isActive ? 'auto' : shouldPreload ? 'metadata' : 'none')
+    : (shouldPreload ? 'auto' : 'none');
 
   // Attach the HLS source. Must be declared before the play effect so the
   // video already has a source when playback is requested.
@@ -104,6 +126,66 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
       hlsRef.current = null;
     };
   }, [ready, card.videoUrl]);
+
+  // Hide the poster overlay once the video is really rendering frames.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !ready) return;
+
+    setPosterVisible(true);
+    const hide = () => setPosterVisible(false);
+    const onTimeUpdate = () => {
+      if (video.currentTime > 0.01) hide();
+    };
+    video.addEventListener('playing', hide);
+    video.addEventListener('timeupdate', onTimeUpdate);
+    return () => {
+      video.removeEventListener('playing', hide);
+      video.removeEventListener('timeupdate', onTimeUpdate);
+    };
+  }, [ready, card.videoUrl]);
+
+  // Native HLS (iPhone Safari) stall watchdog: hls.js has its own gap controller,
+  // but native playback can silently freeze mid-stream. If the active video is
+  // supposed to be playing and currentTime stops advancing, nudge it forward
+  // within the buffered range and call play() again.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !ready || !isActive || !IS_NATIVE_HLS_DEVICE) return;
+
+    let lastTime = -1;
+    let stalledTicks = 0;
+    const interval = window.setInterval(() => {
+      if (video.paused || video.seeking || video.ended) {
+        lastTime = video.currentTime;
+        stalledTicks = 0;
+        return;
+      }
+      if (video.currentTime === lastTime) {
+        stalledTicks++;
+        if (stalledTicks >= 2) {
+          stalledTicks = 0;
+          try {
+            const { buffered } = video;
+            for (let i = 0; i < buffered.length; i++) {
+              if (video.currentTime >= buffered.start(i) && video.currentTime < buffered.end(i) - 0.1) {
+                video.currentTime = video.currentTime + 0.1;
+                break;
+              }
+            }
+          } catch {
+            // buffered ranges may be temporarily unavailable — just retry play()
+          }
+          video.play().catch(() => {});
+        }
+      } else {
+        stalledTicks = 0;
+      }
+      lastTime = video.currentTime;
+    }, 1500);
+
+    return () => window.clearInterval(interval);
+  }, [ready, isActive, card.videoUrl]);
 
   // Notify parent when video element is ready
   useEffect(() => {
@@ -165,9 +247,18 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
             muted
             loop
             playsInline
-            preload={shouldPreload ? 'auto' : 'none'}
+            preload={preload}
             {...(card.videoThumbnail ? { poster: card.videoThumbnail } : {})}
           />
+          {card.videoThumbnail && (
+            <img
+              src={card.videoThumbnail}
+              alt=""
+              aria-hidden="true"
+              className={`${styles.posterOverlay} ${posterVisible ? '' : styles.posterOverlayHidden}`.trim()}
+              draggable={false}
+            />
+          )}
         </div>
       )}
     </>
