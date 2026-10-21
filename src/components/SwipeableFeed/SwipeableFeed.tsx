@@ -109,8 +109,6 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   const setupVideoPlayback = useCallback((video: HTMLVideoElement | null) => {
     if (!video) return;
 
-    // Ends a buffer warm-up of the card underneath (see VideoWrapper) — this is the real playback
-    delete video.dataset.sfWarmup;
     // Already started while the card above was being swiped away
     if (!video.paused) {
       video.muted = isMutedRef.current;
