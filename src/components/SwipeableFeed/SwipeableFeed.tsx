@@ -14,6 +14,14 @@ import styles from './SwipeableFeed.module.css';
 import { SwipeDirection } from '../../types/swipe';
 import { FinderUIConfig } from '../../types/FeedUIConfig';
 import { isAdCard } from '../../guards/cardType.guard';
+import {
+  CAN_UNMUTE_PROGRAMMATICALLY,
+  getActiveVideo,
+  notifyForcedMute,
+  pauseVideo,
+  playVideo,
+  setActiveVideo,
+} from '../../utils/mediaPlayback';
 
 export type ButtonStyle = 'vertical-emojis' | 'side-emojis' | 'side-arrows' | 'none';
 
@@ -102,7 +110,21 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   const isMutedRef = useRef(isMuted);
   useEffect(() => {
     isMutedRef.current = isMuted;
+    // iOS: unmuting only works from the volume button (gesture); if the state was
+    // unmuted any other way, the active video stays muted — reflect that in the UI.
+    if (!CAN_UNMUTE_PROGRAMMATICALLY && !isMuted && getActiveVideo()?.muted) {
+      isMutedRef.current = true;
+      notifyForcedMute();
+    }
   }, [isMuted]);
+
+  // Keep the shared "active video" (used by the volume button) pointing at the current card
+  useEffect(() => {
+    const card = cards[currentCardIndex];
+    const video = card?.id ? videoElementsRef.current.get(card.id) : undefined;
+    setActiveVideo(video ?? null);
+  }, [cards, currentCardIndex]);
+  useEffect(() => () => setActiveVideo(null), []);
 
   const finishTutorial = useCallback(() => {
     setTutorialXOffset(0);
@@ -113,10 +135,22 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   // Never call video.load() here — it would tear down the hls.js MediaSource.
   const setupVideoPlayback = useCallback((video: HTMLVideoElement | null) => {
     if (!video) return;
+    setActiveVideo(video);
+
+    // iOS: already playing with sound enabled by the volume button (user gesture) — keep it
+    if (!CAN_UNMUTE_PROGRAMMATICALLY && !video.paused && !video.muted) return;
+
+    // iOS WebKit: unmuting outside a user gesture pauses the video / rejects play(),
+    // so the new card plays muted there and the mute state (icon) is updated accordingly.
+    if (!CAN_UNMUTE_PROGRAMMATICALLY && !isMutedRef.current) {
+      isMutedRef.current = true;
+      notifyForcedMute();
+    }
 
     // Already started while the card above was being swiped away
     if (!video.paused) {
-      video.muted = isMutedRef.current;
+      if (CAN_UNMUTE_PROGRAMMATICALLY) video.muted = isMutedRef.current;
+      else video.muted = true;
       return;
     }
 
@@ -125,14 +159,22 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
 
     const attemptPlay = async () => {
       try {
-        // Start muted (browser autoplay policy), restore user preference once playing
+        // Start muted (browser autoplay policy)
         video.muted = true;
         video.setAttribute('muted', '');
-        await video.play();
-        video.muted = isMutedRef.current;
+        await playVideo(video);
+        // Restore the user's preference where the platform allows unmuting without a gesture
+        if (CAN_UNMUTE_PROGRAMMATICALLY) video.muted = isMutedRef.current;
       } catch (error) {
         // AbortError means the card was swiped/unmounted meanwhile — nothing to retry
         if ((error as DOMException)?.name === 'AbortError' || !video.isConnected) return;
+        if ((error as DOMException)?.name === 'NotAllowedError') {
+          video.muted = true;
+          if (!isMutedRef.current) {
+            isMutedRef.current = true;
+            notifyForcedMute();
+          }
+        }
         if (retryCount < maxRetries) {
           retryCount++;
           setTimeout(attemptPlay, 250 * retryCount);
@@ -195,12 +237,14 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     // Hand playback over to the next card right away, so its video is already running
     // while the swipe animation reveals it (and on iOS this still happens within the user gesture)
     const outgoingVideo = currentCard.id ? videoElementsRef.current.get(currentCard.id) : undefined;
-    outgoingVideo?.pause();
+    if (outgoingVideo) pauseVideo(outgoingVideo);
     if (currentCard.id) videoElementsRef.current.delete(currentCard.id);
     const upcomingCard = cards[currentCardIndex + 1];
     const upcomingVideo = upcomingCard?.id ? videoElementsRef.current.get(upcomingCard.id) : undefined;
     if (upcomingVideo?.isConnected) {
       setupVideoPlayback(upcomingVideo);
+    } else {
+      setActiveVideo(null);
     }
 
     // Set swipe direction to trigger animation in SwipeableCard

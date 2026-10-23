@@ -3,6 +3,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js/dist/hls.js';
 import { VideoCard as VideoCardType } from '../../../types/card';
 import styles from './VideoWrapper.module.css';
+import {
+  CAN_UNMUTE_PROGRAMMATICALLY,
+  isPauseRequested,
+  isPlayPending,
+  playVideo,
+  resumeMuted,
+} from '../../../utils/mediaPlayback';
 
 export interface VideoWrapperProps {
   card: VideoCardType;
@@ -156,7 +163,17 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
     let lastTime = -1;
     let stalledTicks = 0;
     const interval = window.setInterval(() => {
-      if (video.paused || video.seeking || video.ended) {
+      if (video.paused) {
+        // Paused by the browser (not by the app) while active — resume, muted if needed
+        if (!isPauseRequested(video) && !isPlayPending(video) && !video.ended && !document.hidden) {
+          if (video.muted) playVideo(video).catch(() => {});
+          else resumeMuted(video);
+        }
+        lastTime = video.currentTime;
+        stalledTicks = 0;
+        return;
+      }
+      if (video.seeking || video.ended) {
         lastTime = video.currentTime;
         stalledTicks = 0;
         return;
@@ -203,26 +220,27 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActive, ready]); // Only depend on isActive and ready, not onPlayRequested to avoid infinite loops
 
-  // Update video properties when props change
-  // Only unmute after video is already playing to avoid breaking autoplay policy
+  // Update video properties when props change.
+  // Muting is always safe. Unmuting is only done here where the platform allows it outside
+  // a user gesture (iOS pauses the video otherwise; there the volume button unmutes the
+  // active video synchronously) and never while play() is in flight (it would be rejected).
   useEffect(() => {
-    if (videoRef.current && ready) {
+    const video = videoRef.current;
+    if (video && ready) {
       if (isMuted) {
-        // Muting is always safe
-        videoRef.current.muted = true;
-      } else if (!videoRef.current.paused) {
-        // Only unmute if video is already playing
-        videoRef.current.muted = false;
+        video.muted = true;
+      } else if (CAN_UNMUTE_PROGRAMMATICALLY && !video.paused && !isPlayPending(video)) {
+        video.muted = false;
       }
-      if (videoRef.current.volume !== undefined) {
-        videoRef.current.volume = volume;
+      if (video.volume !== undefined) {
+        video.volume = volume;
       }
     }
   }, [isMuted, volume, ready]);
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !ready) return;
+    if (!video || !ready || !CAN_UNMUTE_PROGRAMMATICALLY) return;
 
     const handlePlaying = () => {
       if (!isMuted && video.muted) {
@@ -235,6 +253,23 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
       video.removeEventListener('playing', handlePlaying);
     };
   }, [isMuted, ready]);
+
+  // Recovery: if the browser pauses the active, unmuted video on its own (iOS does so when
+  // it was unmuted without a user gesture), resume it muted instead of leaving it frozen.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !ready || !isActive) return;
+
+    const handlePause = () => {
+      if (isPauseRequested(video) || video.ended || video.muted || document.hidden) return;
+      resumeMuted(video);
+    };
+
+    video.addEventListener('pause', handlePause);
+    return () => {
+      video.removeEventListener('pause', handlePause);
+    };
+  }, [ready, isActive, card.videoUrl]);
 
   return (
     <>

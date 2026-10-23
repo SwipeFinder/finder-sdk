@@ -2,6 +2,12 @@ import React, { createContext, useContext, useState, useCallback, useEffect, use
 import { Card } from '../types/card';
 import { useData } from './DataContext';
 import { isAdCard } from '../guards/cardType.guard';
+import {
+  CAN_UNMUTE_PROGRAMMATICALLY,
+  getActiveVideo,
+  onForcedMute,
+  playVideo,
+} from '../utils/mediaPlayback';
 
 type SwipeDirection = 'left' | 'right' | 'up' | 'down';
 type SwipeHistoryEntry = {
@@ -82,7 +88,19 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
     }
   }, [isInitiallyLoaded, finder]);
 
+  const isMutedRef = useRef<boolean>(isMuted);
+  useEffect(() => { isMutedRef.current = isMuted; }, [isMuted]);
+
+  // Playback had to fall back to muted (e.g. iOS blocked unmuted playback) — keep the icon in sync
+  useEffect(() => onForcedMute(() => {
+    isMutedRef.current = true;
+    setIsMuted(true);
+  }), []);
+
+  // Auto-unmute after the first swipe. Not on iOS WebKit: unmuting outside a user gesture
+  // makes it pause the video (or reject play()), so there sound is only enabled via the volume button.
   useEffect(() => {
+    if (!CAN_UNMUTE_PROGRAMMATICALLY) return;
     if (currentCardIndex > 0 && isInitialMute && isMuted) {
       setIsMuted(false);
       setIsInitialMute(false);
@@ -133,7 +151,15 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
    */
   const toggleMute = useCallback((): void => {
     setIsInitialMute(false);
-    setIsMuted(prev => !prev);
+    const nextMuted = !isMutedRef.current;
+    isMutedRef.current = nextMuted;
+    // Apply synchronously within the user gesture (required by iOS WebKit to unmute)
+    const video = getActiveVideo();
+    if (video) {
+      video.muted = nextMuted;
+      if (!nextMuted && video.paused) playVideo(video).catch(() => {});
+    }
+    setIsMuted(nextMuted);
   }, []);
 
   /**
