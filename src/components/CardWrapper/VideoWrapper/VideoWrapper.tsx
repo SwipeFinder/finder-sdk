@@ -9,6 +9,7 @@ import {
   getActiveVideo,
   isPauseRequested,
   isPlayPending,
+  isWarmingUp,
   playVideo,
   resumeMuted,
   startWarmup,
@@ -43,6 +44,9 @@ const MAX_PRELOAD_STACK_POSITION = 1;
 const WARMUP_START_DELAY_MS = 300;
 // Max time the warm-up waits for the active video to start, so it doesn't compete with it
 const WARMUP_WAIT_FOR_ACTIVE_MS = 3000;
+// While warming up, the playhead is held near the start (rewound once it passes this point),
+// so the buffer covers the beginning of the video and activation can rewind to 0 instantly.
+const WARMUP_HOLD_SECONDS = 1;
 
 /**
  * iPhone Safari has no regular MediaSource, only ManagedMediaSource (iOS 17.1+), which hls.js
@@ -186,14 +190,29 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
     let waitTimeout: number | undefined;
     let activeVideo: HTMLVideoElement | null = null;
 
+    // Keep the warming video at the beginning: rewinding within the buffered first
+    // second is cheap, keeps WebKit's media session alive (a paused native HLS player
+    // gets suspended) and — crucially — keeps the buffer at the START of the video.
+    // Letting it play freely meant the activation rewind to 0 landed outside the
+    // buffer: audio restarted at once, video hung on a frame and ABR dropped quality.
+    const holdAtStart = () => {
+      if (!isWarmingUp(video)) {
+        video.removeEventListener('timeupdate', holdAtStart);
+        return;
+      }
+      if (video.currentTime > WARMUP_HOLD_SECONDS) video.currentTime = 0;
+    };
+
     const warmUp = () => {
       cleanupWait();
       if (cancelled || !video.paused || !video.isConnected) return;
       warmedUpUrlRef.current = card.videoUrl;
       video.muted = true;
       startWarmup(video);
+      video.addEventListener('timeupdate', holdAtStart);
       playVideo(video).catch(() => {
         endWarmup(video);
+        video.removeEventListener('timeupdate', holdAtStart);
         warmedUpUrlRef.current = null;
       });
     };
@@ -220,6 +239,7 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
       cancelled = true;
       window.clearTimeout(startTimeout);
       cleanupWait();
+      video.removeEventListener('timeupdate', holdAtStart);
       // The warm-up flag is NOT cleared here: when this cleanup runs because the card
       // became active, the feed must still see the flag to rewind the video to 0.
     };
