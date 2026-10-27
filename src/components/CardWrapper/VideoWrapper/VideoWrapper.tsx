@@ -9,12 +9,11 @@ import {
   getActiveVideo,
   isPauseRequested,
   isPlayPending,
-  isWarmingUp,
-  pauseVideo,
   playVideo,
   resumeMuted,
   startWarmup,
 } from '../../../utils/mediaPlayback';
+import { getReorderedMasterPlaylist, pickStartLevel } from '../../../utils/hlsStartQuality';
 
 export interface VideoWrapperProps {
   card: VideoCardType;
@@ -105,19 +104,47 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
     const video = videoRef.current;
     if (!video || !ready || !card.videoUrl) return;
 
-    // iPhone Safari: plain native playback, driven only by the `preload`
-    // attribute and play()/pause() — no extra buffering tricks (they caused
-    // WebKit to suspend the media session and stall playback)
+    // iPhone Safari: native playback. The master playlist is fetched and reordered
+    // so playback starts directly on the preferred (720p) rendition — Safari always
+    // starts on the first listed variant, and Bunny lists 480p first. Served from a
+    // blob: URL; any problem with it falls back to the original master URL.
     if (shouldUseNativeHls(video)) {
-      video.src = card.videoUrl;
+      let disposed = false;
+      let objectUrl: string | null = null;
+      const useMasterUrl = () => {
+        if (!disposed) video.src = card.videoUrl;
+      };
+      getReorderedMasterPlaylist(card.videoUrl).then(playlist => {
+        if (disposed) return;
+        if (!playlist) {
+          useMasterUrl();
+          return;
+        }
+        objectUrl = URL.createObjectURL(new Blob([playlist], { type: 'application/vnd.apple.mpegurl' }));
+        video.src = objectUrl;
+        video.addEventListener('error', useMasterUrl, { once: true });
+      });
       return () => {
+        disposed = true;
+        video.removeEventListener('error', useMasterUrl);
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
         video.removeAttribute('src');
         video.load();
       };
     }
 
-    const hls = new Hls({ enableWorker: true });
+    const hls = new Hls({
+      enableWorker: true,
+      // Loading starts below, once the start level (720p) is known from the manifest
+      autoStartLoad: false,
+    });
     hlsRef.current = hls;
+
+    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      const startLevel = pickStartLevel(hls.levels);
+      if (startLevel >= 0) hls.startLevel = startLevel;
+      hls.startLoad();
+    });
 
     hls.on(Hls.Events.ERROR, (_event, data) => {
       if (!data.fatal) return;
@@ -144,11 +171,11 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
     };
   }, [ready, card.videoUrl]);
 
-  // iPhone Safari ignores preload="auto" for native HLS and only fetches metadata, so after
-  // a swipe the next video still has to download its playlist and first segment — a visible
-  // delay on every card. Briefly playing the card underneath (muted) makes it buffer the start;
-  // it's paused as soon as it plays. If the feed starts its playback meanwhile (the card above
-  // is swiped away), it takes over via endWarmup() and the video keeps playing.
+  // iPhone Safari ignores preload="auto" for native HLS and only fetches metadata — and a
+  // paused native HLS player gets its media session suspended by WebKit, so pausing after
+  // a short warm-up still left a delay on activation. Instead the card underneath starts
+  // playing muted and KEEPS playing, hidden behind the poster overlay (TikTok-style).
+  // On activation the feed takes over (endWarmup) and rewinds it to the start.
   const warmedUpUrlRef = useRef<string | null>(null);
   useEffect(() => {
     const video = videoRef.current;
@@ -159,22 +186,15 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
     let waitTimeout: number | undefined;
     let activeVideo: HTMLVideoElement | null = null;
 
-    const stopWarmup = () => {
-      if (!isWarmingUp(video)) return;
-      endWarmup(video);
-      pauseVideo(video);
-    };
-
     const warmUp = () => {
       cleanupWait();
       if (cancelled || !video.paused || !video.isConnected) return;
       warmedUpUrlRef.current = card.videoUrl;
       video.muted = true;
       startWarmup(video);
-      video.addEventListener('playing', stopWarmup, { once: true });
       playVideo(video).catch(() => {
         endWarmup(video);
-        video.removeEventListener('playing', stopWarmup);
+        warmedUpUrlRef.current = null;
       });
     };
 
@@ -200,18 +220,20 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
       cancelled = true;
       window.clearTimeout(startTimeout);
       cleanupWait();
-      video.removeEventListener('playing', stopWarmup);
-      // Not paused here: when the card becomes active the feed already owns its playback
-      endWarmup(video);
+      // The warm-up flag is NOT cleared here: when this cleanup runs because the card
+      // became active, the feed must still see the flag to rewind the video to 0.
     };
   }, [ready, isActive, shouldPreload, card.videoUrl]);
 
-  // Hide the poster overlay once the video is really rendering frames.
+  // Hide the poster overlay once the video is really rendering frames — but only on
+  // the active card: warm-up playback of the card underneath stays hidden behind it.
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !ready) return;
 
     setPosterVisible(true);
+    if (!isActive) return;
+
     const hide = () => setPosterVisible(false);
     const onTimeUpdate = () => {
       if (video.currentTime > 0.01) hide();
@@ -222,7 +244,7 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
       video.removeEventListener('playing', hide);
       video.removeEventListener('timeupdate', onTimeUpdate);
     };
-  }, [ready, card.videoUrl]);
+  }, [ready, isActive, card.videoUrl]);
 
   // Native HLS (iPhone Safari) stall watchdog: hls.js has its own gap controller,
   // but native playback can silently freeze mid-stream. If the active video is

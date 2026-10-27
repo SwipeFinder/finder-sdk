@@ -18,6 +18,7 @@ import {
   CAN_UNMUTE_PROGRAMMATICALLY,
   endWarmup,
   getActiveVideo,
+  isWarmingUp,
   notifyForcedMute,
   pauseVideo,
   playVideo,
@@ -137,8 +138,17 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   const setupVideoPlayback = useCallback((video: HTMLVideoElement | null) => {
     if (!video) return;
     setActiveVideo(video);
-    // Take over a warm-up still in progress (iOS), so it doesn't pause the video once it plays
+    // Take over a warm-up (iOS): the card underneath has been playing muted behind
+    // its poster to keep buffering — rewind it so the user sees it from the start.
+    const wasWarmingUp = isWarmingUp(video);
     endWarmup(video);
+    if (wasWarmingUp && !video.paused) {
+      try {
+        video.currentTime = 0;
+      } catch {
+        // Not seekable yet — it will simply continue from where the warm-up got to
+      }
+    }
 
     // iOS: already playing with sound enabled by the volume button (user gesture) — keep it
     if (!CAN_UNMUTE_PROGRAMMATICALLY && !video.paused && !video.muted) return;
