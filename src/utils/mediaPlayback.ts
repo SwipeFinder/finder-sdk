@@ -46,6 +46,22 @@ export function isPlayPending(video: HTMLMediaElement): boolean {
   return playPending.has(video);
 }
 
+const warmingUp = new WeakSet<HTMLMediaElement>();
+
+/** Marks a short muted play() of a not-yet-active video, done only to make it buffer */
+export function startWarmup(video: HTMLMediaElement): void {
+  warmingUp.add(video);
+}
+
+/** Ends a warm-up; called by the feed when it takes over playback so the warm-up won't pause it */
+export function endWarmup(video: HTMLMediaElement): void {
+  warmingUp.delete(video);
+}
+
+export function isWarmingUp(video: HTMLMediaElement): boolean {
+  return warmingUp.has(video);
+}
+
 let activeVideo: HTMLVideoElement | null = null;
 
 /** The video of the currently active card, used to unmute it synchronously in gesture handlers */

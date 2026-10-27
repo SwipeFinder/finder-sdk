@@ -5,10 +5,15 @@ import { VideoCard as VideoCardType } from '../../../types/card';
 import styles from './VideoWrapper.module.css';
 import {
   CAN_UNMUTE_PROGRAMMATICALLY,
+  endWarmup,
+  getActiveVideo,
   isPauseRequested,
   isPlayPending,
+  isWarmingUp,
+  pauseVideo,
   playVideo,
   resumeMuted,
+  startWarmup,
 } from '../../../utils/mediaPlayback';
 
 export interface VideoWrapperProps {
@@ -34,6 +39,11 @@ export interface VideoWrapperProps {
 
 // Cards deeper in the stack than this don't preload anything until they move up
 const MAX_PRELOAD_STACK_POSITION = 1;
+// Native HLS warm-up of the card underneath (see the effect in VideoWrapper):
+// short delay so the feed's effects have registered the active video first
+const WARMUP_START_DELAY_MS = 300;
+// Max time the warm-up waits for the active video to start, so it doesn't compete with it
+const WARMUP_WAIT_FOR_ACTIVE_MS = 3000;
 
 /**
  * iPhone Safari has no regular MediaSource, only ManagedMediaSource (iOS 17.1+), which hls.js
@@ -133,6 +143,68 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
       hlsRef.current = null;
     };
   }, [ready, card.videoUrl]);
+
+  // iPhone Safari ignores preload="auto" for native HLS and only fetches metadata, so after
+  // a swipe the next video still has to download its playlist and first segment — a visible
+  // delay on every card. Briefly playing the card underneath (muted) makes it buffer the start;
+  // it's paused as soon as it plays. If the feed starts its playback meanwhile (the card above
+  // is swiped away), it takes over via endWarmup() and the video keeps playing.
+  const warmedUpUrlRef = useRef<string | null>(null);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !ready || !IS_NATIVE_HLS_DEVICE || hlsRef.current) return;
+    if (isActive || !shouldPreload || warmedUpUrlRef.current === card.videoUrl) return;
+
+    let cancelled = false;
+    let waitTimeout: number | undefined;
+    let activeVideo: HTMLVideoElement | null = null;
+
+    const stopWarmup = () => {
+      if (!isWarmingUp(video)) return;
+      endWarmup(video);
+      pauseVideo(video);
+    };
+
+    const warmUp = () => {
+      cleanupWait();
+      if (cancelled || !video.paused || !video.isConnected) return;
+      warmedUpUrlRef.current = card.videoUrl;
+      video.muted = true;
+      startWarmup(video);
+      video.addEventListener('playing', stopWarmup, { once: true });
+      playVideo(video).catch(() => {
+        endWarmup(video);
+        video.removeEventListener('playing', stopWarmup);
+      });
+    };
+
+    function cleanupWait() {
+      window.clearTimeout(waitTimeout);
+      activeVideo?.removeEventListener('playing', warmUp);
+      activeVideo = null;
+    }
+
+    // Don't compete for bandwidth with the active video while it's starting
+    const startTimeout = window.setTimeout(() => {
+      const active = getActiveVideo();
+      if (!active || active === video || active.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+        warmUp();
+        return;
+      }
+      activeVideo = active;
+      active.addEventListener('playing', warmUp, { once: true });
+      waitTimeout = window.setTimeout(warmUp, WARMUP_WAIT_FOR_ACTIVE_MS);
+    }, WARMUP_START_DELAY_MS);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(startTimeout);
+      cleanupWait();
+      video.removeEventListener('playing', stopWarmup);
+      // Not paused here: when the card becomes active the feed already owns its playback
+      endWarmup(video);
+    };
+  }, [ready, isActive, shouldPreload, card.videoUrl]);
 
   // Hide the poster overlay once the video is really rendering frames.
   useEffect(() => {

@@ -16,6 +16,7 @@ import { FinderUIConfig } from '../../types/FeedUIConfig';
 import { isAdCard } from '../../guards/cardType.guard';
 import {
   CAN_UNMUTE_PROGRAMMATICALLY,
+  endWarmup,
   getActiveVideo,
   notifyForcedMute,
   pauseVideo,
@@ -136,6 +137,8 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   const setupVideoPlayback = useCallback((video: HTMLVideoElement | null) => {
     if (!video) return;
     setActiveVideo(video);
+    // Take over a warm-up still in progress (iOS), so it doesn't pause the video once it plays
+    endWarmup(video);
 
     // iOS: already playing with sound enabled by the volume button (user gesture) — keep it
     if (!CAN_UNMUTE_PROGRAMMATICALLY && !video.paused && !video.muted) return;
