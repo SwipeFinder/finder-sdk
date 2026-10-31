@@ -66,7 +66,7 @@ export interface SwipeableFeedProps {
   onCardSwiped?: (card: Card, direction: SwipeDirection) => void;
   /** Container element ID */
   id?: string;
-  /** Callback when tutorial animation cycle is complete */
+  /** Callback to dismiss the tutorial (called on first tap/touch or swipe) */
   hideTutorial?: () => void;
 }
 
@@ -749,7 +749,6 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
             onCardMove={handleTutorialCardMove}
             swipeOptions={swipeOptions}
             tutorialUiConfig={finderUiConfig.tutorial}
-            onAnimationCycleComplete={finishTutorial}
           />
         </div>
       )}
