@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { CardBase } from '../../types/card';
 import styles from './CardWrapper.module.css';
 import { CardUIConfig } from '../../types/FeedUIConfig';
+import { fontFamilyStyle } from '../../utils/fonts';
 
 /** Extra space (in px) added above the text block so the gradient fades in smoothly, not abruptly */
 const GRADIENT_BOTTOM_FADE_PADDING = 40;
@@ -95,7 +96,7 @@ export const CardWrapper: React.FC<CardProps> = ({
     resizeObserver.observe(textContainerRef.current);
 
     return () => resizeObserver.disconnect();
-  }, [gradients.showBottom, hasTextContent, title.positionBottom, card.title, card.description]);
+  }, [gradients.showBottom, hasTextContent, title.positionBottom, title.positionBottomPx, card.title, card.description]);
 
   return (
     <div
@@ -132,7 +133,9 @@ export const CardWrapper: React.FC<CardProps> = ({
             ref={textContainerRef}
             className={styles.cardTextContainer}
             style={{
-              bottom: `${title.positionBottom}%`,
+              bottom: title.positionBottomPx !== undefined
+                ? `${title.positionBottomPx}px`
+                : `${title.positionBottom}%`,
             }}
           >
             {title.enabled && (
@@ -140,6 +143,7 @@ export const CardWrapper: React.FC<CardProps> = ({
                 className={styles.cardName}
                 style={{
                   fontSize: `${title.textSize}px`,
+                  ...fontFamilyStyle(title.fontFamily),
                   ...(title.containerWidth ? { maxWidth: `${title.containerWidth}px` } : {}),
                 }}
               >
@@ -151,6 +155,7 @@ export const CardWrapper: React.FC<CardProps> = ({
                 className={styles.cardDescription}
                 style={{
                   fontSize: `${description.textSize}px`,
+                  ...fontFamilyStyle(description.fontFamily),
                   ...(description.containerWidth ? { maxWidth: `${description.containerWidth}px` } : {}),
                 }}
               >

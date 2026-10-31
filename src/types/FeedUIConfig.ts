@@ -27,6 +27,8 @@ export interface SummaryUIConfig {
   cardItemTextColor: string;
   /** Summary content background color - default is '#ffffff' */
   contentBackgroundColor: string;
+  /** Font family of the summary and history drawer texts (falls back to the global `FinderUIConfig.fontFamily`) */
+  fontFamily?: string;
 
   /** Custom CSS class name */
   className: string;
@@ -48,6 +50,8 @@ export interface HistoryUIConfig {
   tooltipTextColor: string;
   /** History button tooltip background color - default is '#FFFFFF' */
   tooltipBackgroundColor: string;
+  /** History button tooltip font family (falls back to the global `FinderUIConfig.fontFamily`) */
+  tooltipFontFamily?: string;
 
   /** History button tooltip timeout in milliseconds - default is 3000 */
   tooltipTimeout: number;
@@ -111,6 +115,8 @@ export interface CardsCounterUIConfig {
   text: string;
   /** Cards counter text size in pixels - default is 12 */
   textSize: number;
+  /** Font family override (falls back to the global `FinderUIConfig.fontFamily`) */
+  fontFamily?: string;
 
 	/** Cards counter position from bottom in percentage - default is 20 */
 	positionBottom: number;
@@ -166,6 +172,8 @@ export interface NavigationUIConfig {
 	textColor: string;
 	/** Navigation button text size in pixels - default is 12 */
 	textSize: number;
+  /** Font family override (falls back to the global `FinderUIConfig.fontFamily`) */
+  fontFamily?: string;
 
 	/** Applicable only for 'side-emojis' and 'side-arrows' types */
 	/** Navigation button spread in percentage - default is 100 */
@@ -189,6 +197,8 @@ export interface NavigationDemoTooltipUIConfig {
 	textSize: number;
 	/** Navigation button tooltip background color - default is '#FFFFFF' */
 	backgroundColor: string;
+  /** Font family override (falls back to the global `FinderUIConfig.fontFamily`) */
+  fontFamily?: string;
 	/** Navigation button tooltip timeout in milliseconds (0 - no limit, tooltip stays until the first swipe) - default is 0 */
 	timeout: number;
 	/** Navigation button tooltip keep - default is false */
@@ -221,8 +231,15 @@ export interface CardTitleUIConfig {
   enabled: boolean;
   /** Card title text size in pixels - default is 12 */
   textSize: number;
-  /** Card title position from bottom in percentage - default is 10 */
+  /** Font family override (falls back to the global `FinderUIConfig.fontFamily`) */
+  fontFamily?: string;
+  /** Card title position from bottom in percentage of the card height - default is 10 */
   positionBottom: number;
+  /**
+   * Card title position from bottom in pixels. Takes precedence over `positionBottom`,
+   * so the title keeps the same distance from the bottom regardless of the Finder height.
+   */
+  positionBottomPx?: number;
   /** Card title container max width in pixels - optional */
   containerWidth?: number;
 }
@@ -232,6 +249,8 @@ export interface CardDescriptionUIConfig {
   enabled: boolean;
   /** Card description text size in pixels - default is 14 */
   textSize: number;
+  /** Font family override (falls back to the global `FinderUIConfig.fontFamily`) */
+  fontFamily?: string;
   /** Card description container max width in pixels - optional */
   containerWidth?: number;
 }
@@ -269,6 +288,8 @@ export interface UrlButtonUIConfig {
   text: string;
   /** Font size in pixels */
   fontSize: number;
+  /** Font family override (falls back to the global `FinderUIConfig.fontFamily`) */
+  fontFamily?: string;
   /** Text color */
   textColor: string;
   /** Background color */
@@ -301,6 +322,12 @@ export interface BottomNavUIConfig {
 }
 
 export interface FinderUIConfig {
+  /**
+   * Font family used by all texts in the Finder (e.g. 'Arial', 'Georgia', 'Roboto Slab').
+   * Element-level `fontFamily` settings override it. Default is Arial.
+   */
+  fontFamily?: string;
+
   /** Initial volume (0-1) - default is 0.5, 0 is initially muted */
   initialVolume: number;
 

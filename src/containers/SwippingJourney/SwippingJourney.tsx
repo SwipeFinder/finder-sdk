@@ -15,6 +15,7 @@ import { FinderUIConfig } from '../../types/FeedUIConfig';
 import { useData } from '../../contexts/DataContext';
 import { useMonitoring } from '../../contexts/MonitoringContext';
 import { GOOGLE_MAPS_API_KEY } from '../../components/views/mapConfig';
+import { collectFontFamilies, fontFamilyStyle, loadFont } from '../../utils/fonts';
 import styles from './SwippingJourney.module.css';
 
 export interface SwippingJourneyProps {
@@ -65,6 +66,12 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
   const showMapTab = (finderOverride?.map?.enabled ?? true) && !!GOOGLE_MAPS_API_KEY;
 
   const showBottomNav = finderOverride?.bottomNav?.enabled ?? true;
+
+  // Load web fonts (e.g. Google Fonts) referenced by the configuration
+  const fontFamiliesKey = collectFontFamilies(finderOverride).join('|');
+  useEffect(() => {
+    if (fontFamiliesKey) fontFamiliesKey.split('|').forEach(loadFont);
+  }, [fontFamiliesKey]);
 
   const [activeView, setActiveView] = useState<ViewKey>(DEFAULT_VIEW);
   /** The view to return to when backing out of Search (the view active just before it) */
@@ -222,7 +229,10 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
     classNames(styles.view, { [styles.viewHidden]: activeView !== key });
 
   return (
-    <div className={classNames(styles.swippingJourney, { [styles.noNav]: !showBottomNav })}>
+    <div
+      className={classNames(styles.swippingJourney, { [styles.noNav]: !showBottomNav })}
+      style={fontFamilyStyle(finderOverride.fontFamily)}
+    >
       <div className={styles.viewport}>
         <div className={viewClass('feed')}>
           <FeedView

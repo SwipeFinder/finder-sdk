@@ -14,6 +14,7 @@ import styles from './SwipeableFeed.module.css';
 import { SwipeDirection } from '../../types/swipe';
 import { FinderUIConfig } from '../../types/FeedUIConfig';
 import { isAdCard } from '../../guards/cardType.guard';
+import { fontFamilyStyle } from '../../utils/fonts';
 import {
   CAN_UNMUTE_PROGRAMMATICALLY,
   endWarmup,
@@ -459,7 +460,9 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     paddingX: tooltipConfig.paddingX,
     paddingY: tooltipConfig.paddingY,
     opacity: tooltipConfig.opacity,
-  }), [tooltipConfig]);
+    // Fall back to the global font so the tooltip doesn't inherit the navigation buttons' font
+    fontFamily: tooltipConfig.fontFamily || finderUiConfig.fontFamily,
+  }), [tooltipConfig, finderUiConfig.fontFamily]);
   const hasTooltip = tooltipConfig.enabled !== false && (tooltipConfig.text ?? '').trim() !== '';
   const tooltipPointsToButtons =
     hasTooltip && finderUiConfig.navigation.type === 'vertical-emojis' && (tooltipConfig.pointsToButtons ?? true);
@@ -650,7 +653,11 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
 
     const { component: ButtonComponent, props } = buttonConfig;
     // Type assertion needed because TypeScript can't narrow the union type properly
-    return <ButtonComponent {...(props as any)} />;
+    const navigationFont = fontFamilyStyle(finderUiConfig.navigation.fontFamily);
+    const buttons = <ButtonComponent {...(props as any)} />;
+    return Object.keys(navigationFont).length > 0
+      ? <div style={{ display: 'contents', ...navigationFont }}>{buttons}</div>
+      : buttons;
   };
 
   // Handle swipe callbacks

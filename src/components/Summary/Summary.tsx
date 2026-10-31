@@ -9,6 +9,7 @@ import noEmojiSrc from '../../assets/emoji/regular/no.svg';
 import maybeEmojiSrc from '../../assets/emoji/regular/maybe.svg';
 import seenEmojiSrc from '../../assets/emoji/regular/seen.svg';
 import { NavigationUIConfig, SummaryUIConfig } from '../../types/FeedUIConfig';
+import { fontFamilyStyle } from '../../utils/fonts';
 
 export interface SummaryProps {
   /** Cards grouped by swipe direction */
@@ -184,6 +185,7 @@ export const Summary: React.FC<SummaryProps> = ({
     cardItemTextColor = '#181818',
     contentBackgroundColor = '#ffffff',
     explanationVisible = false,
+    fontFamily,
   } = summaryUIConfig;
 
   const availableOptions = useMemo(
@@ -261,6 +263,7 @@ export const Summary: React.FC<SummaryProps> = ({
     '--sf-summary-accent': activeAccent,
     '--sf-summary-tab-count': availableOptions.length,
     '--sf-summary-tab-index': activeIndex,
+    ...fontFamilyStyle(fontFamily),
   } as React.CSSProperties;
 
   return (

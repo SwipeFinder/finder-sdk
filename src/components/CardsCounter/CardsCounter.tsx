@@ -1,6 +1,7 @@
 import React from 'react';
 import styles from './CardsCounter.module.css';
 import { CardsCounterUIConfig } from '../../types/FeedUIConfig';
+import { fontFamilyStyle } from '../../utils/fonts';
 
 export interface CardsCounterProps {
   cardsCounterUIConfig: CardsCounterUIConfig;
@@ -15,7 +16,7 @@ export const CardsCounter: React.FC<CardsCounterProps> = ({
   totalCards,
   className = '',
 }) => {
-  const { enabled, text, textSize } = cardsCounterUIConfig;
+  const { enabled, text, textSize, fontFamily } = cardsCounterUIConfig;
   // Don't render if disabled
   if (!enabled) {
     return null;
@@ -39,7 +40,7 @@ export const CardsCounter: React.FC<CardsCounterProps> = ({
   return (
     <div
       className={`${styles.cardsCounter} ${className}`.trim()}
-      style={{ fontSize: textSize }}
+      style={{ fontSize: textSize, ...fontFamilyStyle(fontFamily) }}
     >
       {displayText}
     </div>
