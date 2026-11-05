@@ -13,6 +13,10 @@ const handStartIcon = svgToBase64DataUri(handStartIconRaw);
 const handYesIcon = svgToBase64DataUri(handYesIconRaw);
 const handNoIcon = svgToBase64DataUri(handNoIconRaw);
 
+/** Hand size at which the label uses its base font size (matches the creative hand). */
+const LABEL_BASE_HAND_SIZE_PX = 120;
+const LABEL_BASE_FONT_SIZE_PX = 16;
+
 export interface SwipeOptions {
   right: {
     enabled: boolean;
@@ -47,7 +51,7 @@ export interface SwipeTutorialOverlayProps {
  */
 const HandIcon: React.FC<{ size?: number; src: string; alt: string; label: string, color: string, opacity: number, verticalPosition: number }> = ({ size = 80, src, alt, label, color, opacity, verticalPosition }) => {
   const handMaskStyle: React.CSSProperties = {
-    opacity: opacity / 100,
+    opacity: 1,
     width: '100%',
     height: '100%',
     backgroundColor: color,
@@ -68,6 +72,8 @@ const HandIcon: React.FC<{ size?: number; src: string; alt: string; label: strin
       width: `${size}px`,
       height: `${size}px`,
       top: `${verticalPosition}%`,
+      // Applies to both the hand and its label
+      opacity: opacity / 100,
     }}>
       <div
         role="img"
@@ -76,7 +82,12 @@ const HandIcon: React.FC<{ size?: number; src: string; alt: string; label: strin
         style={handMaskStyle}
       />
       <div className={styles.handLabelWrapper} style={{ color }}>
-        <span className={styles.handLabel} style={{ color }}>{label}</span>
+        <span
+          className={styles.handLabel}
+          style={{ color, fontSize: `${(LABEL_BASE_FONT_SIZE_PX * size) / LABEL_BASE_HAND_SIZE_PX}px` }}
+        >
+          {label}
+        </span>
       </div>
     </div>
   );
@@ -114,7 +125,6 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
   const handXRef = useRef(0);
   const handAnimRef = useRef<Animation | null>(null);
   const animationRef = useRef<number | null>(null);
-  const isAnimatingRef = useRef(false);
   const [currentHandIcon, setCurrentHandIcon] = useState(handStartIcon);
   const [currentHandLabel, setCurrentHandLabel] = useState('');
 
@@ -225,19 +235,18 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
   };
 
   useEffect(() => {
-    if (isAnimatingRef.current) {
-      return;
-    }
-
-    isAnimatingRef.current = true;
+    // Each effect run owns its own loop; a restarted effect (e.g. new labels)
+    // must stop the previous loop instead of running two loops at once.
+    let active = true;
 
     const runAnimation = async () => {
       // Wait for start delay
       await new Promise((resolve) => setTimeout(resolve, ANIMATION.startDelayMs));
+      if (!active) return;
 
       const { distancePx, durationMs, holdMs } = ANIMATION.drag;
 
-      while (isAnimatingRef.current) {
+      while (active) {
         // 1. Grab and gently drag the card LEFT - hand and card move together,
         //    the card tilts exactly like a real (partial) swipe - use NO icon.
         setCurrentHandIcon(handNoIcon);
@@ -246,7 +255,9 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
           animateHandX(-distancePx, durationMs, 'easeOut'),
           animateCardTo(-distancePx, durationMs),
         ]);
+        if (!active) return;
         await new Promise((resolve) => setTimeout(resolve, holdMs));
+        if (!active) return;
 
         // 2. Ease back to center - use start icon.
         setCurrentHandIcon(handStartIcon);
@@ -255,9 +266,11 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
           animateHandX(0, ANIMATION.returnToCenter.durationMs, 'easeInOut'),
           animateCardBackToCenter(-distancePx, ANIMATION.returnToCenter.durationMs),
         ]);
+        if (!active) return;
 
         // 3. Pause before the right side.
         await new Promise((resolve) => setTimeout(resolve, ANIMATION.pauseBetweenSidesMs));
+        if (!active) return;
 
         // 4. Grab and gently drag the card RIGHT - use YES icon.
         setCurrentHandIcon(handYesIcon);
@@ -266,7 +279,9 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
           animateHandX(distancePx, durationMs, 'easeOut'),
           animateCardTo(distancePx, durationMs),
         ]);
+        if (!active) return;
         await new Promise((resolve) => setTimeout(resolve, holdMs));
+        if (!active) return;
 
         // 5. Ease back to center - use start icon.
         setCurrentHandIcon(handStartIcon);
@@ -275,17 +290,19 @@ export const SwipeTutorialOverlay: React.FC<SwipeTutorialOverlayProps> = ({
           animateHandX(0, ANIMATION.returnToCenter.durationMs, 'easeInOut'),
           animateCardBackToCenter(distancePx, ANIMATION.returnToCenter.durationMs),
         ]);
+        if (!active) return;
 
         // 6. Pause before the next cycle.
         onAnimationCycleComplete?.();
         await new Promise((resolve) => setTimeout(resolve, ANIMATION.pauseBetweenCyclesMs));
+        if (!active) return;
       }
     };
 
     runAnimation();
 
     return () => {
-      isAnimatingRef.current = false;
+      active = false;
       handAnimRef.current?.cancel();
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);

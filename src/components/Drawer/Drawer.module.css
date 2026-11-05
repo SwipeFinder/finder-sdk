@@ -172,7 +172,7 @@
   color: rgba(0, 0, 0, 0.8);
   text-align: center;
   line-height: 1.2;
-  text-transform: uppercase;
+  text-transform: var(--sf-text-transform, uppercase);
   letter-spacing: 0.5px;
   white-space: pre-wrap;
 }

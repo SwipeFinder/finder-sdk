@@ -124,7 +124,7 @@
   text-align: center !important;
   display: block !important;
   margin-top: 5px !important;
-  text-transform: uppercase;
+  text-transform: var(--sf-text-transform, uppercase);
 }
 
 .contrastModeLike {

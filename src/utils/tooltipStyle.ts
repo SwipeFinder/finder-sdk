@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { fontFamilyStyle } from './fonts';
+import { fontFamilyStyle, textTransformStyle } from './fonts';
 
 export interface TooltipBoxStyle {
   /** Background color for gradient transition (optional) */
@@ -16,6 +16,8 @@ export interface TooltipBoxStyle {
   opacity?: number;
   /** Font family of the tooltip text (empty - inherited) */
   fontFamily?: string;
+  /** Text transform of the tooltip text (empty - inherited) */
+  textTransform?: string;
 }
 
 export function applyOpacity(color: string, opacity: number): string {
@@ -47,6 +49,7 @@ export function getTooltipBoxStyle(backgroundColor: string, box: TooltipBoxStyle
     ...(box.paddingX !== undefined && { paddingLeft: box.paddingX, paddingRight: box.paddingX }),
     ...(box.paddingY !== undefined && { paddingTop: box.paddingY, paddingBottom: box.paddingY }),
     ...fontFamilyStyle(box.fontFamily),
+    ...textTransformStyle(box.textTransform),
   };
 
   return { style, arrowColor: bgColorTransition ?? bgColor, borderColor };

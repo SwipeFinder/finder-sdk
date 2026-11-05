@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { FinderUIConfig } from '../types/FeedUIConfig';
+import type { FinderUIConfig, TextTransform } from '../types/FeedUIConfig';
 
 /**
  * CSS custom property holding the active font stack. The widget reset in
@@ -58,6 +58,20 @@ export function resolveFontStack(family?: string | null): string | undefined {
 export function fontFamilyStyle(family?: string | null): CSSProperties {
   const stack = resolveFontStack(family);
   return stack ? ({ [FONT_FAMILY_VAR]: stack } as CSSProperties) : {};
+}
+
+/**
+ * CSS custom property holding the active text transform. Labels that are uppercase by
+ * default (e.g. swipe buttons) read it, so a configured transform also overrides them.
+ */
+export const TEXT_TRANSFORM_VAR = '--sf-text-transform';
+
+const TEXT_TRANSFORMS: ReadonlySet<string> = new Set<TextTransform>(['none', 'uppercase', 'lowercase', 'capitalize']);
+
+/** Inline style that applies the given text transform to an element and its subtree (empty when not set). */
+export function textTransformStyle(transform?: string | null): CSSProperties {
+  if (!transform || !TEXT_TRANSFORMS.has(transform)) return {};
+  return { textTransform: transform, [TEXT_TRANSFORM_VAR]: transform } as CSSProperties;
 }
 
 const loadedFonts = new Set<string>();

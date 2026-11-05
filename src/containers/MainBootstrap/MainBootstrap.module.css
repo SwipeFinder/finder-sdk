@@ -27,4 +27,11 @@
   padding: 0;
   box-sizing: border-box;
   font-family: var(--sf-font-family, Arial, sans-serif);
+  /* Configured text transform (also overrides the UA `none` on buttons); when not set
+     the declaration is invalid at computed-value time, so the value is simply inherited */
+  text-transform: var(--sf-text-transform);
+}
+
+:where(.mainBootstrap) :where(button, input, select, textarea) {
+  text-transform: var(--sf-text-transform, none);
 }

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import playCardIcon from '../../assets/icons/play-cards.svg';
 import styles from './HistoryButton.module.css';
 import { HistoryUIConfig } from '../../types/FeedUIConfig';
-import { fontFamilyStyle } from '../../utils/fonts';
+import { fontFamilyStyle, textTransformStyle } from '../../utils/fonts';
 
 export interface HistoryButtonProps {
   /** History UI configuration */
@@ -21,7 +21,7 @@ export const HistoryButton: React.FC<HistoryButtonProps> = ({
   onOpenHistory,
   className = '',
 }) => {
-  const { enabled, buttonSize, buttonColor, tooltipText, tooltipTextSize, tooltipTextColor, tooltipBackgroundColor, tooltipTimeout, tooltipFontFamily } = historyUIConfig;
+  const { enabled, buttonSize, buttonColor, tooltipText, tooltipTextSize, tooltipTextColor, tooltipBackgroundColor, tooltipTimeout, tooltipFontFamily, tooltipTextTransform } = historyUIConfig;
   
   const [showTooltip, setShowTooltip] = useState(false);
   const tooltipTimeoutRef = useRef<number | null>(null);
@@ -105,6 +105,7 @@ export const HistoryButton: React.FC<HistoryButtonProps> = ({
             backgroundColor: tooltipBackgroundColor,
             color: tooltipTextColor,
             ...fontFamilyStyle(tooltipFontFamily),
+            ...textTransformStyle(tooltipTextTransform),
           }}
         >
           {getCTAText()}

@@ -4,7 +4,7 @@ import { Summary } from '../Summary/Summary';
 import { SwipeHistoryEntry, SwipeDirection } from '../../types/swipe';
 import { NavigationUIConfig, SummaryUIConfig, HistoryUIConfig } from '../../types/FeedUIConfig';
 import styles from './HistoryDrawer.module.css';
-import { fontFamilyStyle } from '../../utils/fonts';
+import { fontFamilyStyle, textTransformStyle } from '../../utils/fonts';
 
 export interface HistoryDrawerProps {
   /** Whether the drawer is open */
@@ -96,7 +96,10 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
     </Drawer>
   );
 
-  const fontStyle = fontFamilyStyle(summaryUIConfig.fontFamily);
+  const fontStyle = {
+    ...fontFamilyStyle(summaryUIConfig.fontFamily),
+    ...textTransformStyle(summaryUIConfig.textTransform),
+  };
   return Object.keys(fontStyle).length > 0
     ? <div style={{ display: 'contents', ...fontStyle }}>{drawer}</div>
     : drawer;

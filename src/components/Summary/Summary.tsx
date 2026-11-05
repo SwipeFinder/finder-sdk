@@ -9,7 +9,7 @@ import noEmojiSrc from '../../assets/emoji/regular/no.svg';
 import maybeEmojiSrc from '../../assets/emoji/regular/maybe.svg';
 import seenEmojiSrc from '../../assets/emoji/regular/seen.svg';
 import { NavigationUIConfig, SummaryUIConfig } from '../../types/FeedUIConfig';
-import { fontFamilyStyle } from '../../utils/fonts';
+import { fontFamilyStyle, textTransformStyle } from '../../utils/fonts';
 
 export interface SummaryProps {
   /** Cards grouped by swipe direction */
@@ -178,6 +178,9 @@ export const Summary: React.FC<SummaryProps> = ({
   const swipeOptions = navigationUIConfig.options;
   const {
     endCardType = 'list',
+    title = 'Your picks',
+    subtitle = 'You reviewed {count} cards',
+    subtitleEmpty = 'You haven’t swiped any cards yet',
     explanationTexts = {},
     tabsBackgroundColor = '#f5f5f5',
     tabsBorderColor = '#e0e0e0',
@@ -186,6 +189,7 @@ export const Summary: React.FC<SummaryProps> = ({
     contentBackgroundColor = '#ffffff',
     explanationVisible = false,
     fontFamily,
+    textTransform,
   } = summaryUIConfig;
 
   const availableOptions = useMemo(
@@ -264,17 +268,18 @@ export const Summary: React.FC<SummaryProps> = ({
     '--sf-summary-tab-count': availableOptions.length,
     '--sf-summary-tab-index': activeIndex,
     ...fontFamilyStyle(fontFamily),
+    ...textTransformStyle(textTransform),
   } as React.CSSProperties;
 
   return (
     <div className={`${styles.summaryContainer} summary-container ${className}`.trim()} style={cssVars}>
       <header className={styles.header}>
         <div className={styles.headerText}>
-          <h2 className={styles.title}>Your picks</h2>
+          <h2 className={styles.title}>{title}</h2>
           <p className={styles.subtitle}>
             {totalCount === 0
-              ? 'You haven’t swiped any cards yet'
-              : `You reviewed ${totalCount} ${totalCount === 1 ? 'card' : 'cards'}`}
+              ? subtitleEmpty
+              : subtitle.replace(/\{count\}/g, String(totalCount))}
           </p>
         </div>
 

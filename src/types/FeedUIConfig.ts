@@ -1,11 +1,21 @@
 export type SwipeDirection = 'right' | 'left' | 'up' | 'down';
 
+/** Letter case transform of a text (CSS `text-transform`) */
+export type TextTransform = 'none' | 'uppercase' | 'lowercase' | 'capitalize';
+
 export interface SummaryUIConfig {
   /** Whether summary is enabled - default is true */
   enabled: boolean;  
   /** Summary layout type - default is 'list' */
   endCardType: 'list' | 'grid';
 
+
+  /** Summary title - default is 'Your picks' */
+  title?: string;
+  /** Summary subtitle, `{count}` is replaced by the number of reviewed cards - default is 'You reviewed {count} cards' */
+  subtitle?: string;
+  /** Summary subtitle shown when no cards were swiped */
+  subtitleEmpty?: string;
 
   /** Whether to show explanation text in summary - default is false */
   explanationVisible: boolean;
@@ -29,6 +39,8 @@ export interface SummaryUIConfig {
   contentBackgroundColor: string;
   /** Font family of the summary and history drawer texts (falls back to the global `FinderUIConfig.fontFamily`) */
   fontFamily?: string;
+  /** Text transform of the summary and history drawer texts (falls back to the global `FinderUIConfig.textTransform`) */
+  textTransform?: TextTransform;
 
   /** Custom CSS class name */
   className: string;
@@ -52,6 +64,8 @@ export interface HistoryUIConfig {
   tooltipBackgroundColor: string;
   /** History button tooltip font family (falls back to the global `FinderUIConfig.fontFamily`) */
   tooltipFontFamily?: string;
+  /** History button tooltip text transform (falls back to the global `FinderUIConfig.textTransform`) */
+  tooltipTextTransform?: TextTransform;
 
   /** History button tooltip timeout in milliseconds - default is 3000 */
   tooltipTimeout: number;
@@ -117,6 +131,8 @@ export interface CardsCounterUIConfig {
   textSize: number;
   /** Font family override (falls back to the global `FinderUIConfig.fontFamily`) */
   fontFamily?: string;
+  /** Text transform override (falls back to the global `FinderUIConfig.textTransform`) */
+  textTransform?: TextTransform;
 
 	/** Cards counter position from bottom in percentage - default is 20 */
 	positionBottom: number;
@@ -174,6 +190,8 @@ export interface NavigationUIConfig {
 	textSize: number;
   /** Font family override (falls back to the global `FinderUIConfig.fontFamily`) */
   fontFamily?: string;
+  /** Text transform override (falls back to the global `FinderUIConfig.textTransform`) */
+  textTransform?: TextTransform;
 
 	/** Applicable only for 'side-emojis' and 'side-arrows' types */
 	/** Navigation button spread in percentage - default is 100 */
@@ -199,6 +217,8 @@ export interface NavigationDemoTooltipUIConfig {
 	backgroundColor: string;
   /** Font family override (falls back to the global `FinderUIConfig.fontFamily`) */
   fontFamily?: string;
+  /** Text transform override (falls back to the global `FinderUIConfig.textTransform`) */
+  textTransform?: TextTransform;
 	/** Navigation button tooltip timeout in milliseconds (0 - no limit, tooltip stays until the first swipe) - default is 0 */
 	timeout: number;
 	/** Navigation button tooltip keep - default is false */
@@ -233,6 +253,8 @@ export interface CardTitleUIConfig {
   textSize: number;
   /** Font family override (falls back to the global `FinderUIConfig.fontFamily`) */
   fontFamily?: string;
+  /** Text transform override (falls back to the global `FinderUIConfig.textTransform`) */
+  textTransform?: TextTransform;
   /** Card title position from bottom in percentage of the card height - default is 10 */
   positionBottom: number;
   /**
@@ -251,6 +273,8 @@ export interface CardDescriptionUIConfig {
   textSize: number;
   /** Font family override (falls back to the global `FinderUIConfig.fontFamily`) */
   fontFamily?: string;
+  /** Text transform override (falls back to the global `FinderUIConfig.textTransform`) */
+  textTransform?: TextTransform;
   /** Card description container max width in pixels - optional */
   containerWidth?: number;
 }
@@ -290,6 +314,8 @@ export interface UrlButtonUIConfig {
   fontSize: number;
   /** Font family override (falls back to the global `FinderUIConfig.fontFamily`) */
   fontFamily?: string;
+  /** Text transform override (falls back to the global `FinderUIConfig.textTransform`) */
+  textTransform?: TextTransform;
   /** Text color */
   textColor: string;
   /** Background color */
@@ -327,6 +353,12 @@ export interface FinderUIConfig {
    * Element-level `fontFamily` settings override it. Default is Arial.
    */
   fontFamily?: string;
+
+  /**
+   * Text transform (letter case) applied to all texts in the Finder.
+   * Element-level `textTransform` settings override it. Default - each element's own style.
+   */
+  textTransform?: TextTransform;
 
   /** Initial volume (0-1) - default is 0.5, 0 is initially muted */
   initialVolume: number;

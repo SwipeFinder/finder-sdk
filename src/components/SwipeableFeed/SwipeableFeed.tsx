@@ -14,7 +14,7 @@ import styles from './SwipeableFeed.module.css';
 import { FeedSwipeController, SwipeDirection } from '../../types/swipe';
 import { FinderUIConfig } from '../../types/FeedUIConfig';
 import { isAdCard } from '../../guards/cardType.guard';
-import { fontFamilyStyle } from '../../utils/fonts';
+import { fontFamilyStyle, textTransformStyle } from '../../utils/fonts';
 import {
   CAN_UNMUTE_PROGRAMMATICALLY,
   endWarmup,
@@ -471,7 +471,10 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     opacity: tooltipConfig.opacity,
     // Fall back to the global font so the tooltip doesn't inherit the navigation buttons' font
     fontFamily: tooltipConfig.fontFamily || finderUiConfig.fontFamily,
-  }), [tooltipConfig, finderUiConfig.fontFamily]);
+    // Same for the text transform; 'none' resets a transform set on the navigation buttons
+    textTransform: tooltipConfig.textTransform || finderUiConfig.textTransform
+      || (finderUiConfig.navigation.textTransform ? 'none' : undefined),
+  }), [tooltipConfig, finderUiConfig.fontFamily, finderUiConfig.textTransform, finderUiConfig.navigation.textTransform]);
   const hasTooltip = tooltipConfig.enabled !== false && (tooltipConfig.text ?? '').trim() !== '';
   const tooltipPointsToButtons =
     hasTooltip && finderUiConfig.navigation.type === 'vertical-emojis' && (tooltipConfig.pointsToButtons ?? true);
@@ -662,7 +665,10 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
 
     const { component: ButtonComponent, props } = buttonConfig;
     // Type assertion needed because TypeScript can't narrow the union type properly
-    const navigationFont = fontFamilyStyle(finderUiConfig.navigation.fontFamily);
+    const navigationFont = {
+      ...fontFamilyStyle(finderUiConfig.navigation.fontFamily),
+      ...textTransformStyle(finderUiConfig.navigation.textTransform),
+    };
     const buttons = <ButtonComponent {...(props as any)} />;
     return Object.keys(navigationFont).length > 0
       ? <div style={{ display: 'contents', ...navigationFont }}>{buttons}</div>

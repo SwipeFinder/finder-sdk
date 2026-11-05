@@ -69,6 +69,6 @@ export type { ApiResponse } from '../types/api';
 export { MainBootstrap as SwipeFinder } from '../containers/MainBootstrap/MainBootstrap';;
 export { MonitorService } from '../services/MonitorService';
 export { DataService } from '../services/DataService';
-export type { FinderUIConfig } from '../types/FeedUIConfig';
+export type { FinderUIConfig, TextTransform } from '../types/FeedUIConfig';
 export type { Card } from '../types/card';
 export type { Category } from '../types/category';

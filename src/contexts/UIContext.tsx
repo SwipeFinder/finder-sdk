@@ -48,7 +48,8 @@ export const UIProvider: React.FC<UIProviderProps> = ({ children }) => {
     finder?.tutorial?.enabled,
     finder?.tutorial?.size,
     finder?.tutorial?.color,
-    finder?.tutorial?.opacity
+    finder?.tutorial?.opacity,
+    finder?.tutorial?.verticalPosition
   ]);
 
   console.log('tutorialVisible3', tutorialVisible);
