@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { BottomNav } from '../../components/BottomNav/BottomNav';
 import { FeedView } from '../../components/views/FeedView/FeedView';
@@ -6,11 +6,13 @@ import { MapView } from '../../components/views/MapView/MapView';
 import { SearchView } from '../../components/views/SearchView/SearchView';
 import { SavedView } from '../../components/views/SavedView/SavedView';
 import { CardDetailView } from '../../components/views/CardDetailView/CardDetailView';
+import { DetailSwipeHandlers } from '../../components/views/CardDetailView/useDetailSwipe';
 import { ViewKey, DEFAULT_VIEW } from '../../components/views/viewRegistry';
 import { useSavedCards } from '../../services/savedCardsStore';
 import { clearResumeState, consumeResumeState, saveResumeState } from '../../services/resumeStore';
 import { Card } from '../../types/card';
 import { Location } from '../../types/location';
+import { FeedSwipeController } from '../../types/swipe';
 import { FinderUIConfig } from '../../types/FeedUIConfig';
 import { useData } from '../../contexts/DataContext';
 import { useMonitoring } from '../../contexts/MonitoringContext';
@@ -78,6 +80,8 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
   const [previousView, setPreviousView] = useState<ViewKey>(DEFAULT_VIEW);
   /** The card (and its location, if any) whose detail view is open, or null when closed */
   const [detail, setDetail] = useState<{ card: Card; location: Location | null } | null>(null);
+  /** Lets the detail view swipe the feed's active card on its behalf */
+  const feedSwipeRef = useRef<FeedSwipeController | null>(null);
 
   const { savedCards, remove: removeSavedCard, clear: clearSavedCards, add: addSavedCard } = useSavedCards(
     finderId ?? undefined
@@ -212,6 +216,22 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finderId]);
 
+  /**
+   * A detail view opened over the Feed belongs to the active card, so it can be
+   * swiped exactly like that card; the next card then shows in its normal view.
+   */
+  const isFeedDetail = !!detail && activeView === 'feed';
+  const detailCard = detail?.card;
+  const detailSwipeHandlers = useMemo<DetailSwipeHandlers | undefined>(() => {
+    if (!isFeedDetail || !detailCard) return undefined;
+    return {
+      canSwipe: (direction) => feedSwipeRef.current?.canSwipe(detailCard, direction) ?? false,
+      getLabel: (direction) => feedSwipeRef.current?.getLabel(direction) ?? '',
+      onSwipe: (direction) => feedSwipeRef.current?.swipe(detailCard, direction) ?? false,
+      onSwipeComplete: handleCloseDetail,
+    };
+  }, [isFeedDetail, detailCard, handleCloseDetail]);
+
   // Save the currently open detail card to the saved cards list
   const handleSaveDetailCard = useCallback(() => {
     if (detail) addSavedCard(detail.card);
@@ -242,6 +262,8 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
             onSummaryShareClick={onSummaryShareClick}
             onAllCardsSwiped={onAllCardsSwiped}
             onUrlButtonClick={handleUrlButtonClick}
+            swipeControllerRef={feedSwipeRef}
+            coveredCard={isFeedDetail ? detailCard : null}
           />
         </div>
 
@@ -280,6 +302,7 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
           isSaved={isDetailCardSaved}
           showMap={showMapTab}
           onReadOriginal={handleReadOriginal}
+          swipeHandlers={detailSwipeHandlers}
         />
       )}
 

@@ -11,7 +11,7 @@ import noEmojiSrc from '../../assets/emoji/regular/no.svg';
 import maybeEmojiSrc from '../../assets/emoji/regular/maybe.svg';
 import seenEmojiSrc from '../../assets/emoji/regular/seen.svg';
 import styles from './SwipeableFeed.module.css';
-import { SwipeDirection } from '../../types/swipe';
+import { FeedSwipeController, SwipeDirection } from '../../types/swipe';
 import { FinderUIConfig } from '../../types/FeedUIConfig';
 import { isAdCard } from '../../guards/cardType.guard';
 import { fontFamilyStyle } from '../../utils/fonts';
@@ -69,6 +69,13 @@ export interface SwipeableFeedProps {
   id?: string;
   /** Callback to dismiss the tutorial (called on first tap/touch or swipe) */
   hideTutorial?: () => void;
+  /** Receives an imperative handle to swipe the active card from outside the feed */
+  swipeControllerRef?: React.MutableRefObject<FeedSwipeController | null>;
+  /**
+   * Card currently covered by an overlay (e.g. its detail view). While it is the
+   * active card it is hidden, so dragging the overlay reveals the next card.
+   */
+  coveredCard?: Card | null;
 }
 
 /**
@@ -96,6 +103,8 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   onCardSwiped,
   id = 'swipeableFeed',
   hideTutorial,
+  swipeControllerRef,
+  coveredCard,
 }) => {
   const [swipeDirection, setSwipeDirection] = useState<'left' | 'right' | 'up' | 'down' | null>(null);
   const [isCardReady, setIsCardReady] = useState<Record<number, boolean>>({});
@@ -685,6 +694,39 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     }
   }, [swipeOptions.down, handleSwipe]);
 
+  // Let overlays (e.g. the card detail view) swipe the active card on our behalf
+  const [overlaySwipedCard, setOverlaySwipedCard] = useState<Card | null>(null);
+  useEffect(() => {
+    setOverlaySwipedCard(null);
+  }, [currentCardIndex]);
+
+  useEffect(() => {
+    if (!swipeControllerRef) return;
+    const isActiveCard = (card: Card) => {
+      const current = cards[currentCardIndex];
+      return !!current && (current === card || current.id === card.id);
+    };
+    const canSwipe = (card: Card, direction: SwipeDirection) =>
+      isActiveCard(card) &&
+      !isAnimating &&
+      swipeOptions[direction].enabled &&
+      swipeOptions[direction].gesture;
+    swipeControllerRef.current = {
+      canSwipe,
+      getLabel: (direction) => swipeOptions[direction].label,
+      swipe: (card, direction) => {
+        if (!canSwipe(card, direction)) return false;
+        // Keep the card hidden while it flies out, even once the overlay is gone
+        setOverlaySwipedCard(cards[currentCardIndex]);
+        handleSwipe(direction);
+        return true;
+      },
+    };
+    return () => {
+      swipeControllerRef.current = null;
+    };
+  }, [swipeControllerRef, cards, currentCardIndex, isAnimating, swipeOptions, handleSwipe]);
+
   if (cards.length === 0) {
     return (
       <div className={styles.swipeableFeed} id={id}>
@@ -703,6 +745,15 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
           // Card is only interactive if it's active AND ready AND not animating
           const isInteractive = isActive && (isCardReady[cardIndex] ?? true) && !isAnimating;
           const zIndex = isPreload ? 0 : maxVisibleCards - index;
+          const isCovered = isActive && (
+            card === overlaySwipedCard ||
+            (!!coveredCard && (coveredCard === card || coveredCard.id === card.id))
+          );
+          const cardClassName = isPreload
+            ? styles.swipeableFeedCardPreload
+            : isCovered
+              ? styles.swipeableFeedCardCovered
+              : '';
 
           return (
             <SwipeableCard
@@ -728,7 +779,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
               volume={volume}
               ready={true}
               zIndex={zIndex}
-              className={isPreload ? styles.swipeableFeedCardPreload : ''}
+              className={cardClassName}
               tutorialXOffset={isActive ? tutorialXOffset : 0}
             />
           );

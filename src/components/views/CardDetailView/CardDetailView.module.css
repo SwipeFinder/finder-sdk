@@ -226,3 +226,21 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* Swipeable like a card: horizontal drags are handled by the gesture, vertical ones scroll */
+.swipeable {
+  touch-action: pan-y;
+}
+
+.swipeHeadline {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 24px;
+  font-weight: bold;
+  color: white;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  z-index: 2;
+}

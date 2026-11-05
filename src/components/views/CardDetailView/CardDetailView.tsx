@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { APIProvider, Map, Marker, useMap } from '@vis.gl/react-google-maps';
 import { Card } from '../../../types/card';
 import { Location } from '../../../types/location';
@@ -10,6 +10,7 @@ import {
   getMarkerIcon,
   isValidLocation,
 } from '../mapConfig';
+import { DetailSwipeHandlers, useDetailSwipe } from './useDetailSwipe';
 import styles from './CardDetailView.module.css';
 
 export interface CardDetailViewProps {
@@ -31,6 +32,11 @@ export interface CardDetailViewProps {
    * comes back with the browser's back button.
    */
   onReadOriginal?: (url: string) => void;
+  /**
+   * When provided, the detail view can be swiped left/right just like the card
+   * it belongs to (vertical drags keep scrolling the content).
+   */
+  swipeHandlers?: DetailSwipeHandlers;
 }
 
 const DETAIL_ZOOM = 14;
@@ -126,7 +132,10 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({
   isSaved = false,
   showMap = true,
   onReadOriginal,
+  swipeHandlers,
 }) => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const { headline, gestureProps } = useDetailSwipe(sectionRef, swipeHandlers);
   const [shareStatus, setShareStatus] = useState<'idle' | 'copied'>('idle');
 
   const title = getTitle(card);
@@ -162,7 +171,12 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({
   };
 
   return (
-    <section className={styles.detail} aria-label="Card details">
+    <section
+      ref={sectionRef}
+      className={swipeHandlers ? `${styles.detail} ${styles.swipeable}` : styles.detail}
+      aria-label="Card details"
+      {...gestureProps}
+    >
       <div className={styles.scrollArea}>
         <div className={styles.hero}>
           {backgroundImageUrl && (
@@ -252,6 +266,12 @@ export const CardDetailView: React.FC<CardDetailViewProps> = ({
           Read original
         </button>
       </footer>
+
+      {swipeHandlers && (
+        <div className={styles.swipeHeadline} style={{ opacity: headline.opacity }} aria-hidden="true">
+          {headline.text}
+        </div>
+      )}
     </section>
   );
 };

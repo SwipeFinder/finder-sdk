@@ -24,6 +24,11 @@
   visibility: hidden;
 }
 
+/* Active card hidden underneath its own detail view, so the next card shows through when the detail is swiped. */
+.swipeableFeedCardCovered {
+  visibility: hidden;
+}
+
 .swipeableFeedEmpty {
   display: flex;
   align-items: center;

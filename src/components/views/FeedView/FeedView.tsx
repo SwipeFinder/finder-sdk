@@ -5,6 +5,7 @@ import { useData } from '../../../contexts/DataContext';
 import { useAppState } from '../../../contexts/AppStateContext';
 import { FinderUIConfig } from '../../../types/FeedUIConfig';
 import { Card } from '../../../types/card';
+import { FeedSwipeController } from '../../../types/swipe';
 
 export interface FeedViewProps {
   /** Whether the summary screen is shown once every card is swiped */
@@ -23,6 +24,10 @@ export interface FeedViewProps {
   onAllCardsSwiped?: () => void;
   /** Callback when the URL button on a card is clicked; opens the card detail view */
   onUrlButtonClick?: (card: Card) => void;
+  /** Receives an imperative handle to swipe the active card from outside the feed */
+  swipeControllerRef?: React.MutableRefObject<FeedSwipeController | null>;
+  /** Card covered by its detail view (hidden in the stack while it is the active card) */
+  coveredCard?: Card | null;
 }
 
 /**
@@ -39,6 +44,8 @@ export const FeedView: React.FC<FeedViewProps> = ({
   onSummaryShareClick,
   onAllCardsSwiped,
   onUrlButtonClick,
+  swipeControllerRef,
+  coveredCard,
 }) => {
   const { cards, categories } = useData();
   const { noMoreCards, getCardsByDirection, swipeHistory } = useAppState();
@@ -93,6 +100,8 @@ export const FeedView: React.FC<FeedViewProps> = ({
       logoUIConfig={finderUiConfig.logo}
       onAllCardsSwiped={handleAllCardsSwiped}
       onUrlButtonClick={onUrlButtonClick}
+      swipeControllerRef={swipeControllerRef}
+      coveredCard={coveredCard}
     />
   );
 };

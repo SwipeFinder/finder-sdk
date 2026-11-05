@@ -95,6 +95,8 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   summaryUIConfig,
   logoUIConfig,
   onUrlButtonClick,
+  swipeControllerRef,
+  coveredCard,
   id
 }) => {
   const { 
@@ -197,6 +199,8 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
           startCardImpression={startCardImpression}
           onAllCardsSwiped={onAllCardsSwiped}
           onCardSwiped={handleCardSwiped}
+          swipeControllerRef={swipeControllerRef}
+          coveredCard={coveredCard}
           id={id}
         />
 
