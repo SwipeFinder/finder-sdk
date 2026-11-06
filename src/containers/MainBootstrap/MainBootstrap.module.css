@@ -32,6 +32,14 @@
   text-transform: var(--sf-text-transform);
 }
 
+/* Configured font weight (see fontWeightProps); doubled attribute selector outranks per-component weights */
+[data-sf-weight='bold'] { --sf-font-weight: 700; }
+[data-sf-weight='normal'] { --sf-font-weight: 400; }
+[data-sf-weight][data-sf-weight],
+[data-sf-weight][data-sf-weight] * {
+  font-weight: var(--sf-font-weight);
+}
+
 :where(.mainBootstrap) :where(button, input, select, textarea) {
   text-transform: var(--sf-text-transform, none);
 }

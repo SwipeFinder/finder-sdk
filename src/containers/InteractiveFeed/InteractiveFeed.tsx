@@ -32,6 +32,7 @@ export interface InteractiveFeedProps extends Omit<
   | 'setNoMoreCards'
   | 'sendSwipeEvent'
   | 'sendImpressionEvent'
+  | 'sendAdImpressionEvent'
   | 'startCardImpression'
   | 'tutorialVisible'
 > {
@@ -121,6 +122,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   const {
     sendSwipeEvent,
     sendImpressionEvent,
+    sendAdImpressionEvent,
     startCardImpression,
   } = useMonitoring();
 
@@ -196,6 +198,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
           setNoMoreCards={setNoMoreCards}
           sendSwipeEvent={sendSwipeEvent}
           sendImpressionEvent={sendImpressionEvent}
+          sendAdImpressionEvent={sendAdImpressionEvent}
           startCardImpression={startCardImpression}
           onAllCardsSwiped={onAllCardsSwiped}
           onCardSwiped={handleCardSwiped}

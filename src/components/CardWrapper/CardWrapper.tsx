@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { CardBase } from '../../types/card';
 import styles from './CardWrapper.module.css';
 import { CardUIConfig } from '../../types/FeedUIConfig';
-import { fontFamilyStyle, textTransformStyle } from '../../utils/fonts';
+import { fontFamilyStyle, fontWeightProps, textTransformStyle } from '../../utils/fonts';
 
 /** Extra space (in px) added above the text block so the gradient fades in smoothly, not abruptly */
 const GRADIENT_BOTTOM_FADE_PADDING = 40;
@@ -147,6 +147,7 @@ export const CardWrapper: React.FC<CardProps> = ({
                   ...textTransformStyle(title.textTransform),
                   ...(title.containerWidth ? { maxWidth: `${title.containerWidth}px` } : {}),
                 }}
+                {...fontWeightProps(title.fontWeight)}
               >
                 {card.title || ''}
               </div>
@@ -160,6 +161,7 @@ export const CardWrapper: React.FC<CardProps> = ({
                   ...textTransformStyle(description.textTransform),
                   ...(description.containerWidth ? { maxWidth: `${description.containerWidth}px` } : {}),
                 }}
+                {...fontWeightProps(description.fontWeight)}
               >
                 {card.description}
               </div>

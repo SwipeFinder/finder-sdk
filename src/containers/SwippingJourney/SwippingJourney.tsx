@@ -17,7 +17,7 @@ import { FinderUIConfig } from '../../types/FeedUIConfig';
 import { useData } from '../../contexts/DataContext';
 import { useMonitoring } from '../../contexts/MonitoringContext';
 import { GOOGLE_MAPS_API_KEY } from '../../components/views/mapConfig';
-import { collectFontFamilies, fontFamilyStyle, loadFont, textTransformStyle } from '../../utils/fonts';
+import { collectFontFamilies, fontFamilyStyle, fontWeightProps, loadFont, textTransformStyle } from '../../utils/fonts';
 import styles from './SwippingJourney.module.css';
 
 export interface SwippingJourneyProps {
@@ -252,6 +252,7 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
     <div
       className={classNames(styles.swippingJourney, { [styles.noNav]: !showBottomNav })}
       style={{ ...fontFamilyStyle(finderOverride.fontFamily), ...textTransformStyle(finderOverride.textTransform) }}
+      {...fontWeightProps(finderOverride.fontWeight)}
     >
       <div className={styles.viewport}>
         <div className={viewClass('feed')}>

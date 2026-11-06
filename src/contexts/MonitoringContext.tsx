@@ -7,6 +7,7 @@ interface MonitoringContextType {
   
   // Actions
   sendImpressionEvent: (cardId: string) => void;
+  sendAdImpressionEvent: (adId: string) => void;
   sendSwipeEvent: (cardId: string, direction: string) => void;
   sendClickEvent: (cardId: string) => void;
   sendButtonClickEvent: () => void;
@@ -135,6 +136,18 @@ export const MonitoringProvider: React.FC<MonitoringProviderProps> = ({
   }, [finderId, sendMonitorEvent]);
 
   /**
+   * Send impression event for an ad card (shown to the user)
+   */
+  const sendAdImpressionEvent = useCallback((adId: string) => {
+    if (finderId) {
+      sendMonitorEvent({
+        event: 'ad_impression',
+        cardId: adId,
+      });
+    }
+  }, [finderId, sendMonitorEvent]);
+
+  /**
    * Start tracking card impression
    */
   const startCardImpression = useCallback((cardId: string) => {
@@ -188,6 +201,7 @@ export const MonitoringProvider: React.FC<MonitoringProviderProps> = ({
   const value: MonitoringContextType = useMemo(() => ({
     sessionId,
     sendImpressionEvent,
+    sendAdImpressionEvent,
     sendSwipeEvent,
     sendClickEvent,
     sendButtonClickEvent,
@@ -197,6 +211,7 @@ export const MonitoringProvider: React.FC<MonitoringProviderProps> = ({
   }), [
     sessionId,
     sendImpressionEvent,
+    sendAdImpressionEvent,
     sendSwipeEvent,
     sendClickEvent,
     sendButtonClickEvent,

@@ -14,7 +14,7 @@ import styles from './SwipeableFeed.module.css';
 import { FeedSwipeController, SwipeDirection } from '../../types/swipe';
 import { FinderUIConfig } from '../../types/FeedUIConfig';
 import { isAdCard } from '../../guards/cardType.guard';
-import { fontFamilyStyle, textTransformStyle } from '../../utils/fonts';
+import { fontFamilyStyle, fontWeightProps, textTransformStyle } from '../../utils/fonts';
 import {
   CAN_UNMUTE_PROGRAMMATICALLY,
   endWarmup,
@@ -59,6 +59,8 @@ export interface SwipeableFeedProps {
   sendSwipeEvent: (cardId: string, direction: string) => void;
   /** Send impression event for monitoring */
   sendImpressionEvent: (cardId: string) => void;
+  /** Send impression event for an ad card */
+  sendAdImpressionEvent?: (adId: string) => void;
   /** Start card impression tracking */
   startCardImpression: (cardId: string) => void;
   /** Callback when all cards are swiped */
@@ -98,6 +100,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   setNoMoreCards,
   sendSwipeEvent,
   sendImpressionEvent,
+  sendAdImpressionEvent,
   startCardImpression,
   onAllCardsSwiped,
   onCardSwiped,
@@ -321,6 +324,8 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
         if (nextCard?.id && !isAdCard(nextCard)) {
           startCardImpression(nextCard.id);
           sendImpressionEvent(nextCard.id);
+        } else if (nextCard?.id) {
+          sendAdImpressionEvent?.(nextCard.id);
         }
       }
     }, 600); // Match animation duration
@@ -334,6 +339,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     setNoMoreCards,
     sendSwipeEvent,
     sendImpressionEvent,
+    sendAdImpressionEvent,
     startCardImpression,
     addSwipeToHistory,
     onCardSwiped,
@@ -440,9 +446,11 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
       if (firstCard?.id && !isAdCard(firstCard)) {
         startCardImpression(firstCard.id);
         sendImpressionEvent(firstCard.id);
+      } else if (firstCard?.id) {
+        sendAdImpressionEvent?.(firstCard.id);
       }
     }
-  }, [cards, currentCardIndex, startCardImpression, sendImpressionEvent]); // Only run on mount or when cards change
+  }, [cards, currentCardIndex, startCardImpression, sendImpressionEvent, sendAdImpressionEvent]); // Only run on mount or when cards change
 
   // Reset tutorial offset when card index changes
   useEffect(() => {
@@ -474,7 +482,10 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
     // Same for the text transform; 'none' resets a transform set on the navigation buttons
     textTransform: tooltipConfig.textTransform || finderUiConfig.textTransform
       || (finderUiConfig.navigation.textTransform ? 'none' : undefined),
-  }), [tooltipConfig, finderUiConfig.fontFamily, finderUiConfig.textTransform, finderUiConfig.navigation.textTransform]);
+    // Same for the font weight; 'normal' resets a weight set on the navigation buttons
+    fontWeight: tooltipConfig.fontWeight || finderUiConfig.fontWeight
+      || (finderUiConfig.navigation.fontWeight ? 'normal' : undefined),
+  }), [tooltipConfig, finderUiConfig.fontFamily, finderUiConfig.textTransform, finderUiConfig.fontWeight, finderUiConfig.navigation.textTransform, finderUiConfig.navigation.fontWeight]);
   const hasTooltip = tooltipConfig.enabled !== false && (tooltipConfig.text ?? '').trim() !== '';
   const tooltipPointsToButtons =
     hasTooltip && finderUiConfig.navigation.type === 'vertical-emojis' && (tooltipConfig.pointsToButtons ?? true);
@@ -670,8 +681,9 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
       ...textTransformStyle(finderUiConfig.navigation.textTransform),
     };
     const buttons = <ButtonComponent {...(props as any)} />;
-    return Object.keys(navigationFont).length > 0
-      ? <div style={{ display: 'contents', ...navigationFont }}>{buttons}</div>
+    const navigationWeight = fontWeightProps(finderUiConfig.navigation.fontWeight);
+    return Object.keys(navigationFont).length > 0 || Object.keys(navigationWeight).length > 0
+      ? <div style={{ display: 'contents', ...navigationFont }} {...navigationWeight}>{buttons}</div>
       : buttons;
   };
 

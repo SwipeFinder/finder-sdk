@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { FinderUIConfig, TextTransform } from '../types/FeedUIConfig';
+import type { FinderUIConfig, FontWeight, TextTransform } from '../types/FeedUIConfig';
 
 /**
  * CSS custom property holding the active font stack. The widget reset in
@@ -57,7 +57,9 @@ export function resolveFontStack(family?: string | null): string | undefined {
 /** Inline style that applies the given font to an element and its subtree (empty when not set). */
 export function fontFamilyStyle(family?: string | null): CSSProperties {
   const stack = resolveFontStack(family);
-  return stack ? ({ [FONT_FAMILY_VAR]: stack } as CSSProperties) : {};
+  // `font-family` is set directly as well: host page resets (e.g. Tailwind's `button { font-family: inherit }`)
+  // beat the zero-specificity widget reset, so the variable alone does not reach buttons.
+  return stack ? ({ [FONT_FAMILY_VAR]: stack, fontFamily: stack } as CSSProperties) : {};
 }
 
 /**
@@ -72,6 +74,17 @@ const TEXT_TRANSFORMS: ReadonlySet<string> = new Set<TextTransform>(['none', 'up
 export function textTransformStyle(transform?: string | null): CSSProperties {
   if (!transform || !TEXT_TRANSFORMS.has(transform)) return {};
   return { textTransform: transform, [TEXT_TRANSFORM_VAR]: transform } as CSSProperties;
+}
+
+const FONT_WEIGHTS: ReadonlySet<string> = new Set<FontWeight>(['normal', 'bold']);
+
+/**
+ * Data attribute that applies the given font weight to an element and its whole subtree
+ * (the rules live in MainBootstrap.module.css; the closest marked ancestor wins).
+ * Empty when not set, so elements keep their own weight.
+ */
+export function fontWeightProps(weight?: string | null): { 'data-sf-weight'?: FontWeight } {
+  return weight && FONT_WEIGHTS.has(weight) ? { 'data-sf-weight': weight as FontWeight } : {};
 }
 
 const loadedFonts = new Set<string>();

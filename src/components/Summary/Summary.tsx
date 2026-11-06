@@ -9,7 +9,7 @@ import noEmojiSrc from '../../assets/emoji/regular/no.svg';
 import maybeEmojiSrc from '../../assets/emoji/regular/maybe.svg';
 import seenEmojiSrc from '../../assets/emoji/regular/seen.svg';
 import { NavigationUIConfig, SummaryUIConfig } from '../../types/FeedUIConfig';
-import { fontFamilyStyle, textTransformStyle } from '../../utils/fonts';
+import { fontFamilyStyle, fontWeightProps, textTransformStyle } from '../../utils/fonts';
 
 export interface SummaryProps {
   /** Cards grouped by swipe direction */
@@ -190,6 +190,7 @@ export const Summary: React.FC<SummaryProps> = ({
     explanationVisible = false,
     fontFamily,
     textTransform,
+    fontWeight,
   } = summaryUIConfig;
 
   const availableOptions = useMemo(
@@ -272,7 +273,7 @@ export const Summary: React.FC<SummaryProps> = ({
   } as React.CSSProperties;
 
   return (
-    <div className={`${styles.summaryContainer} summary-container ${className}`.trim()} style={cssVars}>
+    <div className={`${styles.summaryContainer} summary-container ${className}`.trim()} style={cssVars} {...fontWeightProps(fontWeight)}>
       <header className={styles.header}>
         <div className={styles.headerText}>
           <h2 className={styles.title}>{title}</h2>

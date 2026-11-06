@@ -2,7 +2,7 @@ import React from 'react';
 import styles from './UrlButton.module.css';
 import { UrlButtonUIConfig } from '../../types/FeedUIConfig';
 import { applyOpacity } from '../../utils/tooltipStyle';
-import { fontFamilyStyle, textTransformStyle } from '../../utils/fonts';
+import { fontFamilyStyle, fontWeightProps, textTransformStyle } from '../../utils/fonts';
 
 export interface UrlButtonProps {
   config: UrlButtonUIConfig;
@@ -21,6 +21,7 @@ export const UrlButton: React.FC<UrlButtonProps> = ({ config, url, onClick }) =>
     fontSize,
     fontFamily,
     textTransform,
+    fontWeight,
     textColor,
     backgroundColor,
     backgroundColorTransition,
@@ -64,6 +65,7 @@ export const UrlButton: React.FC<UrlButtonProps> = ({ config, url, onClick }) =>
         ...fontFamilyStyle(fontFamily),
         ...textTransformStyle(textTransform),
       }}
+      {...fontWeightProps(fontWeight)}
       onClick={handleClick}
     >
       {text}

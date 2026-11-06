@@ -18,6 +18,8 @@ export interface TooltipBoxStyle {
   fontFamily?: string;
   /** Text transform of the tooltip text (empty - inherited) */
   textTransform?: string;
+  /** Font weight of the tooltip text (empty - inherited) */
+  fontWeight?: string;
 }
 
 export function applyOpacity(color: string, opacity: number): string {
@@ -50,6 +52,7 @@ export function getTooltipBoxStyle(backgroundColor: string, box: TooltipBoxStyle
     ...(box.paddingY !== undefined && { paddingTop: box.paddingY, paddingBottom: box.paddingY }),
     ...fontFamilyStyle(box.fontFamily),
     ...textTransformStyle(box.textTransform),
+    ...(box.fontWeight === 'bold' || box.fontWeight === 'normal' ? { fontWeight: box.fontWeight } : {}),
   };
 
   return { style, arrowColor: bgColorTransition ?? bgColor, borderColor };

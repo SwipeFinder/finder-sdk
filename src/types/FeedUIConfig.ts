@@ -2,6 +2,8 @@ export type SwipeDirection = 'right' | 'left' | 'up' | 'down';
 
 /** Letter case transform of a text (CSS `text-transform`) */
 export type TextTransform = 'none' | 'uppercase' | 'lowercase' | 'capitalize';
+/** Font weight of a text (normal or bold) */
+export type FontWeight = 'normal' | 'bold';
 
 export interface SummaryUIConfig {
   /** Whether summary is enabled - default is true */
@@ -41,6 +43,8 @@ export interface SummaryUIConfig {
   fontFamily?: string;
   /** Text transform of the summary and history drawer texts (falls back to the global `FinderUIConfig.textTransform`) */
   textTransform?: TextTransform;
+  /** Font weight of the summary and history drawer texts (falls back to the global `FinderUIConfig.fontWeight`) */
+  fontWeight?: FontWeight;
 
   /** Custom CSS class name */
   className: string;
@@ -66,6 +70,8 @@ export interface HistoryUIConfig {
   tooltipFontFamily?: string;
   /** History button tooltip text transform (falls back to the global `FinderUIConfig.textTransform`) */
   tooltipTextTransform?: TextTransform;
+  /** History button tooltip font weight (falls back to the global `FinderUIConfig.fontWeight`) */
+  tooltipFontWeight?: FontWeight;
 
   /** History button tooltip timeout in milliseconds - default is 3000 */
   tooltipTimeout: number;
@@ -133,6 +139,8 @@ export interface CardsCounterUIConfig {
   fontFamily?: string;
   /** Text transform override (falls back to the global `FinderUIConfig.textTransform`) */
   textTransform?: TextTransform;
+  /** Font weight override (falls back to the global `FinderUIConfig.fontWeight`) */
+  fontWeight?: FontWeight;
 
 	/** Cards counter position from bottom in percentage - default is 20 */
 	positionBottom: number;
@@ -192,6 +200,8 @@ export interface NavigationUIConfig {
   fontFamily?: string;
   /** Text transform override (falls back to the global `FinderUIConfig.textTransform`) */
   textTransform?: TextTransform;
+  /** Font weight override (falls back to the global `FinderUIConfig.fontWeight`) */
+  fontWeight?: FontWeight;
 
 	/** Applicable only for 'side-emojis' and 'side-arrows' types */
 	/** Navigation button spread in percentage - default is 100 */
@@ -219,6 +229,8 @@ export interface NavigationDemoTooltipUIConfig {
   fontFamily?: string;
   /** Text transform override (falls back to the global `FinderUIConfig.textTransform`) */
   textTransform?: TextTransform;
+  /** Font weight override (falls back to the global `FinderUIConfig.fontWeight`) */
+  fontWeight?: FontWeight;
 	/** Navigation button tooltip timeout in milliseconds (0 - no limit, tooltip stays until the first swipe) - default is 0 */
 	timeout: number;
 	/** Navigation button tooltip keep - default is false */
@@ -255,6 +267,8 @@ export interface CardTitleUIConfig {
   fontFamily?: string;
   /** Text transform override (falls back to the global `FinderUIConfig.textTransform`) */
   textTransform?: TextTransform;
+  /** Font weight override (falls back to the global `FinderUIConfig.fontWeight`) */
+  fontWeight?: FontWeight;
   /** Card title position from bottom in percentage of the card height - default is 10 */
   positionBottom: number;
   /**
@@ -275,6 +289,8 @@ export interface CardDescriptionUIConfig {
   fontFamily?: string;
   /** Text transform override (falls back to the global `FinderUIConfig.textTransform`) */
   textTransform?: TextTransform;
+  /** Font weight override (falls back to the global `FinderUIConfig.fontWeight`) */
+  fontWeight?: FontWeight;
   /** Card description container max width in pixels - optional */
   containerWidth?: number;
 }
@@ -316,6 +332,8 @@ export interface UrlButtonUIConfig {
   fontFamily?: string;
   /** Text transform override (falls back to the global `FinderUIConfig.textTransform`) */
   textTransform?: TextTransform;
+  /** Font weight override (falls back to the global `FinderUIConfig.fontWeight`) */
+  fontWeight?: FontWeight;
   /** Text color */
   textColor: string;
   /** Background color */
@@ -359,6 +377,11 @@ export interface FinderUIConfig {
    * Element-level `textTransform` settings override it. Default - each element's own style.
    */
   textTransform?: TextTransform;
+  /**
+   * Font weight applied to all texts in the Finder.
+   * Element-level `fontWeight` settings override it. Default - each element's own style.
+   */
+  fontWeight?: FontWeight;
 
   /** Initial volume (0-1) - default is 0.5, 0 is initially muted */
   initialVolume: number;
