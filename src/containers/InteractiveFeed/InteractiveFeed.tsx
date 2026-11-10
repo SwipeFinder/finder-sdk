@@ -3,6 +3,8 @@ import { SwipeableFeed, SwipeableFeedProps } from '../../components/SwipeableFee
 import { VolumeControl } from '../../components/VolumeControl/VolumeControl';
 import { HistoryButton } from '../../components/HistoryButton/HistoryButton';
 import { HistoryDrawer } from '../../components/HistoryDrawer/HistoryDrawer';
+import { FiltersDrawer } from '../../components/FiltersDrawer/FiltersDrawer';
+import { CardCategories } from '../../components/CardCategories/CardCategories';
 import { CardsCounter } from '../../components/CardsCounter/CardsCounter';
 import { Logo } from '../../components/Logo/Logo';
 import { Positioned } from '../../components/Positioned/Positioned';
@@ -75,7 +77,7 @@ export interface InteractiveFeedProps extends Omit<
 }
 
 /**
- * InteractiveFeed - Wrapper container that combines SwipeableFeed, VolumeControl, HistoryButton, and FiltersButton
+ * InteractiveFeed - Wrapper container that combines SwipeableFeed, VolumeControl, HistoryButton and the filters drawer
  * Manages state coordination between all components
  */
 export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
@@ -112,7 +114,9 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
     showLogo, 
     logoVisible,
     filteredCards,
+    selectedCategories,
     setCards,
+    setSelectedCategories,
     addSwipeToHistory,
     setIsAnimating,
     isAnimating,
@@ -126,9 +130,12 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
     startCardImpression,
   } = useMonitoring();
 
-  const { tutorialVisible, hideTutorial } = useUI();
+  const { tutorialVisible, hideTutorial, isFiltersDrawerOpen, closeFiltersDrawer } = useUI();
 
-  const { finderId, loading } = useData();
+  const { finderId, loading, loadCardsByCategories, hasPresetCategories } = useData();
+
+  // The drawer is opened from the filter icon next to the current card's category pills (CardCategories)
+  const showFilters = filtersUIConfig.enabled && !hasPresetCategories;
 
   useEffect(() => {
     if (logoUIConfig?.url && logoUIConfig.autoHideTimeout > 0) {
@@ -152,6 +159,13 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
     onCardSwiped?.(card, direction);
   }, [finderId, onCardSwiped]);
 
+  // Handle filter changes — fetch filtered cards from API
+  const handleFilterChange = useCallback(async (selectedCategoryIds: string[]) => {
+    setSelectedCategories(selectedCategoryIds);
+    await loadCardsByCategories(selectedCategoryIds);
+    onFilterChange?.(selectedCategoryIds);
+  }, [setSelectedCategories, loadCardsByCategories, onFilterChange]);
+
   // Show history button after first swipe (when currentCardIndex > 0)
   const shouldShowHistoryButton = useMemo(() => {
     return currentCardIndex > 0;
@@ -165,6 +179,11 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
     const currentCard = filteredCards[effectiveIndex];
     return currentCard ? isAdCard(currentCard) : false;
   }, [filteredCards, currentCardIndex, isAnimating]);
+
+  const currentCardCategoryIds = useMemo(() => {
+    const currentCard = filteredCards[currentCardIndex];
+    return currentCard && 'categoryIds' in currentCard ? currentCard.categoryIds ?? [] : [];
+  }, [filteredCards, currentCardIndex]);
 
   // Handle history button click
   const handleOpenHistory = useCallback(() => {
@@ -234,6 +253,30 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
               totalCards={filteredCards.length}
             />
           </Positioned>
+        )}
+
+        {/* Category pills + filter button of the current card – a fixed overlay (like the URL button), not part of the card */}
+        {!isCurrentCardAd && currentCardCategoryIds.length > 0 && (
+          <CardCategories
+            categoryIds={currentCardCategoryIds}
+            categories={categories}
+            filtersUIConfig={filtersUIConfig}
+          />
+        )}
+
+        {/* Clipped to feedArea so the scoped drawer sits above the bottom nav, also while closed */}
+        {showFilters && (
+          <div className={styles.filtersLayer}>
+            <FiltersDrawer
+              isOpen={isFiltersDrawerOpen}
+              onClose={closeFiltersDrawer}
+              filtersUIConfig={filtersUIConfig}
+              categories={categories}
+              selectedCategories={selectedCategories}
+              onFilterChange={handleFilterChange}
+              scoped={true}
+            />
+          </div>
         )}
       </div>
 

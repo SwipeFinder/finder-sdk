@@ -15,3 +15,17 @@
   right: 0;
   bottom: var(--sf-nav-height, 64px);
 }
+
+/* Hosts the filters drawer: clips it to the feed area (above the bottom nav)
+   without blocking swipes while the drawer is closed. */
+.filtersLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1001;
+}
+
+.filtersLayer > * {
+  pointer-events: auto;
+}

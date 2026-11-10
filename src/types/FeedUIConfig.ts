@@ -118,13 +118,15 @@ export interface FiltersUIConfig {
   textColor: string;
   /** Whether to show filter icon - default is true */
   showIcon: boolean;
+  /** Distance in pixels of the card's category pills and filter button from the bottom of the card - default is 12 */
+  categoriesPositionBottom?: number;
 
 
 	/** Filters drawer close button text - default is 'Close' */
 	drawerCloseButtonText: string;
 	/** Filters drawer categories title - default is 'Categories' */
   drawerCategoriesTitle: string;
-  /** Filters drawer prompt input placeholder text - default is 'Search by prompt...' */
+  /** @deprecated The filters drawer no longer has a prompt input; kept for config compatibility */
   drawerPromptPlaceholder?: string;
 }
 

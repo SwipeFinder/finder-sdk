@@ -262,6 +262,7 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
             onSummaryCardClick={handleSummaryCardClick}
             onSummaryShareClick={onSummaryShareClick}
             onAllCardsSwiped={onAllCardsSwiped}
+            onFilterChange={onFilterChange}
             onUrlButtonClick={handleUrlButtonClick}
             swipeControllerRef={feedSwipeRef}
             coveredCard={isFeedDetail ? detailCard : null}

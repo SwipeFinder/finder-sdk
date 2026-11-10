@@ -1,100 +1,133 @@
-/* Content Container */
+/* Visual language shared with BottomNav: soft slate track, rounded items,
+   Feed-accent gradient for the active state. */
 .content {
-  padding: 12px 20px;
+  --sf-filters-from: #f59e0b;
+  --sf-filters-to: #f97316;
+
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  font-family: var(--sf-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
 }
 
-/* Title */
+/* Header: title + clear action */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+}
+
 .title {
-  margin: 0 0 12px 0;
+  margin: 0;
   font-size: 16px;
-  font-weight: 600;
-  color: #333;
-  font-family: var(--sf-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #0f172a;
   white-space: pre-wrap;
 }
 
-/* Categories Container */
-.categories {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 0;
+.clearButton {
+  border: none;
+  background: transparent;
+  padding: 4px 8px;
+  margin-right: -8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #8a8f98;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.2s ease, background 0.2s ease;
 }
 
-/* Category Pill Base Styles */
+.clearButton:hover {
+  color: #0f172a;
+  background: rgba(15, 23, 42, 0.04);
+}
+
+/* Categories track – same surface as the BottomNav track */
+.track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  background: rgba(15, 23, 42, 0.04);
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.04);
+  overflow-y: auto;
+}
+
 .pill {
   display: inline-flex;
   align-items: center;
-  padding: 6px 12px;
-  border-radius: 20px;
-  cursor: pointer;
+  gap: 4px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #4b5563;
+  font-family: inherit;
   font-size: 13px;
-  font-weight: 500;
-  font-family: var(--sf-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
-  transition: all 0.2s ease;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
   user-select: none;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  transition: color 0.2s ease, background 0.25s ease, box-shadow 0.25s ease, transform 0.15s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* No Categories Message */
-.noCategories {
-  width: 100%;
-  color: #999;
-  font-style: italic;
-  text-align: center;
-  padding: 20px;
-  font-family: var(--sf-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+.pill:hover {
+  color: #0f172a;
 }
 
-/* Confirm Button */
+.pill:active {
+  transform: scale(0.94);
+}
+
+.pillActive,
+.pillActive:hover {
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--sf-filters-from), var(--sf-filters-to));
+  box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--sf-filters-to) 55%, transparent);
+}
+
+.checkIcon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.noCategories {
+  width: 100%;
+  color: #8a8f98;
+  text-align: center;
+  font-size: 13px;
+  padding: 16px;
+}
+
+/* Confirm – matches the active nav item */
 .confirmButton {
   display: block;
   width: 100%;
-  margin-top: 16px;
-  padding: 12px 0;
+  padding: 13px 0;
   border: none;
-  border-radius: 12px;
-  background-color: #007bff;
-  color: white;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--sf-filters-from), var(--sf-filters-to));
+  color: #ffffff;
+  font-family: inherit;
   font-size: 14px;
-  font-weight: 600;
-  font-family: var(--sf-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  font-weight: 700;
+  letter-spacing: 0.01em;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--sf-filters-to) 60%, transparent);
+  transition: transform 0.15s ease, box-shadow 0.25s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
-.confirmButton:hover {
-  background-color: #0056b3;
+.confirmButton:active {
+  transform: scale(0.98);
 }
-
-/* Prompt Section */
-.promptSection {
-  margin-top: 16px;
-}
-
-/* Prompt Input */
-.promptInput {
-  width: 100%;
-  padding: 10px 14px;
-  border: 2px solid #e0e0e0;
-  border-radius: 12px;
-  font-size: 14px;
-  font-family: var(--sf-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
-  color: #333;
-  background: #f9f9f9;
-  box-sizing: border-box;
-  outline: none;
-  transition: border-color 0.2s ease, background 0.2s ease;
-}
-
-.promptInput:focus {
-  border-color: #007bff;
-  background: #fff;
-}
-
-.promptInput::placeholder {
-  color: #aaa;
-  font-size: 12px;
-}
-

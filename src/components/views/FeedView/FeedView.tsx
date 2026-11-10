@@ -22,6 +22,8 @@ export interface FeedViewProps {
   onSummaryShareClick?: (rightCardIds: string[], upCardIds: string[]) => void;
   /** Callback when all cards are swiped (before showing the summary) */
   onAllCardsSwiped?: () => void;
+  /** Callback when the category filter selection changes */
+  onFilterChange?: (selectedCategoryIds: string[], prompt?: string) => void;
   /** Callback when the URL button on a card is clicked; opens the card detail view */
   onUrlButtonClick?: (card: Card) => void;
   /** Receives an imperative handle to swipe the active card from outside the feed */
@@ -43,6 +45,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
   onSummaryCardClick,
   onSummaryShareClick,
   onAllCardsSwiped,
+  onFilterChange,
   onUrlButtonClick,
   swipeControllerRef,
   coveredCard,
@@ -99,6 +102,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
       summaryUIConfig={finderUiConfig.summary}
       logoUIConfig={finderUiConfig.logo}
       onAllCardsSwiped={handleAllCardsSwiped}
+      onFilterChange={onFilterChange}
       onUrlButtonClick={onUrlButtonClick}
       swipeControllerRef={swipeControllerRef}
       coveredCard={coveredCard}
