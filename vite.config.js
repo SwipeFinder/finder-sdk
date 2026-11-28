@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import fs from 'fs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -51,65 +50,6 @@ function injectCssPlugin() {
   };
 }
 
-// Discovers all TypeScript files in root of provider-specific-scripts directory
-function getProviderSpecificScripts() {
-  const scriptsDir = resolve(__dirname, 'src/provider-specific-scripts');
-  if (!fs.existsSync(scriptsDir)) {
-    return {};
-  }
-  
-  const files = fs.readdirSync(scriptsDir)
-    .filter(file => file.endsWith('.ts'))
-    .map(file => {
-      const name = file.replace('.ts', '');
-      return [`provider-specific-scripts/${name}`, resolve(scriptsDir, file)];
-    });
-  
-  return Object.fromEntries(files);
-}
-
-// Base config for the main app
-const mainAppConfig = {
-  root: 'src',
-  publicDir: '../public',
-  base: './',
-  build: {
-    outDir: '../dist',
-    emptyOutDir: true,
-    assetsDir: '', // Umieszcza assety bezpośrednio w katalogu dist
-    minify: 'terser',
-    terserOptions: {
-      compress: {
-        drop_console: true,
-        drop_debugger: true
-      },
-      format: {
-        comments: false
-      }
-    },
-    cssMinify: true,
-    rollupOptions: {
-      input: {
-        main: resolve(__dirname, 'src/index.html'),
-        ...getProviderSpecificScripts()
-      },
-      output: {
-        manualChunks: undefined,
-        assetFileNames: '[name].[ext]', // Usuwa hash z nazw plików
-        chunkFileNames: '[name].js', // Usuwa hash z nazw chunków
-        entryFileNames: (chunkInfo) => {
-          // Keep provider-specific-scripts in their own directory
-          if (chunkInfo.name.startsWith('provider-specific-scripts/')) {
-            const fileName = chunkInfo.name.split('/').pop();
-            return `provider-specific-scripts/${fileName}.js`;
-          }
-          return '[name].js';
-        }
-      }
-    }
-  },
-};
-
 // Shared SDK build options
 const sdkBuildBase = {
   root: 'src',
@@ -120,7 +60,7 @@ const sdkBuildBase = {
   },
   build: {
     outDir: '../dist',
-    emptyOutDir: false, // Don't empty dist when building SDK (preserve main app build)
+    emptyOutDir: false, // Each SDK variant is built separately into the same dist/
     cssCodeSplit: false, // Don't split CSS into separate files
     minify: 'terser',
     terserOptions: {
@@ -206,7 +146,7 @@ const sdkLauncherConfig = {
 
 
 // Export config based on build mode
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(() => {
   const buildSdk = process.env.BUILD_SDK;
   const isSdkBuild = buildSdk === 'true' || buildSdk === 'esm' || buildSdk === 'umd' || buildSdk === 'launcher' || process.argv.includes('--sdk');
 
@@ -224,14 +164,6 @@ export default defineConfig(({ command, mode }) => {
     };
   }
   
-  return {
-    ...mainAppConfig,
-    server: {
-      port: 3010,
-      open: true,
-      watch: {
-        usePolling: true,
-      },
-    },
-  };
+  // No SDK build requested (e.g. Storybook loading this file): no extra config.
+  return {};
 });

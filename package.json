@@ -46,16 +46,12 @@
     "access": "public"
   },
   "scripts": {
-    "build": "vite build",
+    "build": "npm run build:all",
     "build:sdk": "BUILD_SDK=esm vite build && BUILD_SDK=umd vite build && BUILD_SDK=launcher vite build",
     "build:launcher": "BUILD_SDK=launcher vite build",
     "build:types": "tsc --project tsconfig.build.json",
     "build:all": "BUILD_SDK=esm vite build && BUILD_SDK=umd vite build && BUILD_SDK=launcher vite build && npm run build:types",
     "prepublishOnly": "npm run build:all",
-    "start": "vite preview",
-    "dev": "vite --port 3010",
-    "dev:test": "vite --port 3011",
-    "serve": "vite preview --port 3010",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "typecheck": "tsc --noEmit",
