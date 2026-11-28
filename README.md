@@ -181,7 +181,9 @@ SwipeFinder Creator. The `/serve` endpoint then returns `reloadScriptsPerCard: t
 npm run dev            # Dev server on :3010
 npm run storybook      # Storybook on :6006
 npm run build:all      # Build SDK + types
-npm run test:e2e       # Playwright E2E tests
+npm test               # Unit & integration tests (Vitest)
+npm run test:watch     # Tests in watch mode
+npm run typecheck      # TypeScript type check
 ```
 
 ## License
