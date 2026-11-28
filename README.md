@@ -178,7 +178,6 @@ SwipeFinder Creator. The `/serve` endpoint then returns `reloadScriptsPerCard: t
 ## Development
 
 ```bash
-npm run dev            # Dev server on :3010
 npm run storybook      # Storybook on :6006
 npm run build:all      # Build SDK + types
 npm test               # Unit & integration tests (Vitest)
