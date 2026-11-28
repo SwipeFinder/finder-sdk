@@ -73,9 +73,6 @@ const mainAppConfig = {
   root: 'src',
   publicDir: '../public',
   base: './',
-  define: {
-    '__SWIPEFINDER_CAMPAIGN_MONITOR_URL__': JSON.stringify(process.env.SWIPEFINDER_CAMPAIGN_MONITOR_URL || ''),
-  },
   build: {
     outDir: '../dist',
     emptyOutDir: true,
@@ -120,7 +117,6 @@ const sdkBuildBase = {
   base: './',
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),
-    '__SWIPEFINDER_CAMPAIGN_MONITOR_URL__': JSON.stringify(process.env.SWIPEFINDER_CAMPAIGN_MONITOR_URL || ''),
   },
   build: {
     outDir: '../dist',
@@ -230,55 +226,6 @@ export default defineConfig(({ command, mode }) => {
   
   return {
     ...mainAppConfig,
-    plugins: [
-      {
-        name: 'transform-env-js-dev',
-      configureServer(server) {
-        // Transform env.js during development to use environment variables
-        server.middlewares.use((req, res, next) => {
-          if (req.url === '/env.js') {
-            const envContent = `var SWIPEFINDER_BACKEND_URL = '${process.env.SWIPEFINDER_BACKEND_URL || 'http://localhost:3000'}';
-var SWIPEFINDER_CAMPAIGN_MONITOR_URL = '${process.env.SWIPEFINDER_CAMPAIGN_MONITOR_URL || 'https://u3w4zsnjq2.execute-api.eu-north-1.amazonaws.com/test/ad-unit-event'}';
-var SWIPEFINDER_CAMPAIGN_ID = '${process.env.SWIPEFINDER_CAMPAIGN_ID || ''}';
-var SWIPEFINDER_CAMPAIGN_VERIFY_CONSENT = ${process.env.SWIPEFINDER_CAMPAIGN_VERIFY_CONSENT === 'true' ? 'true' : 'false'};
-var SWIPEFINDER_SHOW_TOUCH_STATS = ${process.env.SWIPEFINDER_SHOW_TOUCH_STATS === 'true' ? 'true' : 'false'};
-var SWIPEFINDER_DISABLE_AUTO_UNMUTE = ${process.env.SWIPEFINDER_DISABLE_AUTO_UNMUTE === 'true' ? 'true' : 'false'};`;
-            
-            res.setHeader('Content-Type', 'application/javascript');
-            res.end(envContent);
-            console.log('📝 Served env.js with environment variables for development');
-            return;
-          }
-          next();
-        });
-      }
-    },
-    {
-      name: 'generate-env-js',
-      closeBundle() {
-        // Skip env.js generation for Storybook builds
-        if (process.env.STORYBOOK === 'true') {
-          return;
-        }
-
-        // Generate env.js with actual environment variables for build
-        const envContent = `var SWIPEFINDER_BACKEND_URL = '${process.env.SWIPEFINDER_BACKEND_URL || 'http://localhost:3000'}';
-var SWIPEFINDER_CAMPAIGN_MONITOR_URL = '${process.env.SWIPEFINDER_CAMPAIGN_MONITOR_URL || ''}';
-var SWIPEFINDER_CAMPAIGN_ID = '${process.env.SWIPEFINDER_CAMPAIGN_ID || ''}';
-var SWIPEFINDER_CAMPAIGN_VERIFY_CONSENT = ${process.env.SWIPEFINDER_CAMPAIGN_VERIFY_CONSENT === 'true' ? 'true' : 'false'};
-var SWIPEFINDER_SHOW_TOUCH_STATS = ${process.env.SWIPEFINDER_SHOW_TOUCH_STATS === 'true' ? 'true' : 'false'};
-var SWIPEFINDER_DISABLE_AUTO_UNMUTE = ${process.env.SWIPEFINDER_DISABLE_AUTO_UNMUTE === 'true' ? 'true' : 'false'};`;
-
-        const distDir = resolve(__dirname, 'dist');
-        if (!fs.existsSync(distDir)) {
-          fs.mkdirSync(distDir, { recursive: true });
-        }
-        const destPath = resolve(distDir, 'env.js');
-        fs.writeFileSync(destPath, envContent);
-        console.log('✅ env.js generated with environment variables');
-      }
-    },
-    ],
     server: {
       port: 3010,
       open: true,

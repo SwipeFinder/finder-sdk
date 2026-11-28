@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_MONITOR_URL, MonitorService } from '../../src/services/MonitorService';
 
 describe('MonitorService', () => {
@@ -7,10 +7,6 @@ describe('MonitorService', () => {
   beforeEach(() => {
     fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
-  });
-
-  afterEach(() => {
-    delete (window as any).SWIPEFINDER_CAMPAIGN_MONITOR_URL;
   });
 
   const event = {
@@ -37,12 +33,6 @@ describe('MonitorService', () => {
       card_view_duration: 1200,
       swipe_direction: 'right',
     });
-  });
-
-  it('falls back to the window-level URL', () => {
-    (window as any).SWIPEFINDER_CAMPAIGN_MONITOR_URL = 'https://window.example.com';
-    new MonitorService().sendEvent(event);
-    expect(fetchMock.mock.calls[0][0]).toBe('https://window.example.com');
   });
 
   it('falls back to the default URL', () => {
