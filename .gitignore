@@ -57,3 +57,10 @@ playwright-report/
 playwright/.cache/
 
 storybook-static/
+
+# Secrets / credentials (never commit)
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12

@@ -4,13 +4,13 @@
   "description": "SwipeFinder SDK — embed interactive swipeable card feeds on any website or React app",
   "license": "MIT",
   "author": "SwipeFinder <dev@swipefinder.com>",
-  "homepage": "https://github.com/swipefindercom/finder-sdk#readme",
+  "homepage": "https://github.com/SwipeFinder/finder-sdk#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/swipefindercom/finder-sdk.git"
+    "url": "git+https://github.com/SwipeFinder/finder-sdk.git"
   },
   "bugs": {
-    "url": "https://github.com/swipefindercom/finder-sdk/issues"
+    "url": "https://github.com/SwipeFinder/finder-sdk/issues"
   },
   "keywords": [
     "swipefinder",
@@ -56,32 +56,33 @@
     "dev": "vite --port 3010",
     "dev:test": "vite --port 3011",
     "serve": "vite preview --port 3010",
-    "vercel-build": "vite build",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui",
-    "test:e2e:headed": "playwright test --headed",
-    "test:e2e:debug": "playwright test --debug",
-    "test:e2e:report": "playwright show-report"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "devDependencies": {
-    "@playwright/test": "^1.56.1",
     "@storybook/addon-essentials": "^8.6.14",
     "@storybook/addon-interactions": "^8.6.14",
     "@storybook/addon-links": "^8.6.15",
     "@storybook/blocks": "^8.6.14",
     "@storybook/react-vite": "^8.6.15",
     "@storybook/test": "^8.6.15",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^24.10.0",
     "@types/react": "^18.3.27",
     "@types/react-dom": "^18.3.7",
+    "jsdom": "^26.1.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "storybook": "^8.6.15",
     "terser": "^5.24.0",
     "typescript": "^5.8.3",
-    "vite": "^5.0.0"
+    "vite": "^5.0.0",
+    "vitest": "^3.2.7"
   },
   "dependencies": {
     "@vis.gl/react-google-maps": "^1.9.0",

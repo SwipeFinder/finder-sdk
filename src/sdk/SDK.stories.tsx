@@ -22,7 +22,7 @@ const meta: Meta<SDKStoryArgs> = {
     backendUrl: {
       control: 'text',
       description: 'Backend URL for API calls',
-      defaultValue: 'https://finder-creator.vercel.app',
+      defaultValue: 'https://finder.swipefinder.com',
     },
     finderId: {
       control: 'text',
@@ -56,7 +56,7 @@ const meta: Meta<SDKStoryArgs> = {
     },
   },
   args: {
-    backendUrl: 'https://finder-creator.vercel.app',
+    backendUrl: 'https://finder.swipefinder.com',
     finderId: '698efae51574415767b9eaaf',
     width: 300,
     height: 600,

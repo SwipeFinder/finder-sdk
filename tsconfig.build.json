@@ -8,6 +8,6 @@
     "rootDir": "./src"
   },
   "include": ["src/css-modules.d.ts", "src/vite-env.d.ts", "src/sdk/**/*", "src/containers/**/*", "src/contexts/**/*", "src/services/**/*", "src/types/**/*", "src/guards/**/*", "src/components/**/*"],
-  "exclude": ["node_modules", "dist", "e2e", "storybook", "**/*.stories.tsx", "**/*.spec.ts"]
+  "exclude": ["node_modules", "dist", "tests", "storybook", "**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx"]
 }
 
