@@ -4,13 +4,13 @@
   "description": "SwipeFinder SDK — embed interactive swipeable card feeds on any website or React app",
   "license": "MIT",
   "author": "SwipeFinder <dev@swipefinder.com>",
-  "homepage": "https://github.com/swipefindercom/finder-sdk#readme",
+  "homepage": "https://github.com/SwipeFinder/finder-sdk#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/swipefindercom/finder-sdk.git"
+    "url": "git+https://github.com/SwipeFinder/finder-sdk.git"
   },
   "bugs": {
-    "url": "https://github.com/swipefindercom/finder-sdk/issues"
+    "url": "https://github.com/SwipeFinder/finder-sdk/issues"
   },
   "keywords": [
     "swipefinder",
@@ -56,7 +56,6 @@
     "dev": "vite --port 3010",
     "dev:test": "vite --port 3011",
     "serve": "vite preview --port 3010",
-    "vercel-build": "vite build",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "test:e2e": "playwright test",

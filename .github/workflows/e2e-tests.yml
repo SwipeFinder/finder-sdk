@@ -54,7 +54,7 @@ jobs:
         env:
           CI: true
           SWIPEFINDER_BACKEND_URL: ${{ secrets.SWIPEFINDER_BACKEND_URL || 'http://localhost:3000' }}
-          SWIPEFINDER_CAMPAIGN_MONITOR_URL: ${{ secrets.SWIPEFINDER_CAMPAIGN_MONITOR_URL || 'https://swipefinder-campaign-monitor.dev-50f.workers.dev' }}
+          SWIPEFINDER_CAMPAIGN_MONITOR_URL: ${{ secrets.SWIPEFINDER_CAMPAIGN_MONITOR_URL || '' }}
           SWIPEFINDER_CAMPAIGN_ID: ${{ secrets.SWIPEFINDER_CAMPAIGN_ID || '' }}
 
 
