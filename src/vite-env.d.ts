@@ -8,3 +8,9 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+// hls.js ships typings for its full UMD build only; the light UMD build exposes the same API.
+declare module 'hls.js/dist/hls.light.js' {
+  export * from 'hls.js';
+  export { default } from 'hls.js';
+}
