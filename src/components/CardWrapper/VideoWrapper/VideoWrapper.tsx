@@ -49,6 +49,22 @@ const WARMUP_WAIT_FOR_ACTIVE_MS = 3000;
 // While warming up, the playhead is held near the start (rewound once it passes this point),
 // so the buffer covers the beginning of the video and activation can rewind to 0 instantly.
 const WARMUP_HOLD_SECONDS = 1;
+// hls.js forward-buffer cap for a card that isn't active yet: enough for an instant start
+// on activation without competing with the active video for bandwidth. hls.js sizes its
+// buffer target as max(8 * maxBufferSize / bitrate, maxBufferLength) — minutes of video at
+// typical bitrates — and maxMaxBufferLength is the only hard cap, so both are lowered.
+const INACTIVE_MAX_BUFFER_SECONDS = 4;
+
+/** Buffer limits for the hls.js player of an active vs. a not-yet-active card. */
+function hlsBufferConfig(isActive: boolean): { maxBufferLength: number; maxMaxBufferLength: number } {
+  if (isActive) {
+    return {
+      maxBufferLength: Hls.DefaultConfig.maxBufferLength,
+      maxMaxBufferLength: Hls.DefaultConfig.maxMaxBufferLength,
+    };
+  }
+  return { maxBufferLength: INACTIVE_MAX_BUFFER_SECONDS, maxMaxBufferLength: INACTIVE_MAX_BUFFER_SECONDS };
+}
 
 /**
  * iPhone Safari has no regular MediaSource, only ManagedMediaSource (iOS 17.1+), which hls.js
@@ -92,6 +108,9 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
+  // Read when the hls.js player is created (its effect doesn't re-run on activation)
+  const isActiveRef = useRef(isActive);
+  isActiveRef.current = isActive;
   const shouldPreload = stackPosition <= MAX_PRELOAD_STACK_POSITION;
   // Shown until the video has actually presented a frame; prevents the white
   // card flash on iPhone, where a preloaded paused <video> often paints nothing.
@@ -143,6 +162,7 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
       enableWorker: true,
       // Loading starts below, once the start level (720p) is known from the manifest
       autoStartLoad: false,
+      ...hlsBufferConfig(isActiveRef.current),
     });
     hlsRef.current = hls;
 
@@ -176,6 +196,13 @@ export const VideoWrapper: React.FC<VideoWrapperProps> = ({
       hlsRef.current = null;
     };
   }, [ready, card.videoUrl]);
+
+  // hls.js reads its buffer limits on every loading tick, so changing them on the live
+  // config lets the card buffer fully as soon as it becomes the active one.
+  useEffect(() => {
+    const hls = hlsRef.current;
+    if (hls) Object.assign(hls.config, hlsBufferConfig(isActive));
+  }, [isActive]);
 
   // iPhone Safari ignores preload="auto" for native HLS and only fetches metadata — and a
   // paused native HLS player gets its media session suspended by WebKit, so pausing after
