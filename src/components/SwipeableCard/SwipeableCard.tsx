@@ -64,8 +64,16 @@ export interface SwipeableCardProps {
   className?: string;
   /** Z-index for the card */
   zIndex?: number;
-  /** Tutorial X offset (for swipe tutorial overlay) */
-  tutorialXOffset?: number;
+}
+
+/** Imperative handle exposed by SwipeableCard through its ref. */
+export interface SwipeableCardHandle {
+  fadeOut: () => void;
+  /**
+   * Shift the card horizontally for the swipe tutorial. Written straight to the DOM
+   * (called on every animation frame), so it never re-renders the card or the feed.
+   */
+  setTutorialOffset: (x: number) => void;
 }
 
 type SwipeDirection = 'left' | 'right' | 'up' | 'down';
@@ -117,7 +125,7 @@ const getSwipeDirection = (deltaX: number, deltaY: number, capitalize = false): 
  * custom engine (see `swipeAnimation.ts`) instead of an external animation
  * library. It supports both pointer/touch dragging and programmatic swipes.
  */
-export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
+export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>(({
   card,
   cardIndex = 0,
   stackPosition = 0,
@@ -141,7 +149,6 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
   ready = true,
   className = '',
   zIndex,
-  tutorialXOffset = 0,
 }, ref) => {
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -150,8 +157,8 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
   const transformRef = useRef<CardTransform>({ ...NEUTRAL_TRANSFORM });
   // Cancel handle for the currently running tween (if any).
   const cancelAnimationRef = useRef<(() => void) | null>(null);
-  // Keep the latest tutorial offset available to the imperative `apply` calls.
-  const tutorialOffsetRef = useRef(tutorialXOffset);
+  // Horizontal shift applied by the swipe tutorial (see `setTutorialOffset`).
+  const tutorialOffsetRef = useRef(0);
 
   const [headlineState, setHeadlineState] = useState({ text: '', opacity: 0 });
   const lastDirectionRef = useRef<string | null>(null);
@@ -504,6 +511,7 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
   // Reset position when card becomes inactive
   useEffect(() => {
     if (!isActive) {
+      tutorialOffsetRef.current = 0;
       resetTransform();
       clearHeadline();
       draggingRef.current = false;
@@ -512,12 +520,6 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
       detachWindowListeners();
     }
   }, [isActive, resetTransform, clearHeadline, detachWindowListeners]);
-
-  // Keep the tutorial offset in sync and re-apply the transform when it changes.
-  useEffect(() => {
-    tutorialOffsetRef.current = tutorialXOffset;
-    applyTransform();
-  }, [tutorialXOffset, applyTransform]);
 
   // Apply the initial transform on mount.
   useLayoutEffect(() => {
@@ -537,7 +539,12 @@ export const SwipeableCard = forwardRef<any, SwipeableCardProps>(({
     fadeOut: () => {
       animateTo({ ...transformRef.current, opacity: SWIPE_CONFIG.OUT_OPACITY }, SWIPE_CONFIG.OUT_DURATION);
     },
-  }), [animateTo]);
+    setTutorialOffset: (x: number) => {
+      if (tutorialOffsetRef.current === x) return;
+      tutorialOffsetRef.current = x;
+      applyTransform();
+    },
+  }), [animateTo, applyTransform]);
 
   return (
     <div

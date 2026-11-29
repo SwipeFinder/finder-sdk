@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Card } from '../../types/card';
-import { SwipeableCard } from '../SwipeableCard/SwipeableCard';
+import { SwipeableCard, SwipeableCardHandle } from '../SwipeableCard/SwipeableCard';
 import { VerticalEmojisButtons, VerticalEmojisButton } from '../VerticalEmojisButtons/VerticalEmojisButtons';
 import { SideEmojisButtons, SideEmojisButton } from '../SideEmojisButtons/SideEmojisButtons';
 import { HorizontalCtaTooltip } from '../HorizontalCtaTooltip/HorizontalCtaTooltip';
@@ -116,7 +116,9 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   useEffect(() => {
     isCardReadyRef.current = isCardReady;
   }, [isCardReady]);
-  const [tutorialXOffset, setTutorialXOffset] = useState(0);
+  // Handle of the active (top) card; the tutorial moves it imperatively so the
+  // per-frame offset never goes through React state.
+  const activeCardRef = useRef<SwipeableCardHandle | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Video elements of mounted video cards, by card id
@@ -142,7 +144,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
   useEffect(() => () => setActiveVideo(null), []);
 
   const finishTutorial = useCallback(() => {
-    setTutorialXOffset(0);
+    activeCardRef.current?.setTutorialOffset(0);
     hideTutorial?.();
   }, [hideTutorial]);
   // Start playback of the active video as soon as it is requested. play() waits for
@@ -369,7 +371,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
 
   // Handle tutorial card movement
   const handleTutorialCardMove = useCallback((x: number) => {
-    setTutorialXOffset(x);
+    activeCardRef.current?.setTutorialOffset(x);
   }, []);
 
   // Mark card as ready
@@ -451,11 +453,6 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
       }
     }
   }, [cards, currentCardIndex, startCardImpression, sendImpressionEvent, sendAdImpressionEvent]); // Only run on mount or when cards change
-
-  // Reset tutorial offset when card index changes
-  useEffect(() => {
-    setTutorialXOffset(0);
-  }, [currentCardIndex]);
 
   // Get swipe options from creation
   const swipeOptions = useMemo(() => {
@@ -776,6 +773,7 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
           return (
             <SwipeableCard
               key={card.id}
+              ref={isActive ? activeCardRef : undefined}
               card={card}
               cardUIConfig={finderUiConfig.card}
               cardIndex={cardIndex}
@@ -798,7 +796,6 @@ export const SwipeableFeed: React.FC<SwipeableFeedProps> = ({
               ready={true}
               zIndex={zIndex}
               className={cardClassName}
-              tutorialXOffset={isActive ? tutorialXOffset : 0}
             />
           );
         })}
