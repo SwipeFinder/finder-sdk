@@ -1,5 +1,5 @@
 /**
- * Self-initializing loader for the SwipeFinder floating launcher.
+ * Self-initializing loader for the Swipefinder floating launcher.
  *
  * Publishers add a small snippet (e.g. via Google Tag Manager):
  *
@@ -38,13 +38,13 @@ function boot(): void {
 
   if (!config || !config.finderId) {
     console.error(
-      'SwipeFinder: missing configuration. Define window.SwipeFinderConfig = { finderId: "..." } before loading sdk.js.'
+      'Swipefinder: missing configuration. Define window.SwipeFinderConfig = { finderId: "..." } before loading sdk.js.'
     );
     return;
   }
 
   if (window.SwipeFinderLauncher) {
-    console.warn('SwipeFinder: launcher already initialized, skipping.');
+    console.warn('Swipefinder: launcher already initialized, skipping.');
     return;
   }
 
@@ -55,7 +55,7 @@ function boot(): void {
       finderId: config.finderId,
     });
   } catch (error) {
-    console.error('SwipeFinder: failed to initialize launcher.', error);
+    console.error('Swipefinder: failed to initialize launcher.', error);
   }
 }
 

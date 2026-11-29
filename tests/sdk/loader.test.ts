@@ -61,6 +61,6 @@ describe('sdk.js loader', () => {
     });
     window.SwipeFinderConfig = { finderId: 'f-1' };
     await expect(loadBundle()).resolves.toBeDefined();
-    expect(error).toHaveBeenCalledWith('SwipeFinder: failed to initialize launcher.', expect.any(Error));
+    expect(error).toHaveBeenCalledWith('Swipefinder: failed to initialize launcher.', expect.any(Error));
   });
 });

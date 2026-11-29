@@ -11,7 +11,7 @@ export interface MainBootstrapProps extends Omit<SwippingJourneyProps, 'cards' |
   monitorService?: MonitorService;
   /**
    * URL used to send campaign monitoring events. Ignored if `monitorService`
-   * is provided. Defaults to the SwipeFinder campaign monitor service.
+   * is provided. Defaults to the Swipefinder campaign monitor service.
    */
   monitorUrl?: string;
   /** Data service instance */

@@ -48,7 +48,7 @@ describe('initSwipeFinderLauncher', () => {
     launcher = initSwipeFinderLauncher({ ...OPTIONS, buttonColor: '#123456', zIndex: 42 });
 
     expect(host().style.zIndex).toBe('42');
-    expect(fab()).toHaveAttribute('aria-label', 'Open SwipeFinder');
+    expect(fab()).toHaveAttribute('aria-label', 'Open Swipefinder');
     expect(shadow().querySelector('style')!.textContent).toContain('#123456');
     expect(launcher.isOpen()).toBe(false);
     expect(widgetContainer().hidden).toBe(true);

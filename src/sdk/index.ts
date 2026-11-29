@@ -24,7 +24,7 @@ export interface SwipeFinderOptions extends SwipeFinderConfig {
 }
 
 /**
- * Initialize SwipeFinder SDK
+ * Initialize Swipefinder SDK
  * @param options - Configuration options including backend URL, campaign IDs, finder ID and DOM element
  * @returns Cleanup function to unmount the React app
  */

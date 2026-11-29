@@ -72,7 +72,7 @@ type Story = StoryObj<SDKStoryArgs>;
 /**
  * Story demonstrating the SDK bundle usage with real API
  * This story uses the initSwipeFinder function from the SDK bundle
- * to initialize the SwipeFinder component with data from the API
+ * to initialize the Swipefinder component with data from the API
  */
 export const WithRealAPI: Story = {
   render: (args) => {
