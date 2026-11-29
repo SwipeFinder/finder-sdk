@@ -49,7 +49,7 @@ The SDK build bundles everything (including React) so it works anywhere — plai
 ### Floating launcher (modal over the publisher page)
 
 Instead of embedding the widget in a container, you can show a floating round
-button in the bottom-right corner of the page. Clicking it opens SwipeFinder in
+button in the bottom-right corner of the page. Clicking it opens Swipefinder in
 a modal layer above the page — 300×600 centered on desktop, fullscreen on
 mobile — with a blurred backdrop. Clicking the backdrop or pressing `Esc`
 closes it. The launcher UI is rendered in a Shadow DOM, so it doesn't clash
@@ -166,7 +166,7 @@ default, because ad libraries such as Google Publisher Tag must not be re-execut
 inline scripts run on every card. Self-contained ad tags that render next to their
 own `<script>` element (e.g. Viralize) need the script on every card instead. For
 those, enable **Reload scripts on every ad card** on the external campaign in
-SwipeFinder Creator. The `/serve` endpoint then returns `reloadScriptsPerCard: true`.
+Swipefinder Creator. The `/serve` endpoint then returns `reloadScriptsPerCard: true`.
 
 ## Builds
 
@@ -187,5 +187,5 @@ npm run typecheck      # TypeScript type check
 
 ## License
 
-MIT © [SwipeFinder](https://swipefinder.com)
+MIT © [Swipefinder AB](https://www.swipefinder.com)
 

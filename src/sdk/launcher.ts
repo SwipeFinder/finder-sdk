@@ -3,7 +3,7 @@ import { hasResumeState } from '../services/resumeStore';
 
 /** Options accepted by the floating launcher (everything from SwipeFinderOptions except `element`, which the launcher manages itself). */
 export interface SwipeFinderLauncherOptions extends Omit<SwipeFinderOptions, 'element'> {
-  /** Accent color of the floating button. Defaults to SwipeFinder orange. */
+  /** Accent color of the floating button. Defaults to Swipefinder orange. */
   buttonColor?: string;
   /** Stacking context for the launcher UI. Defaults to 2147483000 (just below max). */
   zIndex?: number;
@@ -14,9 +14,9 @@ export interface SwipeFinderLauncherOptions extends Omit<SwipeFinderOptions, 'el
 }
 
 export interface SwipeFinderLauncher {
-  /** Open the SwipeFinder modal. */
+  /** Open the Swipefinder modal. */
   open: () => void;
-  /** Close the SwipeFinder modal. */
+  /** Close the Swipefinder modal. */
   close: () => void;
   /** Whether the modal is currently open. */
   isOpen: () => boolean;
@@ -148,8 +148,8 @@ function buildShadowCss(buttonColor: string): string {
 }
 
 /**
- * Initialize the SwipeFinder floating launcher: a round button in the bottom-right
- * corner of the page that opens the SwipeFinder app in a modal layer above the
+ * Initialize the Swipefinder floating launcher: a round button in the bottom-right
+ * corner of the page that opens the Swipefinder app in a modal layer above the
  * publisher page (300x600 on desktop, fullscreen on mobile).
  *
  * The launcher UI is rendered inside a Shadow DOM so it does not clash with the
@@ -168,13 +168,13 @@ export function initSwipeFinderLauncher(options: SwipeFinderLauncherOptions): Sw
   } = options;
 
   if (!widgetOptions.finderId) {
-    throw new Error('SwipeFinder launcher: `finderId` is required.');
+    throw new Error('Swipefinder launcher: `finderId` is required.');
   }
   if (!widgetOptions.backendUrl) {
-    throw new Error('SwipeFinder launcher: `backendUrl` is required.');
+    throw new Error('Swipefinder launcher: `backendUrl` is required.');
   }
   if (document.getElementById(HOST_ID)) {
-    throw new Error('SwipeFinder launcher is already initialized on this page.');
+    throw new Error('Swipefinder launcher is already initialized on this page.');
   }
 
   // Host element + shadow root (style isolation)
@@ -189,7 +189,7 @@ export function initSwipeFinderLauncher(options: SwipeFinderLauncherOptions): Sw
   const fab = document.createElement('button');
   fab.className = 'sf-fab';
   fab.type = 'button';
-  fab.setAttribute('aria-label', 'Open SwipeFinder');
+  fab.setAttribute('aria-label', 'Open Swipefinder');
   fab.setAttribute('aria-haspopup', 'dialog');
   fab.innerHTML = LOGO_SVG;
 
@@ -201,12 +201,12 @@ export function initSwipeFinderLauncher(options: SwipeFinderLauncherOptions): Sw
   panel.className = 'sf-panel';
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-modal', 'true');
-  panel.setAttribute('aria-label', 'SwipeFinder');
+  panel.setAttribute('aria-label', 'Swipefinder');
 
   const closeBtn = document.createElement('button');
   closeBtn.className = 'sf-close';
   closeBtn.type = 'button';
-  closeBtn.setAttribute('aria-label', 'Close SwipeFinder');
+  closeBtn.setAttribute('aria-label', 'Close Swipefinder');
   closeBtn.innerHTML = CLOSE_SVG;
 
   const slot = document.createElement('slot');
