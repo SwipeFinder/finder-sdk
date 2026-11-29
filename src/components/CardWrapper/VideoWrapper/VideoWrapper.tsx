@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-// UMD build: the only one that bundles the transmuxing Web Worker (hls.mjs runs it on the main thread)
-import Hls from 'hls.js/dist/hls.js';
+// UMD build: the only one that bundles the transmuxing Web Worker (hls.mjs runs it on the main thread).
+// Light variant: no alternate audio/subtitle renditions, EME/DRM, CMCD or content steering —
+// our streams carry muxed audio in every variant, so none of that is needed (~70 KB gzip less).
+import Hls from 'hls.js/dist/hls.light.js';
 import { VideoCard as VideoCardType } from '../../../types/card';
 import styles from './VideoWrapper.module.css';
 import {
