@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 import { MainBootstrap, MainBootstrapProps } from './MainBootstrap';
 import { defaultFeedUIConfig, sampleCards, sampleCategories } from '../../../storybook/fixtures';
@@ -15,7 +15,9 @@ type StoryArgs = Omit<MainBootstrapProps, 'monitorService' | 'dataService' | 'ca
 
 const meta: Meta<StoryArgs> = {
   title: 'Containers/MainBootstrap',
-  component: MainBootstrap,
+  // Story args swap the services for fixtures (see renderContainer), so they
+  // don't match MainBootstrapProps; `component` is only used for docgen here.
+  component: MainBootstrap as unknown as React.ComponentType<StoryArgs>,
   parameters: {
     layout: 'padded',
   },

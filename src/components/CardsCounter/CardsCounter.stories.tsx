@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { CardsCounter, CardsCounterProps } from './CardsCounter';
 import { Positioned } from '../Positioned/Positioned';

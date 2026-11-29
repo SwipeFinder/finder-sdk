@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState, useCallback } from 'react';
-import { fn } from '@storybook/test';
+import { fn } from 'storybook/test';
 import { SwipeableCard } from './SwipeableCard';
 import { Card } from '../../types/card';
 import { CardUIConfig } from '../../types/FeedUIConfig';

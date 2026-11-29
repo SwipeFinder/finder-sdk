@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Summary, SummaryProps } from './Summary';
 import { Card } from '../../types/card';
 import { NavigationUIConfig, SummaryUIConfig } from '../../types/FeedUIConfig';
