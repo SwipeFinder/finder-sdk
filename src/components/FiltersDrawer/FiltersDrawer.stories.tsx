@@ -1,9 +1,9 @@
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { FiltersDrawer, FiltersDrawerProps } from './FiltersDrawer';
 import { Category } from '../../types/category';
 import { FiltersUIConfig } from '../../types/FeedUIConfig';
-import { fn } from '@storybook/test';
+import { fn } from 'storybook/test';
 import { defaultFiltersUIConfig, sampleCategories as baseSampleCategories } from '../../../storybook/fixtures';
 
 const meta: Meta<typeof FiltersDrawer> = {
