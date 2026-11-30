@@ -1,5 +1,5 @@
-/** Default URL used to send campaign monitoring events. */
-export const DEFAULT_MONITOR_URL = 'https://u3w4zsnjq2.execute-api.eu-north-1.amazonaws.com/test/ad-unit-event';
+/** Default URL used to send Finder interaction events (AWS API Gateway, stage v1). */
+export const DEFAULT_MONITOR_URL = 'https://u3w4zsnjq2.execute-api.eu-north-1.amazonaws.com/v1/finder-event';
 
 export class MonitorService {
   constructor(private monitorUrl: string = DEFAULT_MONITOR_URL) {}
