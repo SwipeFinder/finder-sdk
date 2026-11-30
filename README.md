@@ -96,7 +96,7 @@ const launcher = initSwipeFinderLauncher({
 | `backendUrl` | `string`      | ✅       | Backend API URL                    |
 | `finderId`   | `string`      | ✅       | Finder identifier                  |
 | `element`    | `HTMLElement`  | ✅       | DOM element to mount into          |
-| `monitorUrl` | `string`      | —        | Campaign monitor URL (default `https://u3w4zsnjq2.execute-api.eu-north-1.amazonaws.com/test/ad-unit-event`) |
+| `monitorUrl` | `string`      | —        | Interaction events URL (default `https://u3w4zsnjq2.execute-api.eu-north-1.amazonaws.com/v1/finder-event`) |
 
 Returns a `() => void` cleanup function that unmounts the widget.
 
