@@ -10,6 +10,7 @@ import { SwipeOptionConfig } from '../../types/swipe';
 import { CardUIConfig } from '../../types/FeedUIConfig';
 import { isVideoCard, isAdCard, isArticleCard } from '../../guards/cardType.guard';
 import { tween, easeOutCubic, clamp } from './swipeAnimation';
+import { getCardTouchAction } from './touchAction';
 
 export interface SwipeableCardProps {
   /** Card data to render */
@@ -168,6 +169,9 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
   const draggingRef = useRef(false);
   const dragStartedRef = useRef(false);
   const dragAxisRef = useRef<'x' | 'y' | null>(null);
+  // Set when a touch turned out to be on an axis the card doesn't swipe on (e.g. a
+  // vertical move with up/down disabled): the rest of it belongs to the page scroll.
+  const gestureIgnoredRef = useRef(false);
   const dragStartPointRef = useRef({ x: 0, y: 0 });
   // Track whether the pointer moved significantly (to distinguish click from drag)
   const hadDragRef = useRef(false);
@@ -298,6 +302,16 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
       (deltaY > 0 && o.down.enabled && o.down.gesture);
   }, [getSwipeOptions]);
 
+  const hasHorizontalGesture = useCallback(() => {
+    const o = getSwipeOptions();
+    return (o.left.enabled && o.left.gesture) || (o.right.enabled && o.right.gesture);
+  }, [getSwipeOptions]);
+
+  const hasVerticalGesture = useCallback(() => {
+    const o = getSwipeOptions();
+    return (o.up.enabled && o.up.gesture) || (o.down.enabled && o.down.gesture);
+  }, [getSwipeOptions]);
+
   // Update the swipe headline (direction label + opacity) during a drag.
   const updateHeadline = useCallback((deltaX: number, deltaY: number, distance: number) => {
     if (distance < 1) return;
@@ -323,6 +337,7 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
 
   // Handle a pointer move during an active drag.
   const handleDragMove = useCallback((clientX: number, clientY: number) => {
+    if (gestureIgnoredRef.current) return;
     const dx = clientX - dragStartPointRef.current.x;
     const dy = clientY - dragStartPointRef.current.y;
 
@@ -338,6 +353,14 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
       dragAxisRef.current = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
     }
     const axis = dragAxisRef.current;
+
+    // A move along an axis with no enabled gestures isn't a swipe: let the page scroll
+    // (no preventDefault, no card movement) for the rest of this touch.
+    if (axis === 'y' ? !hasVerticalGesture() : !hasHorizontalGesture()) {
+      gestureIgnoredRef.current = true;
+      dragStartedRef.current = false;
+      return;
+    }
 
     let deltaX = axis === 'x' ? dx : 0;
     let deltaY = axis === 'y' ? dy : 0;
@@ -360,7 +383,7 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
     });
 
     updateHeadline(deltaX, deltaY, distance);
-  }, [isHorizontalAllowed, isVerticalAllowed, setTransform, updateHeadline]);
+  }, [hasHorizontalGesture, hasVerticalGesture, isHorizontalAllowed, isVerticalAllowed, setTransform, updateHeadline]);
 
   const clearHeadline = useCallback(() => {
     setHeadlineState({ text: '', opacity: 0 });
@@ -402,11 +425,9 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
     }
   }, [animateTo, clearHeadline, isHorizontalAllowed, isVerticalAllowed, onSwipeDown, onSwipeLeft, onSwipeRight, onSwipeUp]);
 
-  const swipeOptions = getSwipeOptions();
-  const horizontalEnabled = (swipeOptions.left.enabled && swipeOptions.left.gesture) ||
-    (swipeOptions.right.enabled && swipeOptions.right.gesture);
-  const verticalEnabled = (swipeOptions.up.enabled && swipeOptions.up.gesture) ||
-    (swipeOptions.down.enabled && swipeOptions.down.gesture);
+  const horizontalEnabled = hasHorizontalGesture();
+  const verticalEnabled = hasVerticalGesture();
+  const touchAction = getCardTouchAction(horizontalEnabled, verticalEnabled);
   const dragEnabled = isActive && !isAnimating && (horizontalEnabled || verticalEnabled);
 
   // Pointer/touch handlers. Native window listeners are attached for the
@@ -436,6 +457,7 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
     draggingRef.current = true;
     dragStartedRef.current = false;
     dragAxisRef.current = null;
+    gestureIgnoredRef.current = false;
     hadDragRef.current = false;
     dragStartPointRef.current = { x: clientX, y: clientY };
     return true;
@@ -468,8 +490,9 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
     const onMove = (ev: TouchEvent) => {
       const t = ev.touches[0] || ev.changedTouches[0];
       if (!t) return;
-      if (dragStartedRef.current && ev.cancelable) ev.preventDefault();
       handleDragMove(t.clientX, t.clientY);
+      // Only a recognised swipe stops the page from scrolling
+      if (dragStartedRef.current && ev.cancelable) ev.preventDefault();
     };
     const onEnd = () => endDrag();
     handleTouchMoveRef.current = onMove;
@@ -560,7 +583,9 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
       style={{
         zIndex: zIndex,
         cursor: dragEnabled ? 'grab' : 'default',
-      }}
+        // Read by .swipeableCard and the ad swipe shield (see touchAction.ts)
+        '--sf-card-touch-action': touchAction,
+      } as React.CSSProperties}
     >
       {isAdCard(card) ? (
         <AdWrapper
