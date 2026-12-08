@@ -117,7 +117,8 @@
   height: var(--ad-swipe-shield-height);
   z-index: 6;
   background: transparent;
-  touch-action: none;
+  /* Same as the card: lets vertical moves scroll the page when up/down swipes are off */
+  touch-action: var(--sf-card-touch-action, none);
   pointer-events: auto;
   cursor: grab;
 }
@@ -134,7 +135,8 @@
   width: 15%;
   z-index: 5;
   background: transparent;
-  touch-action: none;
+  /* Same as the card: lets vertical moves scroll the page when up/down swipes are off */
+  touch-action: var(--sf-card-touch-action, none);
   pointer-events: auto;
 }
 

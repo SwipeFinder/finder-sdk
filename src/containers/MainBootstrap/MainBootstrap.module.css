@@ -6,7 +6,12 @@
    over UA) while staying BELOW any component's single-class module style
    (specificity 0,1,0). Without :where() the reset selector `.mainBootstrap *`
    also scores 0,1,0 and, depending on bundle order, would override every
-   component's margin/padding — which is exactly what happened. */
+   component's margin/padding — which is exactly what happened.
+
+   Every selector in the CSS modules also gets a constant specificity boost at build
+   time (postcss/specificityBoost.js, +2 IDs), so this reset still beats publisher
+   rules such as `.article-content h1` or `#main ul li`, while staying below the
+   (equally boosted) component styles. */
 .mainBootstrap {
   --media-object-fit: cover;
   width: 100%;
@@ -18,6 +23,12 @@
   padding: 0;
   box-sizing: border-box;
   font-family: var(--sf-font-family, Arial, sans-serif);
+  /* Don't inherit the publisher's text settings (e.g. article line-height, justify) */
+  line-height: normal;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: start;
+  text-indent: 0;
 }
 
 :where(.mainBootstrap) *,
@@ -38,6 +49,30 @@
 [data-sf-weight][data-sf-weight],
 [data-sf-weight][data-sf-weight] * {
   font-weight: var(--sf-font-weight);
+}
+
+/* Publisher article styles commonly target bare tags (`h1`, `p`, `ul li`, ...).
+   Neutralise what components don't always set themselves, so text elements only
+   look the way their own module class says. */
+:where(.mainBootstrap) :where(h1, h2, h3, h4, h5, h6, p, blockquote, figure, figcaption, ul, ol, li) {
+  font-size: inherit;
+  font-weight: inherit;
+  font-style: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-shadow: none;
+  border: 0;
+  background: none;
+}
+
+:where(.mainBootstrap) :where(ul, ol, li) {
+  list-style: none;
+}
+
+:where(.mainBootstrap) li::before,
+:where(.mainBootstrap) li::after {
+  content: none;
 }
 
 :where(.mainBootstrap) :where(button, input, select, textarea) {

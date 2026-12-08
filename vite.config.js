@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import specificityBoost from './postcss/specificityBoost.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -50,9 +51,19 @@ function injectCssPlugin() {
   };
 }
 
+// Raises the specificity of all CSS-module rules so publisher stylesheets can't
+// override the widget (see postcss/specificityBoost.js). Shared with Storybook so
+// stories render with the same cascade as the published bundle.
+const css = {
+  postcss: {
+    plugins: [specificityBoost()],
+  },
+};
+
 // Shared SDK build options
 const sdkBuildBase = {
   root: 'src',
+  css,
   publicDir: '../public',
   base: './',
   define: {
@@ -164,6 +175,6 @@ export default defineConfig(() => {
     };
   }
   
-  // No SDK build requested (e.g. Storybook loading this file): no extra config.
-  return {};
+  // No SDK build requested (e.g. Storybook loading this file): only the CSS pipeline.
+  return { css };
 });

@@ -9,7 +9,9 @@
      overlays inside ad cards. */
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  touch-action: none;
+  /* `none` when both axes swipe; `pan-y` when only left/right do, so a vertical finger
+     move still scrolls the publisher page (set inline from SwipeableCard.tsx). */
+  touch-action: var(--sf-card-touch-action, none);
   user-select: none;
   -webkit-user-select: none;
   pointer-events: auto;
