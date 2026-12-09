@@ -173,12 +173,15 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
 
   // Hide volume control (and other ad-specific UI) as soon as the swipe is committed.
   // When isAnimating is true the previous card is flying out — the next card is already
-  // the effective active card, so we look one index ahead.
-  const isCurrentCardAd = useMemo(() => {
-    const effectiveIndex = isAnimating ? currentCardIndex + 1 : currentCardIndex;
-    const currentCard = filteredCards[effectiveIndex];
-    return currentCard ? isAdCard(currentCard) : false;
-  }, [filteredCards, currentCardIndex, isAnimating]);
+  // the effective active card, so we look one index ahead. (isAnimating is set the moment the
+  // swipe is decided, while currentCardIndex only advances after the fly-out animation and,
+  // possibly, after waiting up to 2s for the next card to become ready.)
+  const effectiveCard: Card | undefined = filteredCards[isAnimating ? currentCardIndex + 1 : currentCardIndex];
+  const isCurrentCardAd = effectiveCard ? isAdCard(effectiveCard) : false;
+
+  // The URL button follows the effective card too, so it disappears as soon as the user
+  // decides to move on to an ad card (ad cards have no URL), instead of after the animation.
+  const urlButtonUrl = effectiveCard && 'url' in effectiveCard ? (effectiveCard as { url?: string }).url : undefined;
 
   const currentCardCategoryIds = useMemo(() => {
     const currentCard = filteredCards[currentCardIndex];
@@ -331,10 +334,10 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
         >
           <UrlButton
             config={finderUiConfig.urlButton}
-            url={'url' in (filteredCards[currentCardIndex] ?? {}) ? (filteredCards[currentCardIndex] as { url?: string }).url : undefined}
+            url={urlButtonUrl}
             onClick={
-              onUrlButtonClick && filteredCards[currentCardIndex]
-                ? () => onUrlButtonClick(filteredCards[currentCardIndex])
+              onUrlButtonClick && effectiveCard
+                ? () => onUrlButtonClick(effectiveCard)
                 : undefined
             }
           />
