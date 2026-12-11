@@ -28,6 +28,11 @@ export interface MainBootstrapProps extends Omit<SwippingJourneyProps, 'cards' |
   collectEvents?: boolean;
   /** If true, ad slots are never injected into the feed and the /serve endpoint is never called. Defaults to false. */
   disableAds?: boolean;
+  /**
+   * If false, cards and ads shown aren't reported to Swipefinder for credit billing.
+   * Meant for previews (e.g. inside the Creator). Defaults to true.
+   */
+  meterUsage?: boolean;
 }
 
 export const MainBootstrap: React.FC<MainBootstrapProps> = ({
@@ -40,6 +45,7 @@ export const MainBootstrap: React.FC<MainBootstrapProps> = ({
   className = '',
   collectEvents = true,
   disableAds = false,
+  meterUsage = true,
   ...journeyProps
 }) => {
   const resolvedMonitorService = monitorService ?? new MonitorService(monitorUrl);
@@ -53,6 +59,7 @@ export const MainBootstrap: React.FC<MainBootstrapProps> = ({
        presetCategoryIds={categories}
        collectEvents={collectEvents}
        disableAds={disableAds}
+       meterUsage={meterUsage}
       >
         <SwippingJourney {...journeyProps} />
       </AppProviders>
