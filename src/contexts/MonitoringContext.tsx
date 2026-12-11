@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useMemo, useState, useRef, useCallback, ReactNode } from 'react';
 import { MonitorService } from '../services/MonitorService';
+import type { UsageMeter } from '../services/UsageMeter';
 
 interface MonitoringContextType {
   // State
@@ -24,6 +25,11 @@ interface MonitoringProviderProps {
   finderId: string;
   /** If true, consent is granted by default and events are sent immediately. Defaults to true. */
   collectEvents?: boolean;
+  /**
+   * Counts cards and ads shown, for credit billing. Unlike the events above it doesn't
+   * depend on consent: it only reports anonymous totals (see `UsageMeter`).
+   */
+  usageMeter?: UsageMeter | null;
 }
 
 interface BufferedEvent {
@@ -40,6 +46,7 @@ export const MonitoringProvider: React.FC<MonitoringProviderProps> = ({
   monitorService,
   finderId,
   collectEvents = true,
+  usageMeter = null,
 }) => {
   // Generate session ID once
   const [sessionId] = useState(() => crypto.randomUUID());
@@ -126,6 +133,7 @@ export const MonitoringProvider: React.FC<MonitoringProviderProps> = ({
    */
   const sendImpressionEvent = useCallback((cardId: string) => {
     if (finderId) {
+      usageMeter?.countCardView();
       // Record impression start time
       cardImpressionStartTimesRef.current[cardId] = Date.now();
       sendMonitorEvent({
@@ -133,19 +141,20 @@ export const MonitoringProvider: React.FC<MonitoringProviderProps> = ({
         cardId,
       });
     }
-  }, [finderId, sendMonitorEvent]);
+  }, [finderId, sendMonitorEvent, usageMeter]);
 
   /**
    * Send impression event for an ad card (shown to the user)
    */
   const sendAdImpressionEvent = useCallback((adId: string) => {
     if (finderId) {
+      usageMeter?.countAdView();
       sendMonitorEvent({
         event: 'ad_impression',
         cardId: adId,
       });
     }
-  }, [finderId, sendMonitorEvent]);
+  }, [finderId, sendMonitorEvent, usageMeter]);
 
   /**
    * Start tracking card impression

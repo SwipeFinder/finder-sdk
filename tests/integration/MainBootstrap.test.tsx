@@ -60,4 +60,46 @@ describe('MainBootstrap (integration)', () => {
     await waitFor(() => expect(saved).toHaveAttribute('aria-pressed', 'true'));
     expect(screen.getByRole('button', { name: 'Feed' })).toHaveAttribute('aria-pressed', 'false');
   });
+
+  describe('usage metering', () => {
+    const usageUrl = `${BACKEND}/api/finders/finder-1/usage`;
+    const usageCalls = () => fetchMock.mock.calls.filter(([url]) => url === usageUrl);
+    const monitorCalls = () => fetchMock.mock.calls.filter(([url]) => url === 'https://monitor.example.com');
+
+    const renderWith = (props: { collectEvents?: boolean; meterUsage?: boolean; previewToken?: string }) =>
+      render(
+        <MainBootstrap
+          dataService={new DataService(props.previewToken)}
+          monitorService={new MonitorService('https://monitor.example.com')}
+          backendUrl={BACKEND}
+          finderId="finder-1"
+          disableAds
+          collectEvents={props.collectEvents}
+          meterUsage={props.meterUsage}
+        />,
+      );
+
+    it('reports cards shown even without consent to interaction events', async () => {
+      const { unmount } = renderWith({ collectEvents: false });
+      await screen.findAllByText('First card');
+      unmount();
+
+      expect(monitorCalls()).toHaveLength(0);
+      expect(usageCalls()).toHaveLength(1);
+      const [, init] = usageCalls()[0];
+      expect(init.credentials).toBe('omit');
+      expect(JSON.parse(init.body)).toEqual({ v: 1, c: 1, a: 0 });
+    });
+
+    it('reports nothing for previews', async () => {
+      const first = renderWith({ meterUsage: false });
+      await screen.findAllByText('First card');
+      first.unmount();
+      const second = renderWith({ previewToken: 'signed-token' });
+      await screen.findAllByText('First card');
+      second.unmount();
+
+      expect(usageCalls()).toHaveLength(0);
+    });
+  });
 });

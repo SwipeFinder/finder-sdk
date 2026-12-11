@@ -16,6 +16,11 @@ export class DataService {
    */
   constructor(private readonly previewToken?: string) {}
 
+  /** Whether requests carry a signed preview token (previews aren't billed). */
+  get hasPreviewToken(): boolean {
+    return Boolean(this.previewToken);
+  }
+
   /**
    * Map raw API finder config to FinderUIConfig
    */

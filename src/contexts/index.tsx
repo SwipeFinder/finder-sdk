@@ -1,10 +1,11 @@
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useEffect, useMemo } from 'react';
 import { DataProvider } from './DataContext';
 import { AppStateProvider } from './AppStateContext';
 import { UIProvider } from './UIContext';
 import { MonitoringProvider } from './MonitoringContext';
 import { MonitorService } from '../services/MonitorService';
 import { DataService } from '../services/DataService';
+import { UsageMeter } from '../services/UsageMeter';
 
 /**
  * AppProviders - Wraps all context providers in the correct order
@@ -24,6 +25,11 @@ export interface AppProvidersProps {
   collectEvents?: boolean;
   /** If true, ad slots are never injected into the feed and the /serve endpoint is never called. Defaults to false. */
   disableAds?: boolean;
+  /**
+   * If false, cards and ads shown aren't reported for credit billing (e.g. a preview inside
+   * the Creator). Also off when the data service carries a preview token. Defaults to true.
+   */
+  meterUsage?: boolean;
 }
 
 export const AppProviders: React.FC<AppProvidersProps> = ({ 
@@ -35,7 +41,21 @@ export const AppProviders: React.FC<AppProvidersProps> = ({
   presetCategoryIds,
   collectEvents,
   disableAds,
+  meterUsage = true,
 }) => {
+  const usageMeter = useMemo(
+    () => (meterUsage && !dataService.hasPreviewToken && finderId && backendUrl
+      ? new UsageMeter(UsageMeter.endpointFor(backendUrl, finderId))
+      : null),
+    [meterUsage, dataService, finderId, backendUrl],
+  );
+
+  useEffect(() => {
+    if (!usageMeter) return;
+    usageMeter.start();
+    return () => usageMeter.stop();
+  }, [usageMeter]);
+
   return (
     <DataProvider 
       dataService={dataService} 
@@ -50,6 +70,7 @@ export const AppProviders: React.FC<AppProvidersProps> = ({
             monitorService={monitorService}
             finderId={finderId}
             collectEvents={collectEvents}
+            usageMeter={usageMeter}
           >
             {children}
           </MonitoringProvider>
