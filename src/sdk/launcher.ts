@@ -288,9 +288,23 @@ export function initSwipeFinderLauncher(options: SwipeFinderLauncherOptions): Sw
 
   fab.addEventListener('click', openModal);
   closeBtn.addEventListener('click', closeModal);
-  // Clicking the blurred backdrop (but not the panel) closes the modal
+  // Clicking the blurred backdrop (but not the panel) closes the modal.
+  // A click only counts when the press also *started* on the backdrop: a card
+  // swipe that begins on the panel and is released outside it produces a
+  // `click` targeted at the overlay, which must not close the Finder.
+  // Captured so it still runs if the widget stops pointerdown propagation.
+  let pressStartedOnBackdrop = false;
+  overlay.addEventListener(
+    'pointerdown',
+    (event) => {
+      pressStartedOnBackdrop = event.target === overlay;
+    },
+    true,
+  );
   overlay.addEventListener('click', (event) => {
-    if (event.target === overlay) {
+    const startedOnBackdrop = pressStartedOnBackdrop;
+    pressStartedOnBackdrop = false;
+    if (event.target === overlay && startedOnBackdrop) {
       closeModal();
     }
   });

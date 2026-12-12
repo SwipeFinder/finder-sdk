@@ -18,6 +18,10 @@ const shadow = () => host().shadowRoot!;
 const fab = () => shadow().querySelector<HTMLButtonElement>('.sf-fab')!;
 const overlay = () => shadow().querySelector<HTMLDivElement>('.sf-overlay')!;
 const closeButton = () => shadow().querySelector<HTMLButtonElement>('.sf-close')!;
+const pressBackdrop = (el: HTMLElement) => {
+  el.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+  el.click();
+};
 const widgetContainer = () => host().querySelector<HTMLDivElement>('.sf-widget-container')!;
 
 describe('initSwipeFinderLauncher', () => {
@@ -84,7 +88,29 @@ describe('initSwipeFinderLauncher', () => {
     launcher.open();
     shadow().querySelector<HTMLDivElement>('.sf-panel')!.click();
     expect(launcher.isOpen()).toBe(true);
+    pressBackdrop(overlay());
+    expect(launcher.isOpen()).toBe(false);
+  });
+
+  it('does not close when a swipe starts on the panel and is released over the backdrop', () => {
+    launcher = initSwipeFinderLauncher(OPTIONS);
+    launcher.open();
+
+    const panel = shadow().querySelector<HTMLDivElement>('.sf-panel')!;
+    panel.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
     overlay().click();
+    expect(launcher.isOpen()).toBe(true);
+
+    // Swipe that started inside the widget (light DOM, slotted into the panel)
+    widgetContainer().dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    overlay().click();
+    expect(launcher.isOpen()).toBe(true);
+
+    // A plain click without any preceding press on the backdrop is ignored too
+    overlay().click();
+    expect(launcher.isOpen()).toBe(true);
+
+    pressBackdrop(overlay());
     expect(launcher.isOpen()).toBe(false);
   });
 

@@ -150,9 +150,17 @@ export const Drawer: React.FC<DrawerProps> = ({
     };
   }, [isOpen, onClose, lockBodyScroll]);
 
-  // Handle overlay click
+  // Handle overlay click. It only counts when the press also *started* on the
+  // overlay: a drag or text selection that begins inside the drawer and is
+  // released over the overlay must not close it.
+  const pressStartedOnOverlayRef = useRef(false);
+  const handleOverlayPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    pressStartedOnOverlayRef.current = e.target === overlayRef.current;
+  };
   const handleOverlayClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === overlayRef.current) {
+    const startedOnOverlay = pressStartedOnOverlayRef.current;
+    pressStartedOnOverlayRef.current = false;
+    if (e.target === overlayRef.current && startedOnOverlay) {
       onClose();
     }
   };
@@ -183,6 +191,7 @@ export const Drawer: React.FC<DrawerProps> = ({
       <div
         ref={overlayRef}
         className={overlayClasses}
+        onPointerDownCapture={handleOverlayPointerDown}
         onClick={handleOverlayClick}
         aria-hidden={false}
       />
