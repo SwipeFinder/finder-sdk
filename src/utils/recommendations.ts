@@ -31,6 +31,17 @@ export function firstReplaceableIndex(currentCardIndex: number, keepAhead: numbe
   return Math.max(0, currentCardIndex + 1 + Math.max(0, keepAhead));
 }
 
+/**
+ * The index the visitor is really on. A swipe is recorded in the history at
+ * once, but the current index only advances when the fly-out animation ends:
+ * in between, the card at `currentCardIndex` is the one just swiped, so the
+ * visitor is effectively on the next card.
+ */
+export function effectiveCardIndex(cards: Card[], currentCardIndex: number, lastSwipedCardId: string | undefined): number {
+  const current = cards[currentCardIndex];
+  return lastSwipedCardId && current?.id && String(current.id) === lastSwipedCardId ? currentCardIndex + 1 : currentCardIndex;
+}
+
 /** Regular cards from `fromIndex` on: how many fresh cards to ask the backend for. */
 export function countRegularCardsFrom(cards: Card[], fromIndex: number): number {
   return cards.slice(fromIndex).filter((card) => !isAdCard(card)).length;

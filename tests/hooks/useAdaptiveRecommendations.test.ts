@@ -105,4 +105,33 @@ describe('useAdaptiveRecommendations', () => {
     // The follow-up uses the latest swipes.
     expect(data.fetchRecommendedCards.mock.calls[1][0].interactions).toHaveLength(3);
   });
+
+  it('counts the card being swiped away before the index advances', async () => {
+    let resolve: (cards: Card[]) => void = () => {};
+    data.fetchRecommendedCards = vi.fn(() => new Promise<Card[]>((r) => (resolve = r)));
+    const { rerender } = renderHook(() => useAdaptiveRecommendations(2));
+    // The swipe is recorded at once; the index moves when the fly-out animation ends.
+    appState.swipeHistory = [{ direction: 'right', card: card('a'), timestamp: Date.now() }];
+    rerender();
+    await waitFor(() => expect(data.fetchRecommendedCards).toHaveBeenCalledTimes(1));
+    // Same split as once the index is 1: b is current, c-d the visible stack.
+    expect(data.fetchRecommendedCards.mock.calls[0][0]).toMatchObject({ exclude: ['a', 'b', 'c', 'd'], limit: 4 });
+
+    // The response may land before or after the animation; both splits must agree.
+    await act(async () => resolve(['x', 'y', 'z', 'w'].map(card)));
+    expect(appState.filteredCards.map((c) => c.id)).toEqual(['a', 'b', 'c', 'd', 'x', 'y', 'z', 'w']);
+  });
+
+  it('splits at the same place when the response lands after the animation', async () => {
+    let resolve: (cards: Card[]) => void = () => {};
+    data.fetchRecommendedCards = vi.fn(() => new Promise<Card[]>((r) => (resolve = r)));
+    const { rerender } = renderHook(() => useAdaptiveRecommendations(2));
+    appState.swipeHistory = [{ direction: 'right', card: card('a'), timestamp: Date.now() }];
+    rerender();
+    await waitFor(() => expect(data.fetchRecommendedCards).toHaveBeenCalledTimes(1));
+    appState.currentCardIndex = 1; // animation finished
+    rerender();
+    await act(async () => resolve(['x', 'y', 'z', 'w'].map(card)));
+    expect(appState.filteredCards.map((c) => c.id)).toEqual(['a', 'b', 'c', 'd', 'x', 'y', 'z', 'w']);
+  });
 });
