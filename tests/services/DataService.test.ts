@@ -123,6 +123,19 @@ describe('DataService', () => {
       expect((await new DataService().loadFinderFromApi(FINDER, BACKEND)).recommendationEnabled).toBe(false);
     });
 
+    it('does not re-rank for the holdout group', async () => {
+      fetchMock.mockResolvedValue(
+        jsonResponse(apiResponse({ recommendation: { enabled: true, variant: 'holdout', confidence: 0 } })),
+      );
+      expect((await new DataService().loadFinderFromApi(FINDER, BACKEND)).recommendationEnabled).toBe(false);
+    });
+
+    it('sends the session and visitor IDs', async () => {
+      fetchMock.mockResolvedValue(jsonResponse(apiResponse()));
+      await new DataService().loadFinderFromApi(FINDER, BACKEND, undefined, undefined, { sessionId: 's-12345678', visitorId: 'v-12345678' });
+      expect(lastRequestBody()).toMatchObject({ sessionId: 's-12345678', visitorId: 'v-12345678' });
+    });
+
     it('returns an empty result on network errors', async () => {
       fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
       const result = await new DataService().loadFinderFromApi(FINDER, BACKEND);
@@ -182,6 +195,17 @@ describe('DataService', () => {
         previewToken: 'token',
       });
       expect(cards?.map((c) => c.id)).toEqual(['1', '2', '3', '4']);
+    });
+
+    it('sends the feed slot and the visitor identity', async () => {
+      fetchMock.mockResolvedValue(jsonResponse(apiResponse({ recommendation: { enabled: true } })));
+      await new DataService().fetchRecommendedCards(FINDER, BACKEND, {
+        ...params,
+        slotOffset: 2,
+        sessionId: 's-12345678',
+        visitorId: 'v-12345678',
+      });
+      expect(lastRequestBody()).toMatchObject({ slotOffset: 2, sessionId: 's-12345678', visitorId: 'v-12345678' });
     });
 
     it('returns null when the Finder no longer uses recommendations', async () => {

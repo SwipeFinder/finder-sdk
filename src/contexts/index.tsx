@@ -1,4 +1,4 @@
-import React, { ReactNode, useEffect, useMemo } from 'react';
+import React, { ReactNode, useEffect, useMemo, useState } from 'react';
 import { DataProvider } from './DataContext';
 import { AppStateProvider } from './AppStateContext';
 import { UIProvider } from './UIContext';
@@ -6,6 +6,7 @@ import { MonitoringProvider } from './MonitoringContext';
 import { MonitorService } from '../services/MonitorService';
 import { DataService } from '../services/DataService';
 import { UsageMeter } from '../services/UsageMeter';
+import { createId, getVisitorId } from '../utils/visitorId';
 
 /**
  * AppProviders - Wraps all context providers in the correct order
@@ -50,6 +51,11 @@ export const AppProviders: React.FC<AppProvidersProps> = ({
     [meterUsage, dataService, finderId, backendUrl],
   );
 
+  // One session ID for both Finder events and /queue requests, so the backend can
+  // join served cards with the visitor's swipes. Visitor ID persists across visits.
+  const [sessionId] = useState(createId);
+  const [visitorId] = useState(getVisitorId);
+
   useEffect(() => {
     if (!usageMeter) return;
     usageMeter.start();
@@ -63,6 +69,8 @@ export const AppProviders: React.FC<AppProvidersProps> = ({
       backendUrl={backendUrl}
       presetCategoryIds={presetCategoryIds}
       disableAds={disableAds}
+      sessionId={sessionId}
+      visitorId={visitorId}
     >
       <AppStateProvider>
         <UIProvider>
@@ -71,6 +79,7 @@ export const AppProviders: React.FC<AppProvidersProps> = ({
             finderId={finderId}
             collectEvents={collectEvents}
             usageMeter={usageMeter}
+            sessionId={sessionId}
           >
             {children}
           </MonitoringProvider>

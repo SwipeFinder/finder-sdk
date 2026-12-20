@@ -93,6 +93,9 @@ interface DataProviderProps {
   initialCategories?: Category[];
   /** If true, ad slots are never injected and the /serve endpoint is never called. Defaults to false. */
   disableAds?: boolean;
+  /** Page-load session ID (shared with Finder events) and persistent visitor ID, sent to the recommendation engine. */
+  sessionId?: string;
+  visitorId?: string;
 }
 
 export const DataProvider: React.FC<DataProviderProps> = ({ 
@@ -105,6 +108,8 @@ export const DataProvider: React.FC<DataProviderProps> = ({
   initialFinder = null,
   initialCategories = [],
   disableAds = false,
+  sessionId,
+  visitorId,
 }) => {
   const hasPresetCategories = Array.isArray(presetCategoryIds) && presetCategoryIds.length > 0;
   const isInitiallyLoaded = useRef<boolean>(false);
@@ -151,7 +156,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     setError(null);
 
     try {
-      const result = await dataService.loadFinderFromApi(finderId, backendUrl, presetCategoryIds);
+      const result = await dataService.loadFinderFromApi(finderId, backendUrl, presetCategoryIds, undefined, { sessionId, visitorId });
       setFinder(result.finder);
       setCategories(result.categories);
       setLocations(result.locations);
@@ -236,12 +241,16 @@ export const DataProvider: React.FC<DataProviderProps> = ({
         ...params,
         // Follow-ups must use the same filter as the feed they continue.
         categoryIds: params.categoryIds?.length ? params.categoryIds : presetCategoryIds,
+        // The excluded cards are the regular cards before the replaced part.
+        slotOffset: params.exclude.length,
+        sessionId,
+        visitorId,
       });
     } catch (err) {
       console.warn('Failed to fetch recommended cards:', err);
       return null;
     }
-  }, [dataService, finderId, backendUrl, presetCategoryIds]);
+  }, [dataService, finderId, backendUrl, presetCategoryIds, sessionId, visitorId]);
 
   const value: DataContextType = {
     cards,
