@@ -30,6 +30,8 @@ interface MonitoringProviderProps {
    * depend on consent: it only reports anonymous totals (see `UsageMeter`).
    */
   usageMeter?: UsageMeter | null;
+  /** Session ID to send with events; shared with the data requests. Generated when omitted. */
+  sessionId?: string;
 }
 
 interface BufferedEvent {
@@ -47,9 +49,10 @@ export const MonitoringProvider: React.FC<MonitoringProviderProps> = ({
   finderId,
   collectEvents = true,
   usageMeter = null,
+  sessionId: sessionIdProp,
 }) => {
-  // Generate session ID once
-  const [sessionId] = useState(() => crypto.randomUUID());
+  // Generate session ID once (unless the caller shares one)
+  const [sessionId] = useState(() => sessionIdProp ?? crypto.randomUUID());
   
   // Track card impression start times
   const cardImpressionStartTimesRef = useRef<Record<string, number>>({});

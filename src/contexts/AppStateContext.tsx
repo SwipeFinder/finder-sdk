@@ -49,6 +49,12 @@ interface AppStateContextType {
   removeAdCards: () => void;
   /** Remove a single, not yet swiped ad card from the feed (e.g. when its ad failed to load) */
   removeAdCard: (cardId: string) => void;
+  /**
+   * Replace the not-yet-shown part of the feed without moving the current position
+   * (recommendations). `build` gets the latest cards and current index and returns the new list;
+   * it must keep every card up to the current one unchanged.
+   */
+  replaceUpcomingCards: (build: (cards: Card[], currentCardIndex: number) => Card[]) => void;
 }
 
 const AppStateContext = createContext<AppStateContextType | undefined>(undefined);
@@ -188,6 +194,19 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
     setNoMoreCards(false);
   }, []);
 
+  const replaceUpcomingCards = useCallback((build: (cards: Card[], currentCardIndex: number) => Card[]): void => {
+    const current = filteredCardsRef.current;
+    const index = currentCardIndexRef.current;
+    const next = build(current, index);
+    if (next === current) return;
+    // Never touch what was already shown: the swipe history and summary refer to those cards.
+    const prefixIntact = next.length > index && current.slice(0, index + 1).every((card, i) => next[i]?.id === card.id);
+    if (!prefixIntact) return;
+    filteredCardsRef.current = next;
+    setFilteredCards(next);
+    setAllCards(next);
+  }, []);
+
   /**
    * Remove all ad card slots from the feed without resetting the current position.
    * Called when the /serve endpoint returns 403 (ad limit reached for this finder).
@@ -237,6 +256,7 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
     selectedCategories,
     setCurrentCardIndex,
     addSwipeToHistory,
+    replaceUpcomingCards,
     clearSwipeHistory,
     setIsAnimating,
     setDemoActive,

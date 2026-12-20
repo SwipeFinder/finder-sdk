@@ -5,10 +5,19 @@ import { FinderUIConfig } from '../types/FeedUIConfig';
 import { AdsConfig, ServeAdResponse, ServedAd } from '../types/ad';
 import { Location } from '../types/location';
 import { preconnectVideoOrigins } from '../utils/preconnect';
+import type { RecommendationInteraction } from '../utils/recommendations';
 
 /**
  * DefaultDataService - Default implementation
  */
+/** Sent to /queue so the recommendation engine can join requests with Finder events and earlier visits. */
+export interface VisitorIdentity {
+  /** Per page load; the same ID as in Finder interaction events. */
+  sessionId?: string;
+  /** Persistent per site (localStorage). */
+  visitorId?: string;
+}
+
 export class DataService {
   /**
    * @param previewToken Optional signed token (issued by the Creator API) marking requests
@@ -133,17 +142,32 @@ export class DataService {
   /**
    * Load finder from API
    */
-  async loadFinderFromApi(finderId: string, backendUrl: string, categoryIds?: string[], prompt?: string): Promise<{
+  async loadFinderFromApi(
+    finderId: string,
+    backendUrl: string,
+    categoryIds?: string[],
+    prompt?: string,
+    identity?: VisitorIdentity,
+  ): Promise<{
     finder: FinderUIConfig | null;
     cards: Card[];
     locations: Location[];
     categories: Category[];
     adsConfig: AdsConfig | null;
+    /**
+     * True when the recommendation engine ordered the cards for this visitor and the SDK
+     * should re-rank as they swipe (false for the holdout group). Optional for custom data services.
+     */
+    recommendationEnabled?: boolean;
+    /** True when the recommendation engine is on for the Finder, holdout group included. */
+    recommendationActive?: boolean;
   }> {
     try {
       const apiUrl = `${backendUrl}/api/finders/${finderId}/queue`;
       const body: Record<string, unknown> = { categories: categoryIds && categoryIds.length > 0 ? categoryIds : [], exclude: [] };
       if (prompt) body.prompt = prompt;
+      if (identity?.sessionId) body.sessionId = identity.sessionId;
+      if (identity?.visitorId) body.visitorId = identity.visitorId;
       if (this.previewToken) body.previewToken = this.previewToken;
       const response = await fetch(apiUrl, {
         method: 'POST',
@@ -165,6 +189,8 @@ export class DataService {
         locations: apiData.cards.locations ?? [],
         categories: apiData.categories,
         adsConfig: apiData.adsConfig || null,
+        recommendationEnabled: !!apiData.recommendation?.enabled && apiData.recommendation.variant !== 'holdout',
+        recommendationActive: !!apiData.recommendation?.enabled,
       };
     } catch (error) {
       console.error('Error loading finder from API:', error);
@@ -174,6 +200,8 @@ export class DataService {
         locations: [],
         categories: [],
         adsConfig: null,
+        recommendationEnabled: false,
+        recommendationActive: false,
       };
     }
   }
@@ -209,6 +237,51 @@ export class DataService {
       locations: apiData.cards.locations ?? [],
       categories: apiData.categories,
     };
+  }
+
+  /**
+   * Ask the recommendation engine for the visitor's next cards, given what they
+   * swiped so far. Returns null when the Finder no longer uses recommendations
+   * (the caller then keeps its current cards).
+   */
+  async fetchRecommendedCards(
+    finderId: string,
+    backendUrl: string,
+    params: {
+      interactions: RecommendationInteraction[];
+      exclude: string[];
+      limit: number;
+      categoryIds?: string[];
+      /** Feed slot (among regular cards) of the first returned card. */
+      slotOffset?: number;
+    } & VisitorIdentity,
+  ): Promise<Card[] | null> {
+    const apiUrl = `${backendUrl}/api/finders/${finderId}/queue`;
+    const body: Record<string, unknown> = {
+      categories: params.categoryIds ?? [],
+      exclude: params.exclude,
+      interactions: params.interactions,
+      limit: params.limit,
+    };
+    if (params.slotOffset !== undefined) body.slotOffset = params.slotOffset;
+    if (params.sessionId) body.sessionId = params.sessionId;
+    if (params.visitorId) body.visitorId = params.visitorId;
+    if (this.previewToken) body.previewToken = this.previewToken;
+    const response = await fetch(apiUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    });
+
+    if (!response.ok) {
+      throw new Error(`API returned status: ${response.status}`);
+    }
+
+    const apiData: ApiResponse = await response.json();
+    if (!apiData.recommendation?.enabled) return null;
+    return this.mapCards(apiData.cards.items);
   }
 
   /**

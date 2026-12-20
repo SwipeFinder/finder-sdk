@@ -46,4 +46,19 @@ export interface ApiResponse {
   categories: Category[];
   /** Ads configuration */
   adsConfig?: AdsConfig;
+  /**
+   * Present when the recommendation engine ordered the cards for this visitor.
+   * The SDK then re-asks for the upcoming cards as the visitor swipes.
+   */
+  recommendation?: RecommendationInfo;
+}
+
+/** Recommendation engine state returned by the /queue endpoint. */
+export interface RecommendationInfo {
+  enabled: boolean;
+  /** 0 = no usable swipes yet (cold start), towards 1 = visitor taste well established. */
+  confidence?: number;
+  /** 'holdout': control group that gets the owner's order; the SDK doesn't re-rank for it. */
+  variant?: 'ranked' | 'holdout';
+  requestId?: string;
 }

@@ -20,6 +20,7 @@ import { Loader } from '../../components/Loader/Loader';
 import styles from './InteractiveFeed.module.css';
 import { useUI } from '../../contexts/UIContext';
 import { isAdCard } from '../../guards/cardType.guard';
+import { useAdaptiveRecommendations } from '../../hooks/useAdaptiveRecommendations';
 
 export interface InteractiveFeedProps extends Omit<
   SwipeableFeedProps,
@@ -147,6 +148,10 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   useEffect(() => {
     setCards(initialCards);
   }, [initialCards, setCards]);
+
+  // Recommendation engine: re-rank the upcoming cards as the visitor swipes.
+  // Keep the visible stack (plus the card behind it, which may be preloading) unchanged.
+  useAdaptiveRecommendations(maxVisibleCards + 1);
 
   // State for history drawer
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);

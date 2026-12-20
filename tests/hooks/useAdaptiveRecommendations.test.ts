@@ -1,0 +1,108 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import type { Card } from '../../src/types/card';
+// vi.mock calls below are hoisted above imports, so the hook sees the fake contexts.
+import { useAdaptiveRecommendations } from '../../src/hooks/useAdaptiveRecommendations';
+
+const card = (id: string): Card => ({ id, type: 'image', title: id, imageUrl: `https://x/${id}.jpg` });
+
+// Mutable fake context state, read by the mocked hooks on every render.
+const appState = {
+  swipeHistory: [] as Array<{ direction: 'left' | 'right' | 'up' | 'down'; card: Card; timestamp: number }>,
+  selectedCategories: [] as string[],
+  filteredCards: [] as Card[],
+  currentCardIndex: 0,
+  replaceUpcomingCards: vi.fn(),
+};
+const data = {
+  recommendationEnabled: true,
+  fetchRecommendedCards: vi.fn(),
+  getAdsConfig: () => null,
+};
+
+vi.mock('../../src/contexts/AppStateContext', () => ({ useAppState: () => appState }));
+vi.mock('../../src/contexts/DataContext', () => ({ useData: () => data }));
+
+
+const swipe = (id: string, direction: 'left' | 'right' = 'right') => {
+  appState.swipeHistory = [...appState.swipeHistory, { direction, card: card(id), timestamp: Date.now() }];
+  appState.currentCardIndex += 1;
+};
+
+describe('useAdaptiveRecommendations', () => {
+  beforeEach(() => {
+    appState.swipeHistory = [];
+    appState.selectedCategories = [];
+    appState.filteredCards = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map(card);
+    appState.currentCardIndex = 0;
+    appState.replaceUpcomingCards = vi.fn((build: (cards: Card[], index: number) => Card[]) => {
+      appState.filteredCards = build(appState.filteredCards, appState.currentCardIndex);
+    });
+    data.recommendationEnabled = true;
+    data.fetchRecommendedCards = vi.fn().mockResolvedValue(['x', 'y', 'z', 'w'].map(card));
+  });
+
+  it('asks after the 1st and 3rd swipe, not the 2nd, keeping the visible stack', async () => {
+    const { rerender } = renderHook(() => useAdaptiveRecommendations(2));
+    expect(data.fetchRecommendedCards).not.toHaveBeenCalled();
+
+    swipe('a');
+    rerender();
+    await waitFor(() => expect(appState.replaceUpcomingCards).toHaveBeenCalledTimes(1));
+    // index 1 is current, 2-3 are the visible stack: cards from index 4 on are replaced.
+    expect(data.fetchRecommendedCards).toHaveBeenCalledWith({
+      interactions: [{ cardId: 'a', direction: 'right' }],
+      exclude: ['a', 'b', 'c', 'd'],
+      limit: 4,
+      categoryIds: [],
+    });
+    expect(appState.filteredCards.map((c) => c.id)).toEqual(['a', 'b', 'c', 'd', 'x', 'y', 'z', 'w']);
+
+    swipe('b', 'left');
+    rerender();
+    await act(async () => {});
+    expect(data.fetchRecommendedCards).toHaveBeenCalledTimes(1);
+
+    swipe('c');
+    rerender();
+    await waitFor(() => expect(data.fetchRecommendedCards).toHaveBeenCalledTimes(2));
+    expect(data.fetchRecommendedCards.mock.calls[1][0].interactions).toHaveLength(3);
+  });
+
+  it('does nothing when the engine is off', async () => {
+    data.recommendationEnabled = false;
+    const { rerender } = renderHook(() => useAdaptiveRecommendations(2));
+    swipe('a');
+    rerender();
+    await act(async () => {});
+    expect(data.fetchRecommendedCards).not.toHaveBeenCalled();
+  });
+
+  it('keeps the cards when the request returns nothing', async () => {
+    data.fetchRecommendedCards = vi.fn().mockResolvedValue(null);
+    const { rerender } = renderHook(() => useAdaptiveRecommendations(2));
+    swipe('a');
+    rerender();
+    await waitFor(() => expect(data.fetchRecommendedCards).toHaveBeenCalled());
+    expect(appState.replaceUpcomingCards).not.toHaveBeenCalled();
+  });
+
+  it('runs one follow-up when swipes arrive during a request', async () => {
+    let resolveFirst: (cards: Card[]) => void = () => {};
+    data.fetchRecommendedCards = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<Card[]>((resolve) => (resolveFirst = resolve)))
+      .mockResolvedValue(['q'].map(card));
+    const { rerender } = renderHook(() => useAdaptiveRecommendations(1));
+    swipe('a');
+    rerender();
+    swipe('b');
+    rerender();
+    swipe('c');
+    rerender();
+    await act(async () => resolveFirst(['x', 'y', 'z'].map(card)));
+    await waitFor(() => expect(data.fetchRecommendedCards).toHaveBeenCalledTimes(2));
+    // The follow-up uses the latest swipes.
+    expect(data.fetchRecommendedCards.mock.calls[1][0].interactions).toHaveLength(3);
+  });
+});
