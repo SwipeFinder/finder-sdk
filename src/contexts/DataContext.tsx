@@ -7,6 +7,7 @@ import { FinderUIConfig } from '../types/FeedUIConfig';
 import { DataService } from '../services/DataService';
 import { AdsConfig, ServedAd } from '../types/ad';
 import type { RecommendationInteraction } from '../utils/recommendations';
+import { persistVisitorId } from '../utils/visitorId';
 
 function injectAdsIntoCards(regularCards: Card[], adsConfig: AdsConfig | null): Card[] {
   if (!adsConfig?.adsEnabled || adsConfig.adsInterval < 2 || adsConfig.campaignIds.length === 0) {
@@ -162,6 +163,9 @@ export const DataProvider: React.FC<DataProviderProps> = ({
       setLocations(result.locations);
       adsConfigRef.current = result.adsConfig;
       setRecommendationEnabled(!!result.recommendationEnabled);
+      // Keep the visitor ID for later visits only where the engine uses it (holdout too,
+      // so the visitor stays in the same group). Other Finders store nothing.
+      if ((result.recommendationActive ?? result.recommendationEnabled) && visitorId) persistVisitorId(visitorId);
       setCards(injectAdsIntoCards(result.cards, disableAds ? null : result.adsConfig));
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to load finder';
@@ -171,7 +175,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
       setLoading(false);
       isInitiallyLoaded.current = true;
     }
-  }, [dataService, finderId, backendUrl, presetCategoryIds, disableAds]);
+  }, [dataService, finderId, backendUrl, presetCategoryIds, disableAds, sessionId, visitorId]);
 
   useEffect(() => {
     loadFinder();

@@ -113,6 +113,7 @@ describe('DataService', () => {
         categories: [],
         adsConfig: null,
         recommendationEnabled: false,
+        recommendationActive: false,
       });
     });
 
@@ -127,7 +128,9 @@ describe('DataService', () => {
       fetchMock.mockResolvedValue(
         jsonResponse(apiResponse({ recommendation: { enabled: true, variant: 'holdout', confidence: 0 } })),
       );
-      expect((await new DataService().loadFinderFromApi(FINDER, BACKEND)).recommendationEnabled).toBe(false);
+      const result = await new DataService().loadFinderFromApi(FINDER, BACKEND);
+      expect(result.recommendationEnabled).toBe(false);
+      expect(result.recommendationActive).toBe(true);
     });
 
     it('sends the session and visitor IDs', async () => {

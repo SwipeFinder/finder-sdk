@@ -1,11 +1,15 @@
 /**
- * Persistent, pseudonymous visitor ID for the recommendation engine: lets the
- * backend use a returning visitor's earlier swipes and keep them in the same
- * measurement group. A random UUID in the host page's localStorage (so it is
- * per site), never derived from personal data.
+ * Pseudonymous visitor ID for the recommendation engine: lets the backend use
+ * a returning visitor's earlier swipes and keep them in the same measurement
+ * group. A random UUID, never derived from personal data.
+ *
+ * Nothing is written for Finders without the engine: `getVisitorId` returns the
+ * stored ID or a per-page one kept in memory, and `persistVisitorId` stores it
+ * in the host page's localStorage (per site) only once the backend says the
+ * engine is on for the Finder.
  *
  * Consent is not checked yet (product decision, December 2026). When it is,
- * gate `getVisitorId` on the consent state and fall back to the per-page ID.
+ * gate `persistVisitorId` on the consent state.
  */
 
 const STORAGE_KEY = 'swipefinder_visitor_id';
@@ -22,20 +26,41 @@ export function createId(): string {
   });
 }
 
-/** The stored visitor ID, created on first use. Falls back to a per-page ID when storage is unavailable. */
-export function getVisitorId(): string {
+function storage(): Storage | null {
   try {
-    const storage = typeof window !== 'undefined' ? window.localStorage : undefined;
-    if (storage) {
-      const stored = storage.getItem(STORAGE_KEY);
-      if (stored && VALID_ID.test(stored)) return stored;
-      const id = createId();
-      storage.setItem(STORAGE_KEY, id);
-      return id;
-    }
+    return typeof window !== 'undefined' ? window.localStorage : null;
   } catch {
-    // Blocked storage (privacy mode, sandboxed iframe): use the per-page ID.
+    // Blocked storage (privacy mode, sandboxed iframe).
+    return null;
   }
+}
+
+function readStored(): string | null {
+  try {
+    const stored = storage()?.getItem(STORAGE_KEY);
+    return stored && VALID_ID.test(stored) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The stored visitor ID, or else a per-page ID (same for the whole page load). Never writes. */
+export function getVisitorId(): string {
+  const stored = readStored();
+  if (stored) return stored;
   memoryId ??= createId();
   return memoryId;
+}
+
+/**
+ * Keeps the ID for later visits. Call only when the recommendation engine is
+ * on for the Finder. No-op when an ID is already stored or storage is blocked.
+ */
+export function persistVisitorId(id: string): void {
+  if (!VALID_ID.test(id) || readStored()) return;
+  try {
+    storage()?.setItem(STORAGE_KEY, id);
+  } catch {
+    // Storage full or blocked: the ID stays per page.
+  }
 }

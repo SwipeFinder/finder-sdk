@@ -159,6 +159,8 @@ export class DataService {
      * should re-rank as they swipe (false for the holdout group). Optional for custom data services.
      */
     recommendationEnabled?: boolean;
+    /** True when the recommendation engine is on for the Finder, holdout group included. */
+    recommendationActive?: boolean;
   }> {
     try {
       const apiUrl = `${backendUrl}/api/finders/${finderId}/queue`;
@@ -188,6 +190,7 @@ export class DataService {
         categories: apiData.categories,
         adsConfig: apiData.adsConfig || null,
         recommendationEnabled: !!apiData.recommendation?.enabled && apiData.recommendation.variant !== 'holdout',
+        recommendationActive: !!apiData.recommendation?.enabled,
       };
     } catch (error) {
       console.error('Error loading finder from API:', error);
@@ -198,6 +201,7 @@ export class DataService {
         categories: [],
         adsConfig: null,
         recommendationEnabled: false,
+        recommendationActive: false,
       };
     }
   }

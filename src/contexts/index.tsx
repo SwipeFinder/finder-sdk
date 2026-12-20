@@ -52,7 +52,8 @@ export const AppProviders: React.FC<AppProvidersProps> = ({
   );
 
   // One session ID for both Finder events and /queue requests, so the backend can
-  // join served cards with the visitor's swipes. Visitor ID persists across visits.
+  // join served cards with the visitor's swipes. The visitor ID is only stored
+  // (DataProvider) when the recommendation engine is on for the Finder.
   const [sessionId] = useState(createId);
   const [visitorId] = useState(getVisitorId);
 

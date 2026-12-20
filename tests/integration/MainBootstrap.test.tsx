@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MainBootstrap } from '../../src/containers/MainBootstrap/MainBootstrap';
 import { DataService } from '../../src/services/DataService';
@@ -103,3 +103,56 @@ describe('MainBootstrap (integration)', () => {
     });
   });
 });
+
+describe('MainBootstrap visitor ID (integration)', () => {
+  const KEY = 'swipefinder_visitor_id';
+
+  afterEach(() => {
+    localStorage.clear();
+    vi.unstubAllGlobals();
+  });
+
+  const renderWith = (recommendation?: Record<string, unknown>) => {
+    const fetchMock = vi.fn((url: string) =>
+      Promise.resolve(
+        url.endsWith('/queue')
+          ? jsonResponse(recommendation ? { ...queueResponse, recommendation } : queueResponse)
+          : new Response(null, { status: 204 }),
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <MainBootstrap
+        dataService={new DataService()}
+        monitorService={new MonitorService('https://monitor.example.com')}
+        backendUrl={BACKEND}
+        finderId="finder-1"
+        disableAds
+      />,
+    );
+    return fetchMock;
+  };
+
+  const queueBody = (fetchMock: ReturnType<typeof vi.fn>) =>
+    JSON.parse(fetchMock.mock.calls.find(([url]) => String(url).endsWith('/queue'))![1].body);
+
+  it('stores nothing for a Finder without the recommendation engine', async () => {
+    renderWith();
+    expect(await screen.findAllByText('First card')).not.toHaveLength(0);
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('stores the visitor ID it sent when the engine is on', async () => {
+    const fetchMock = renderWith({ enabled: true, variant: 'ranked', confidence: 0 });
+    expect(await screen.findAllByText('First card')).not.toHaveLength(0);
+    await waitFor(() => expect(localStorage.getItem(KEY)).not.toBeNull());
+    expect(localStorage.getItem(KEY)).toBe(queueBody(fetchMock).visitorId);
+  });
+
+  it('stores it for the holdout group too, so the group stays the same', async () => {
+    renderWith({ enabled: true, variant: 'holdout' });
+    expect(await screen.findAllByText('First card')).not.toHaveLength(0);
+    await waitFor(() => expect(localStorage.getItem(KEY)).not.toBeNull());
+  });
+});
+
