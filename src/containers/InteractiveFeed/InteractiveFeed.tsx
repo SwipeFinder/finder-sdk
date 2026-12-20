@@ -20,6 +20,7 @@ import { Loader } from '../../components/Loader/Loader';
 import styles from './InteractiveFeed.module.css';
 import { useUI } from '../../contexts/UIContext';
 import { isAdCard } from '../../guards/cardType.guard';
+import { useDeckRefill } from '../../hooks/useDeckRefill';
 import { useAdaptiveRecommendations } from '../../hooks/useAdaptiveRecommendations';
 
 export interface InteractiveFeedProps extends Omit<
@@ -133,7 +134,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
 
   const { tutorialVisible, hideTutorial, isFiltersDrawerOpen, closeFiltersDrawer } = useUI();
 
-  const { finderId, loading, loadCardsByCategories, hasPresetCategories } = useData();
+  const { finderId, loading, loadCardsByCategories, hasPresetCategories, feedInfo } = useData();
 
   // The drawer is opened from the filter icon next to the current card's category pills (CardCategories)
   const showFilters = filtersUIConfig.enabled && !hasPresetCategories;
@@ -152,6 +153,15 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   // Recommendation engine: re-rank the upcoming cards as the visitor swipes.
   // Keep the visible stack (plus the card behind it, which may be preloading) unchanged.
   useAdaptiveRecommendations(maxVisibleCards + 1);
+
+  // Fetch the next cards before the visitor reaches the end of the batch.
+  const { hasMore: moreCardsComing } = useDeckRefill();
+  // With more to come, count every card of the Finder, not just the ones fetched so far.
+  const counterTotal = useMemo(() => {
+    if (!moreCardsComing || feedInfo.totalCards === null) return filteredCards.length;
+    const adSlots = filteredCards.filter(isAdCard).length;
+    return Math.max(filteredCards.length, feedInfo.totalCards + adSlots);
+  }, [moreCardsComing, feedInfo.totalCards, filteredCards]);
 
   // State for history drawer
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
@@ -258,7 +268,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
             <CardsCounter
               cardsCounterUIConfig={cardsCounterUIConfig}
               currentCardIndex={currentCardIndex}
-              totalCards={filteredCards.length}
+              totalCards={counterTotal}
             />
           </Positioned>
         )}

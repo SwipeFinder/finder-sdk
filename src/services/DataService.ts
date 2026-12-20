@@ -161,6 +161,8 @@ export class DataService {
     recommendationEnabled?: boolean;
     /** True when the recommendation engine is on for the Finder, holdout group included. */
     recommendationActive?: boolean;
+    /** Paging of the cards returned (null when unknown): more cards can be fetched when hasNextPage. */
+    pagination?: Pagination | null;
   }> {
     try {
       const apiUrl = `${backendUrl}/api/finders/${finderId}/queue`;
@@ -191,6 +193,7 @@ export class DataService {
         adsConfig: apiData.adsConfig || null,
         recommendationEnabled: !!apiData.recommendation?.enabled && apiData.recommendation.variant !== 'holdout',
         recommendationActive: !!apiData.recommendation?.enabled,
+        pagination: apiData.cards.pagination ?? null,
       };
     } catch (error) {
       console.error('Error loading finder from API:', error);
@@ -202,6 +205,7 @@ export class DataService {
         adsConfig: null,
         recommendationEnabled: false,
         recommendationActive: false,
+        pagination: null,
       };
     }
   }
@@ -213,6 +217,7 @@ export class DataService {
     cards: Card[];
     locations: Location[];
     categories: Category[];
+    pagination?: Pagination | null;
   }> {
     const apiUrl = `${backendUrl}/api/finders/${finderId}/queue`;
     const body: Record<string, unknown> = { categories: categoryIds, exclude: [] };
@@ -236,6 +241,39 @@ export class DataService {
       cards: this.mapCards(apiData.cards.items),
       locations: apiData.cards.locations ?? [],
       categories: apiData.categories,
+      pagination: apiData.cards.pagination ?? null,
+    };
+  }
+
+  /**
+   * Fetch a later page of the main feed, in the owner's order (Finders without the
+   * recommendation engine, and prompt-filtered feeds). Same filter as the first page.
+   */
+  async loadFeedPage(
+    finderId: string,
+    backendUrl: string,
+    params: { categoryIds: string[]; prompt?: string; page: number; limit: number },
+  ): Promise<{ cards: Card[]; hasNextPage: boolean }> {
+    const apiUrl = `${backendUrl}/api/finders/${finderId}/queue`;
+    const body: Record<string, unknown> = { categories: params.categoryIds, exclude: [], page: params.page, limit: params.limit };
+    if (params.prompt) body.prompt = params.prompt;
+    if (this.previewToken) body.previewToken = this.previewToken;
+    const response = await fetch(apiUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    });
+
+    if (!response.ok) {
+      throw new Error(`API returned status: ${response.status}`);
+    }
+
+    const apiData: ApiResponse = await response.json();
+    return {
+      cards: this.mapCards(apiData.cards.items),
+      hasNextPage: !!apiData.cards.pagination?.hasNextPage,
     };
   }
 
