@@ -112,7 +112,15 @@ describe('DataService', () => {
         locations: [],
         categories: [],
         adsConfig: null,
+        recommendationEnabled: false,
       });
+    });
+
+    it('reports whether the recommendation engine ordered the cards', async () => {
+      fetchMock.mockResolvedValue(jsonResponse(apiResponse({ recommendation: { enabled: true, confidence: 0 } })));
+      expect((await new DataService().loadFinderFromApi(FINDER, BACKEND)).recommendationEnabled).toBe(true);
+      fetchMock.mockResolvedValue(jsonResponse(apiResponse()));
+      expect((await new DataService().loadFinderFromApi(FINDER, BACKEND)).recommendationEnabled).toBe(false);
     });
 
     it('returns an empty result on network errors', async () => {
@@ -151,6 +159,39 @@ describe('DataService', () => {
     it('throws when the API fails', async () => {
       fetchMock.mockResolvedValue(jsonResponse({}, 404));
       await expect(new DataService().loadCardsByCategories(FINDER, BACKEND, [])).rejects.toThrow('404');
+    });
+  });
+
+  describe('fetchRecommendedCards', () => {
+    const params = {
+      interactions: [{ cardId: 'a', direction: 'right' as const }],
+      exclude: ['a', 'b'],
+      limit: 5,
+      categoryIds: ['cat-1'],
+    };
+
+    it('sends the session interactions and maps the cards', async () => {
+      fetchMock.mockResolvedValue(jsonResponse(apiResponse({ recommendation: { enabled: true, confidence: 0.4 } })));
+      const cards = await new DataService('token').fetchRecommendedCards(FINDER, BACKEND, params);
+      expect(fetchMock.mock.calls[0][0]).toBe(`${BACKEND}/api/finders/${FINDER}/queue`);
+      expect(lastRequestBody()).toEqual({
+        categories: ['cat-1'],
+        exclude: ['a', 'b'],
+        interactions: [{ cardId: 'a', direction: 'right' }],
+        limit: 5,
+        previewToken: 'token',
+      });
+      expect(cards?.map((c) => c.id)).toEqual(['1', '2', '3', '4']);
+    });
+
+    it('returns null when the Finder no longer uses recommendations', async () => {
+      fetchMock.mockResolvedValue(jsonResponse(apiResponse()));
+      await expect(new DataService().fetchRecommendedCards(FINDER, BACKEND, params)).resolves.toBeNull();
+    });
+
+    it('throws on API errors', async () => {
+      fetchMock.mockResolvedValue(jsonResponse({}, 402));
+      await expect(new DataService().fetchRecommendedCards(FINDER, BACKEND, params)).rejects.toThrow('402');
     });
   });
 

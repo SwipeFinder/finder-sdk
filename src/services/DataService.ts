@@ -5,6 +5,7 @@ import { FinderUIConfig } from '../types/FeedUIConfig';
 import { AdsConfig, ServeAdResponse, ServedAd } from '../types/ad';
 import { Location } from '../types/location';
 import { preconnectVideoOrigins } from '../utils/preconnect';
+import type { RecommendationInteraction } from '../utils/recommendations';
 
 /**
  * DefaultDataService - Default implementation
@@ -139,6 +140,8 @@ export class DataService {
     locations: Location[];
     categories: Category[];
     adsConfig: AdsConfig | null;
+    /** True when the recommendation engine ordered the cards (optional for custom data services). */
+    recommendationEnabled?: boolean;
   }> {
     try {
       const apiUrl = `${backendUrl}/api/finders/${finderId}/queue`;
@@ -165,6 +168,7 @@ export class DataService {
         locations: apiData.cards.locations ?? [],
         categories: apiData.categories,
         adsConfig: apiData.adsConfig || null,
+        recommendationEnabled: !!apiData.recommendation?.enabled,
       };
     } catch (error) {
       console.error('Error loading finder from API:', error);
@@ -174,6 +178,7 @@ export class DataService {
         locations: [],
         categories: [],
         adsConfig: null,
+        recommendationEnabled: false,
       };
     }
   }
@@ -209,6 +214,41 @@ export class DataService {
       locations: apiData.cards.locations ?? [],
       categories: apiData.categories,
     };
+  }
+
+  /**
+   * Ask the recommendation engine for the visitor's next cards, given what they
+   * swiped so far. Returns null when the Finder no longer uses recommendations
+   * (the caller then keeps its current cards).
+   */
+  async fetchRecommendedCards(
+    finderId: string,
+    backendUrl: string,
+    params: { interactions: RecommendationInteraction[]; exclude: string[]; limit: number; categoryIds?: string[] },
+  ): Promise<Card[] | null> {
+    const apiUrl = `${backendUrl}/api/finders/${finderId}/queue`;
+    const body: Record<string, unknown> = {
+      categories: params.categoryIds ?? [],
+      exclude: params.exclude,
+      interactions: params.interactions,
+      limit: params.limit,
+    };
+    if (this.previewToken) body.previewToken = this.previewToken;
+    const response = await fetch(apiUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    });
+
+    if (!response.ok) {
+      throw new Error(`API returned status: ${response.status}`);
+    }
+
+    const apiData: ApiResponse = await response.json();
+    if (!apiData.recommendation?.enabled) return null;
+    return this.mapCards(apiData.cards.items);
   }
 
   /**

@@ -6,6 +6,7 @@ import { Pagination } from '../types/api';
 import { FinderUIConfig } from '../types/FeedUIConfig';
 import { DataService } from '../services/DataService';
 import { AdsConfig, ServedAd } from '../types/ad';
+import type { RecommendationInteraction } from '../utils/recommendations';
 
 function injectAdsIntoCards(regularCards: Card[], adsConfig: AdsConfig | null): Card[] {
   if (!adsConfig?.adsEnabled || adsConfig.adsInterval < 2 || adsConfig.campaignIds.length === 0) {
@@ -62,6 +63,20 @@ interface DataContextType {
   serveAd: (campaignId: string) => Promise<ServedAd | null | 'limit_reached'>;
   /** Send a campaign tracking event — impression or click */
   sendCampaignEvent: (campaignId: string, event: 'impression' | 'click', adId: string) => Promise<void>;
+  /** Whether the backend orders this Finder's cards with the recommendation engine */
+  recommendationEnabled: boolean;
+  /** Ads configuration of the loaded Finder (null when ads are off or disabled in the SDK) */
+  getAdsConfig: () => AdsConfig | null;
+  /**
+   * Ask the recommendation engine for the visitor's next cards. Resolves to null when
+   * nothing should change (engine off, request failed); never touches `cards`.
+   */
+  fetchRecommendedCards: (params: {
+    interactions: RecommendationInteraction[];
+    exclude: string[];
+    limit: number;
+    categoryIds?: string[];
+  }) => Promise<Card[] | null>;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -102,6 +117,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
 
   // Store adsConfig in a ref so loadCardsByCategories can access latest value
   const adsConfigRef = useRef<AdsConfig | null>(null);
+  const [recommendationEnabled, setRecommendationEnabled] = useState(false);
 
   /**
    * Fetch ad data for the given campaign — call only when the ad slot is about to be displayed.
@@ -140,6 +156,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
       setCategories(result.categories);
       setLocations(result.locations);
       adsConfigRef.current = result.adsConfig;
+      setRecommendationEnabled(!!result.recommendationEnabled);
       setCards(injectAdsIntoCards(result.cards, disableAds ? null : result.adsConfig));
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to load finder';
@@ -202,6 +219,30 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     }
   }, [dataService, finderId, backendUrl]);
 
+  const getAdsConfig = useCallback(
+    (): AdsConfig | null => (disableAds ? null : adsConfigRef.current),
+    [disableAds],
+  );
+
+  const fetchRecommendedCards = useCallback(async (params: {
+    interactions: RecommendationInteraction[];
+    exclude: string[];
+    limit: number;
+    categoryIds?: string[];
+  }): Promise<Card[] | null> => {
+    if (!finderId || !backendUrl || params.limit <= 0) return null;
+    try {
+      return await dataService.fetchRecommendedCards(finderId, backendUrl, {
+        ...params,
+        // Follow-ups must use the same filter as the feed they continue.
+        categoryIds: params.categoryIds?.length ? params.categoryIds : presetCategoryIds,
+      });
+    } catch (err) {
+      console.warn('Failed to fetch recommended cards:', err);
+      return null;
+    }
+  }, [dataService, finderId, backendUrl, presetCategoryIds]);
+
   const value: DataContextType = {
     cards,
     locations,
@@ -220,6 +261,9 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     searchCards,
     serveAd,
     sendCampaignEvent,
+    recommendationEnabled,
+    getAdsConfig,
+    fetchRecommendedCards,
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
