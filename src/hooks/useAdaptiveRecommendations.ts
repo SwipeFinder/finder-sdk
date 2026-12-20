@@ -4,6 +4,7 @@ import { useData } from '../contexts/DataContext';
 import {
   buildInteractions,
   countRegularCardsFrom,
+  effectiveCardIndex,
   firstReplaceableIndex,
   mergeUpcomingCards,
   regularCardIdsBefore,
@@ -26,10 +27,12 @@ export function useAdaptiveRecommendations(keepAhead: number): void {
   const { recommendationEnabled, fetchRecommendedCards, getAdsConfig } = useData();
 
   const interactions = useMemo(() => buildInteractions(swipeHistory), [swipeHistory]);
+  const lastSwiped = swipeHistory[swipeHistory.length - 1]?.card.id;
+  const lastSwipedCardId = lastSwiped !== undefined ? String(lastSwiped) : undefined;
 
   // Latest values for the async refresh, which may outlive several renders.
-  const latestRef = useRef({ cards: filteredCards, index: currentCardIndex, interactions, selectedCategories });
-  latestRef.current = { cards: filteredCards, index: currentCardIndex, interactions, selectedCategories };
+  const latestRef = useRef({ cards: filteredCards, index: currentCardIndex, interactions, selectedCategories, lastSwipedCardId });
+  latestRef.current = { cards: filteredCards, index: currentCardIndex, interactions, selectedCategories, lastSwipedCardId };
 
   const inFlightRef = useRef(false);
   const pendingRef = useRef(false);
@@ -43,8 +46,9 @@ export function useAdaptiveRecommendations(keepAhead: number): void {
     try {
       do {
         pendingRef.current = false;
-        const { cards, index, interactions: sent, selectedCategories: categoryIds } = latestRef.current;
-        const from = firstReplaceableIndex(index, keepAhead);
+        const { cards, index, interactions: sent, selectedCategories: categoryIds, lastSwipedCardId: swiped } = latestRef.current;
+        // The refresh runs right after a swipe, usually before the index has advanced.
+        const from = firstReplaceableIndex(effectiveCardIndex(cards, index, swiped), keepAhead);
         const limit = countRegularCardsFrom(cards, from);
         if (limit <= 0) break;
 
@@ -58,7 +62,10 @@ export function useAdaptiveRecommendations(keepAhead: number): void {
 
         // The visitor may have swiped on meanwhile: split at the position as it is now.
         replaceUpcomingCards((current, currentIndex) => {
-          const start = firstReplaceableIndex(currentIndex, keepAhead);
+          const start = firstReplaceableIndex(
+            effectiveCardIndex(current, currentIndex, latestRef.current.lastSwipedCardId),
+            keepAhead
+          );
           const room = countRegularCardsFrom(current, start);
           if (room <= 0) return current;
           return mergeUpcomingCards(current, start, fresh.slice(0, room), getAdsConfig());
