@@ -78,6 +78,31 @@ interface DataContextType {
     limit: number;
     categoryIds?: string[];
   }) => Promise<Card[] | null>;
+  /**
+   * The main feed as last loaded: whether the backend has more cards than it sent,
+   * and how many in all. `version` changes whenever the feed is loaded again.
+   */
+  feedInfo: FeedInfo;
+  /**
+   * Fetch the next cards of the main feed, to append before the visitor reaches the end.
+   * With the recommendation engine on: ranked for the visitor, skipping `exclude`.
+   * Otherwise: page `page` in the owner's order. Null when nothing can be fetched.
+   */
+  fetchMoreCards: (params: {
+    exclude: string[];
+    interactions: RecommendationInteraction[];
+    page: number;
+    limit: number;
+  }) => Promise<{ cards: Card[]; hasMore: boolean } | null>;
+}
+
+export interface FeedInfo {
+  version: number;
+  hasMore: boolean;
+  /** All cards matching the feed's filter, null when unknown. */
+  totalCards: number | null;
+  categoryIds: string[];
+  prompt?: string;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -124,6 +149,21 @@ export const DataProvider: React.FC<DataProviderProps> = ({
   // Store adsConfig in a ref so loadCardsByCategories can access latest value
   const adsConfigRef = useRef<AdsConfig | null>(null);
   const [recommendationEnabled, setRecommendationEnabled] = useState(false);
+  // The engine is on for this Finder (holdout group too): later cards then come from it.
+  const recommendationActiveRef = useRef(false);
+  const [feedInfo, setFeedInfo] = useState<FeedInfo>({ version: 0, hasMore: false, totalCards: null, categoryIds: [] });
+  const feedInfoRef = useRef(feedInfo);
+  const updateFeedInfo = useCallback((pagination: Pagination | null | undefined, categoryIds: string[], prompt?: string) => {
+    const next: FeedInfo = {
+      version: feedInfoRef.current.version + 1,
+      hasMore: !!pagination?.hasNextPage,
+      totalCards: pagination ? pagination.totalCards : null,
+      categoryIds,
+      prompt,
+    };
+    feedInfoRef.current = next;
+    setFeedInfo(next);
+  }, []);
 
   /**
    * Fetch ad data for the given campaign — call only when the ad slot is about to be displayed.
@@ -163,6 +203,8 @@ export const DataProvider: React.FC<DataProviderProps> = ({
       setLocations(result.locations);
       adsConfigRef.current = result.adsConfig;
       setRecommendationEnabled(!!result.recommendationEnabled);
+      recommendationActiveRef.current = !!(result.recommendationActive ?? result.recommendationEnabled);
+      updateFeedInfo(result.pagination, presetCategoryIds ?? []);
       // Keep the visitor ID for later visits only where the engine uses it (holdout too,
       // so the visitor stays in the same group). Other Finders store nothing.
       if ((result.recommendationActive ?? result.recommendationEnabled) && visitorId) persistVisitorId(visitorId);
@@ -175,7 +217,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
       setLoading(false);
       isInitiallyLoaded.current = true;
     }
-  }, [dataService, finderId, backendUrl, presetCategoryIds, disableAds, sessionId, visitorId]);
+  }, [dataService, finderId, backendUrl, presetCategoryIds, disableAds, sessionId, visitorId, updateFeedInfo]);
 
   useEffect(() => {
     loadFinder();
@@ -197,6 +239,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
       setCards(injectAdsIntoCards(result.cards, disableAds ? null : adsConfigRef.current));
       setCategories(result.categories);
       setLocations(result.locations);
+      updateFeedInfo(result.pagination, categoryIds, prompt);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to load cards';
       setError(errorMessage);
@@ -204,7 +247,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [dataService, finderId, backendUrl, disableAds]);
+  }, [dataService, finderId, backendUrl, disableAds, updateFeedInfo]);
 
   /**
    * Fetch a single, optionally prompt-filtered page of cards from the /queue endpoint.
@@ -256,6 +299,40 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     }
   }, [dataService, finderId, backendUrl, presetCategoryIds, sessionId, visitorId]);
 
+  const fetchMoreCards = useCallback(async (params: {
+    exclude: string[];
+    interactions: RecommendationInteraction[];
+    page: number;
+    limit: number;
+  }): Promise<{ cards: Card[]; hasMore: boolean } | null> => {
+    if (!finderId || !backendUrl || params.limit <= 0) return null;
+    const feed = feedInfoRef.current;
+    try {
+      // The engine ranks the rest of the Finder for this visitor; it has no pages,
+      // so already shown or queued cards are excluded instead.
+      if (recommendationActiveRef.current && !feed.prompt) {
+        const cards = await fetchRecommendedCards({
+          interactions: params.interactions,
+          exclude: params.exclude,
+          limit: params.limit,
+          categoryIds: feed.categoryIds,
+        });
+        if (!cards) return null;
+        return { cards, hasMore: cards.length >= params.limit };
+      }
+      const result = await dataService.loadFeedPage(finderId, backendUrl, {
+        categoryIds: feed.categoryIds.length ? feed.categoryIds : presetCategoryIds ?? [],
+        prompt: feed.prompt,
+        page: params.page,
+        limit: params.limit,
+      });
+      return { cards: result.cards, hasMore: result.hasNextPage };
+    } catch (err) {
+      console.error('Error loading more cards:', err);
+      return null;
+    }
+  }, [dataService, finderId, backendUrl, presetCategoryIds, fetchRecommendedCards]);
+
   const value: DataContextType = {
     cards,
     locations,
@@ -277,6 +354,8 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     recommendationEnabled,
     getAdsConfig,
     fetchRecommendedCards,
+    feedInfo,
+    fetchMoreCards,
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

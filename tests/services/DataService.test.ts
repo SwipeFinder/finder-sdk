@@ -39,6 +39,24 @@ describe('DataService', () => {
 
   const lastRequestBody = () => JSON.parse(fetchMock.mock.calls[fetchMock.mock.calls.length - 1][1].body);
 
+  describe('loadFeedPage', () => {
+    it('asks for the given page with the feed filter and reports whether more follow', async () => {
+      const more = apiResponse();
+      (more.cards as { pagination: { hasNextPage: boolean } }).pagination.hasNextPage = true;
+      fetchMock.mockResolvedValue(jsonResponse(more));
+      const result = await new DataService().loadFeedPage(FINDER, BACKEND, { categoryIds: ['cat-1'], prompt: 'jazz', page: 3, limit: 20 });
+      expect(lastRequestBody()).toEqual({ categories: ['cat-1'], exclude: [], page: 3, limit: 20, prompt: 'jazz' });
+      expect(result.hasNextPage).toBe(true);
+      expect(result.cards.length).toBeGreaterThan(0);
+    });
+
+    it('passes the first page paging on from loadFinderFromApi', async () => {
+      fetchMock.mockResolvedValue(jsonResponse(apiResponse()));
+      const result = await new DataService().loadFinderFromApi(FINDER, BACKEND);
+      expect(result.pagination).toMatchObject({ totalCards: 4, hasNextPage: false });
+    });
+  });
+
   describe('loadFinderFromApi', () => {
     it('POSTs to the queue endpoint and maps the response', async () => {
       fetchMock.mockResolvedValue(jsonResponse(apiResponse()));
@@ -114,6 +132,7 @@ describe('DataService', () => {
         adsConfig: null,
         recommendationEnabled: false,
         recommendationActive: false,
+        pagination: null,
       });
     });
 
