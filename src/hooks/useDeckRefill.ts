@@ -16,7 +16,7 @@ export const REFILL_PAGE_SIZE = 20;
  * when the backend has no more. Returns whether more cards can still come.
  */
 export function useDeckRefill(): { hasMore: boolean } {
-  const { filteredCards, currentCardIndex, swipeHistory, replaceUpcomingCards } = useAppState();
+  const { filteredCards, currentCardIndex, swipeHistory, clickedCardIds, replaceUpcomingCards } = useAppState();
   const { feedInfo, fetchMoreCards, getAdsConfig } = useData();
 
   // Paging of the feed as loaded; starts over whenever the feed is loaded again (e.g. a filter change).
@@ -25,8 +25,8 @@ export function useDeckRefill(): { hasMore: boolean } {
     stateRef.current = { version: feedInfo.version, nextPage: 2, hasMore: feedInfo.hasMore, inFlight: false };
   }
 
-  const latestRef = useRef({ cards: filteredCards, swipeHistory });
-  latestRef.current = { cards: filteredCards, swipeHistory };
+  const latestRef = useRef({ cards: filteredCards, swipeHistory, clickedCardIds });
+  latestRef.current = { cards: filteredCards, swipeHistory, clickedCardIds };
 
   const left = useMemo(
     () => countRegularCardsFrom(filteredCards, currentCardIndex + 1),
@@ -40,11 +40,11 @@ export function useDeckRefill(): { hasMore: boolean } {
     if (filteredCards.length === 0 || swipeHistory.length === 0) return;
     if (!state.hasMore || state.inFlight || left > REFILL_WHEN_LEFT) return;
     state.inFlight = true;
-    const { cards, swipeHistory: history } = latestRef.current;
+    const { cards, swipeHistory: history, clickedCardIds: clicked } = latestRef.current;
     void fetchMoreCards({
       // Every card already in the feed, shown or queued.
       exclude: regularCardIdsBefore(cards, cards.length),
-      interactions: buildInteractions(history),
+      interactions: buildInteractions(history, clicked),
       page: state.nextPage,
       limit: REFILL_PAGE_SIZE,
     }).then((result) => {

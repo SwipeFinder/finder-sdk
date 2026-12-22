@@ -143,16 +143,10 @@ describe('MainBootstrap visitor ID (integration)', () => {
   });
 
   it('stores the visitor ID it sent when the engine is on', async () => {
-    const fetchMock = renderWith({ enabled: true, variant: 'ranked', confidence: 0 });
+    const fetchMock = renderWith({ enabled: true, confidence: 0 });
     expect(await screen.findAllByText('First card')).not.toHaveLength(0);
     await waitFor(() => expect(localStorage.getItem(KEY)).not.toBeNull());
     expect(localStorage.getItem(KEY)).toBe(queueBody(fetchMock).visitorId);
-  });
-
-  it('stores it for the holdout group too, so the group stays the same', async () => {
-    renderWith({ enabled: true, variant: 'holdout' });
-    expect(await screen.findAllByText('First card')).not.toHaveLength(0);
-    await waitFor(() => expect(localStorage.getItem(KEY)).not.toBeNull());
   });
 });
 

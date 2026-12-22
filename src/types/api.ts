@@ -58,7 +58,5 @@ export interface RecommendationInfo {
   enabled: boolean;
   /** 0 = no usable swipes yet (cold start), towards 1 = visitor taste well established. */
   confidence?: number;
-  /** 'holdout': control group that gets the owner's order; the SDK doesn't re-rank for it. */
-  variant?: 'ranked' | 'holdout';
   requestId?: string;
 }

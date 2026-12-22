@@ -20,6 +20,8 @@ interface AppStateContextType {
   // State
   currentCardIndex: number;
   swipeHistory: SwipeHistoryEntry[];
+  /** Cards the visitor opened (detail view or URL) in this session. */
+  clickedCardIds: ReadonlySet<string>;
   isAnimating: boolean;
   demoActive: boolean;
   noMoreCards: boolean;
@@ -34,6 +36,8 @@ interface AppStateContextType {
   setCurrentCardIndex: (index: number) => void;
   addSwipeToHistory: (direction: SwipeDirection, card: Card) => void;
   clearSwipeHistory: () => void;
+  /** Remember that the visitor opened a card; sent to the recommendation engine with its swipe */
+  markCardClicked: (cardId: string) => void;
   setIsAnimating: (value: boolean) => void;
   setDemoActive: (value: boolean) => void;
   setNoMoreCards: (value: boolean) => void;
@@ -69,6 +73,7 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
   const { finder, isInitiallyLoaded } = useData();
   const [currentCardIndex, setCurrentCardIndex] = useState<number>(0);
   const [swipeHistory, setSwipeHistory] = useState<SwipeHistoryEntry[]>([]);
+  const [clickedCardIds, setClickedCardIds] = useState<ReadonlySet<string>>(() => new Set());
   const [isAnimating, setIsAnimating] = useState<boolean>(false);
   const [demoActive, setDemoActive] = useState<boolean>(true);
   const [noMoreCards, setNoMoreCards] = useState<boolean>(false);
@@ -141,6 +146,10 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
    */
   const clearSwipeHistory = useCallback((): void => {
     setSwipeHistory([]);
+  }, []);
+
+  const markCardClicked = useCallback((cardId: string): void => {
+    setClickedCardIds(prev => (prev.has(cardId) ? prev : new Set(prev).add(cardId)));
   }, []);
 
   /**
@@ -244,6 +253,7 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
   const value: AppStateContextType = {
     currentCardIndex,
     swipeHistory,
+    clickedCardIds,
     isAnimating,
     demoActive,
     noMoreCards,
@@ -258,6 +268,7 @@ export const AppStateProvider: React.FC<AppStateProviderProps> = ({
     addSwipeToHistory,
     replaceUpcomingCards,
     clearSwipeHistory,
+    markCardClicked,
     setIsAnimating,
     setDemoActive,
     setNoMoreCards,
