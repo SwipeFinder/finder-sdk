@@ -14,16 +14,24 @@ export type SwipeDirection = 'left' | 'right' | 'up' | 'down';
 export interface RecommendationInteraction {
   cardId: string;
   direction: SwipeDirection;
+  /** The visitor also opened the card (detail view or its URL): a stronger sign of interest than the swipe. */
+  clicked?: true;
 }
 
 /** Backend placeholder returned when no cards are left; never shown mid-session. */
 const EMPTY_CARD_ID = 'empty';
 
-/** The visitor's swipes on regular (non-ad) cards, oldest first. */
-export function buildInteractions(history: Array<{ direction: SwipeDirection; card: Card }>): RecommendationInteraction[] {
+/** The visitor's swipes on regular (non-ad) cards, oldest first, marking the cards they opened. */
+export function buildInteractions(
+  history: Array<{ direction: SwipeDirection; card: Card }>,
+  clickedCardIds?: ReadonlySet<string>,
+): RecommendationInteraction[] {
   return history
     .filter((entry) => !isAdCard(entry.card) && !!entry.card.id && entry.card.id !== EMPTY_CARD_ID)
-    .map((entry) => ({ cardId: String(entry.card.id), direction: entry.direction }));
+    .map((entry) => {
+      const cardId = String(entry.card.id);
+      return { cardId, direction: entry.direction, ...(clickedCardIds?.has(cardId) ? { clicked: true as const } : {}) };
+    });
 }
 
 /** Index of the first card that may be replaced: the current card and the visible stack stay put. */
@@ -53,6 +61,25 @@ export function regularCardIdsBefore(cards: Card[], fromIndex: number): string[]
     .slice(0, fromIndex)
     .filter((card) => !isAdCard(card) && !!card.id && card.id !== EMPTY_CARD_ID)
     .map((card) => String(card.id));
+}
+
+/** Whether a response has no real cards (nothing, or only the backend's placeholder). */
+export function hasNoCards(cards: Card[]): boolean {
+  return cards.every((card) => card.id === EMPTY_CARD_ID);
+}
+
+/**
+ * The regular cards to put from `fromIndex` on: the fresh ones not kept before it, then,
+ * if they are fewer than the cards they replace (the visitor swiped on, or the feed was
+ * refilled while the request was running), the replaced cards themselves. The feed never
+ * gets shorter: after the last refill, dropped cards would never come back.
+ */
+export function refreshedUpcomingCards(cards: Card[], fromIndex: number, freshCards: Card[]): Card[] {
+  const kept = new Set(regularCardIdsBefore(cards, fromIndex));
+  const fresh = freshCards.filter((card) => card.id && !kept.has(String(card.id)));
+  const freshIds = new Set(fresh.map((card) => String(card.id)));
+  const replaced = cards.slice(fromIndex).filter((card) => !isAdCard(card) && !freshIds.has(String(card.id)));
+  return [...fresh, ...replaced].slice(0, countRegularCardsFrom(cards, fromIndex));
 }
 
 function nextAdSlotIndex(cards: Card[]): number {

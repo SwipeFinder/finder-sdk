@@ -15,6 +15,7 @@ import { Location } from '../../types/location';
 import { FeedSwipeController } from '../../types/swipe';
 import { FinderUIConfig } from '../../types/FeedUIConfig';
 import { useData } from '../../contexts/DataContext';
+import { useAppState } from '../../contexts/AppStateContext';
 import { useMonitoring } from '../../contexts/MonitoringContext';
 import { GOOGLE_MAPS_API_KEY } from '../../components/views/mapConfig';
 import { collectFontFamilies, fontFamilyStyle, fontWeightProps, loadFont, textTransformStyle } from '../../utils/fonts';
@@ -63,6 +64,7 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
 }) => {
   const { finder, finderId, cards, locations } = useData();
   const { sendClickEvent } = useMonitoring();
+  const { markCardClicked } = useAppState();
 
   const finderOverride = finderUiConfig ?? finder;
   const showMapTab = (finderOverride?.map?.enabled ?? true) && !!GOOGLE_MAPS_API_KEY;
@@ -115,8 +117,9 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
   }, [previousView]);
 
   const openDetail = useCallback((card: Card, location: Location | null) => {
+    if (card.id) markCardClicked(String(card.id));
     setDetail({ card, location });
-  }, []);
+  }, [markCardClicked]);
 
   // Open the card detail view for a saved card when clicked
   const handleSavedCardClick = useCallback(
@@ -146,7 +149,10 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
   // Track the click and open the card's URL from the summary, unless the host app handles it
   const handleSummaryCardClick = useCallback(
     (cardId: string | undefined, cardUrl: string | undefined, cardPosition: number | undefined) => {
-      if (cardId) sendClickEvent(cardId);
+      if (cardId) {
+        sendClickEvent(cardId);
+        markCardClicked(cardId);
+      }
 
       if (onSummaryCardClick) {
         onSummaryCardClick(cardId, cardUrl, cardPosition);
@@ -161,7 +167,7 @@ export const SwippingJourney: React.FC<SwippingJourneyProps> = ({
         window.open(url, '_blank', 'noopener,noreferrer');
       }
     },
-    [onSummaryCardClick, sendClickEvent]
+    [onSummaryCardClick, sendClickEvent, markCardClicked]
   );
 
   // Open the card detail view for a card selected in Search's results list

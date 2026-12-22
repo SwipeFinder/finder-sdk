@@ -22,6 +22,7 @@ import { useUI } from '../../contexts/UIContext';
 import { isAdCard } from '../../guards/cardType.guard';
 import { useDeckRefill } from '../../hooks/useDeckRefill';
 import { useAdaptiveRecommendations } from '../../hooks/useAdaptiveRecommendations';
+import { buildInteractions } from '../../utils/recommendations';
 
 export interface InteractiveFeedProps extends Omit<
   SwipeableFeedProps,
@@ -108,6 +109,7 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
     currentCardIndex, 
     setCurrentCardIndex, 
     swipeHistory, 
+    clickedCardIds,
     getCardsByDirection, 
     isMuted, 
     volume, 
@@ -177,9 +179,9 @@ export const InteractiveFeed: React.FC<InteractiveFeedProps> = ({
   // Handle filter changes — fetch filtered cards from API
   const handleFilterChange = useCallback(async (selectedCategoryIds: string[]) => {
     setSelectedCategories(selectedCategoryIds);
-    await loadCardsByCategories(selectedCategoryIds);
+    await loadCardsByCategories(selectedCategoryIds, undefined, buildInteractions(swipeHistory, clickedCardIds));
     onFilterChange?.(selectedCategoryIds);
-  }, [setSelectedCategories, loadCardsByCategories, onFilterChange]);
+  }, [setSelectedCategories, loadCardsByCategories, onFilterChange, swipeHistory, clickedCardIds]);
 
   // Show history button after first swipe (when currentCardIndex > 0)
   const shouldShowHistoryButton = useMemo(() => {

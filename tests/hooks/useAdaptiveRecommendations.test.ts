@@ -16,6 +16,7 @@ const appState = {
 };
 const data = {
   recommendationEnabled: true,
+  feedInfo: { version: 1 },
   fetchRecommendedCards: vi.fn(),
   getAdsConfig: () => null,
 };
@@ -39,6 +40,7 @@ describe('useAdaptiveRecommendations', () => {
       appState.filteredCards = build(appState.filteredCards, appState.currentCardIndex);
     });
     data.recommendationEnabled = true;
+    data.feedInfo = { version: 1 };
     data.fetchRecommendedCards = vi.fn().mockResolvedValue(['x', 'y', 'z', 'w'].map(card));
   });
 
@@ -120,6 +122,35 @@ describe('useAdaptiveRecommendations', () => {
     // The response may land before or after the animation; both splits must agree.
     await act(async () => resolve(['x', 'y', 'z', 'w'].map(card)));
     expect(appState.filteredCards.map((c) => c.id)).toEqual(['a', 'b', 'c', 'd', 'x', 'y', 'z', 'w']);
+  });
+
+  it('drops a response that arrives after the feed was loaded again', async () => {
+    let resolve: (cards: Card[]) => void = () => {};
+    data.fetchRecommendedCards = vi.fn(() => new Promise<Card[]>((r) => (resolve = r)));
+    const { rerender } = renderHook(() => useAdaptiveRecommendations(1));
+    swipe('a');
+    rerender();
+    await waitFor(() => expect(data.fetchRecommendedCards).toHaveBeenCalledTimes(1));
+    // A filter change reloads the feed.
+    data.feedInfo = { version: 2 };
+    appState.filteredCards = ['f', 'g', 'h', 'i'].map(card);
+    appState.currentCardIndex = 0;
+    rerender();
+    await act(async () => resolve(['x', 'y', 'z'].map(card)));
+    expect(appState.filteredCards.map((c) => c.id)).toEqual(['f', 'g', 'h', 'i']);
+  });
+
+  it('keeps cards appended by a refill while the request was running', async () => {
+    let resolve: (cards: Card[]) => void = () => {};
+    data.fetchRecommendedCards = vi.fn(() => new Promise<Card[]>((r) => (resolve = r)));
+    const { rerender } = renderHook(() => useAdaptiveRecommendations(2));
+    swipe('a');
+    rerender();
+    await waitFor(() => expect(data.fetchRecommendedCards).toHaveBeenCalledTimes(1));
+    appState.filteredCards = [...appState.filteredCards, card('n0'), card('n1')];
+    rerender();
+    await act(async () => resolve(['h', 'g', 'f', 'e'].map(card)));
+    expect(appState.filteredCards.map((c) => c.id)).toEqual(['a', 'b', 'c', 'd', 'h', 'g', 'f', 'e', 'n0', 'n1']);
   });
 
   it('splits at the same place when the response lands after the animation', async () => {

@@ -6,7 +6,7 @@ import { Pagination } from '../types/api';
 import { FinderUIConfig } from '../types/FeedUIConfig';
 import { DataService } from '../services/DataService';
 import { AdsConfig, ServedAd } from '../types/ad';
-import type { RecommendationInteraction } from '../utils/recommendations';
+import { hasNoCards, type RecommendationInteraction } from '../utils/recommendations';
 import { persistVisitorId } from '../utils/visitorId';
 
 function injectAdsIntoCards(regularCards: Card[], adsConfig: AdsConfig | null): Card[] {
@@ -53,7 +53,12 @@ interface DataContextType {
   setFinder: (finder: FinderUIConfig | null) => void;
   setCategories: (categories: Category[]) => void;
   loadFinder: () => Promise<void>;
-  loadCardsByCategories: (categoryIds: string[], prompt?: string) => Promise<void>;
+  /** `interactions`: the visitor's swipes so far, used when the recommendation engine ranks the feed */
+  loadCardsByCategories: (
+    categoryIds: string[],
+    prompt?: string,
+    interactions?: RecommendationInteraction[],
+  ) => Promise<void>;
   /** Fetch a single, optionally prompt-filtered page of cards for the Search view */
   searchCards: (
     prompt: string,
@@ -226,7 +231,11 @@ export const DataProvider: React.FC<DataProviderProps> = ({
   /**
    * Load cards filtered by categories from API
    */
-  const loadCardsByCategories = useCallback(async (categoryIds: string[], prompt?: string): Promise<void> => {
+  const loadCardsByCategories = useCallback(async (
+    categoryIds: string[],
+    prompt?: string,
+    interactions: RecommendationInteraction[] = [],
+  ): Promise<void> => {
     if (!finderId || !backendUrl) {
       return;
     }
@@ -235,7 +244,19 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     setError(null);
 
     try {
-      const result = await dataService.loadCardsByCategories(finderId, backendUrl, categoryIds, prompt);
+      const load = (sent: RecommendationInteraction[]) => dataService.loadCardsByCategories(
+        finderId,
+        backendUrl,
+        categoryIds,
+        prompt,
+        recommendationActiveRef.current ? { sessionId, visitorId, interactions: sent } : undefined,
+      );
+      // The holdout group keeps the feed as it is without the engine.
+      const sent = recommendationEnabled && !prompt ? interactions : [];
+      let result = await load(sent);
+      // The engine leaves out swiped cards. If the visitor swiped every card of this
+      // category, show them again rather than an empty feed.
+      if (sent.length > 0 && hasNoCards(result.cards)) result = await load([]);
       setCards(injectAdsIntoCards(result.cards, disableAds ? null : adsConfigRef.current));
       setCategories(result.categories);
       setLocations(result.locations);
@@ -247,7 +268,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [dataService, finderId, backendUrl, disableAds, updateFeedInfo]);
+  }, [dataService, finderId, backendUrl, disableAds, updateFeedInfo, recommendationEnabled, sessionId, visitorId]);
 
   /**
    * Fetch a single, optionally prompt-filtered page of cards from the /queue endpoint.

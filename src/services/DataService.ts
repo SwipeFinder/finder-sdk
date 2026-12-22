@@ -211,9 +211,17 @@ export class DataService {
   }
 
   /**
-   * Load cards filtered by categories from API
+   * Load cards filtered by categories from API. `visitor` is for Finders with the
+   * recommendation engine on: the new feed is ranked for the same visitor (and stays in
+   * the same holdout group) instead of starting from zero.
    */
-  async loadCardsByCategories(finderId: string, backendUrl: string, categoryIds: string[], prompt?: string): Promise<{
+  async loadCardsByCategories(
+    finderId: string,
+    backendUrl: string,
+    categoryIds: string[],
+    prompt?: string,
+    visitor?: VisitorIdentity & { interactions?: RecommendationInteraction[] },
+  ): Promise<{
     cards: Card[];
     locations: Location[];
     categories: Category[];
@@ -222,7 +230,10 @@ export class DataService {
     const apiUrl = `${backendUrl}/api/finders/${finderId}/queue`;
     const body: Record<string, unknown> = { categories: categoryIds, exclude: [] };
     if (prompt) body.prompt = prompt;
-      if (this.previewToken) body.previewToken = this.previewToken;
+    if (visitor?.sessionId) body.sessionId = visitor.sessionId;
+    if (visitor?.visitorId) body.visitorId = visitor.visitorId;
+    if (visitor?.interactions?.length) body.interactions = visitor.interactions;
+    if (this.previewToken) body.previewToken = this.previewToken;
     const response = await fetch(apiUrl, {
       method: 'POST',
       headers: {

@@ -183,6 +183,17 @@ describe('DataService', () => {
   });
 
   describe('loadCardsByCategories', () => {
+    it('sends the visitor and their swipes only when given', async () => {
+      const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ cards: { items: [] }, categories: [] })));
+      vi.stubGlobal('fetch', fetchMock);
+      const interactions = [{ cardId: 'a', direction: 'right' as const }];
+      await new DataService().loadCardsByCategories(FINDER, BACKEND, ['cat-1'], undefined, { sessionId: 's', visitorId: 'v', interactions });
+      await new DataService().loadCardsByCategories(FINDER, BACKEND, ['cat-1']);
+      const bodies = fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body));
+      expect(bodies[0]).toEqual({ categories: ['cat-1'], exclude: [], sessionId: 's', visitorId: 'v', interactions });
+      expect(bodies[1]).toEqual({ categories: ['cat-1'], exclude: [] });
+    });
+
     it('returns mapped cards for the given categories', async () => {
       fetchMock.mockResolvedValue(jsonResponse(apiResponse()));
       const result = await new DataService().loadCardsByCategories(FINDER, BACKEND, ['cat-1']);

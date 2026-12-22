@@ -4,6 +4,7 @@ import {
   countRegularCardsFrom,
   firstReplaceableIndex,
   mergeUpcomingCards,
+  refreshedUpcomingCards,
   regularCardIdsBefore,
 } from '../../src/utils/recommendations';
 import type { Card } from '../../src/types/card';
@@ -26,6 +27,24 @@ describe('recommendations utils', () => {
       { cardId: 'a', direction: 'right' },
       { cardId: 'b', direction: 'left' },
     ]);
+  });
+
+  it('marks the swiped cards the visitor opened', () => {
+    const history = [
+      { direction: 'left' as const, card: card('a') },
+      { direction: 'right' as const, card: card('b') },
+    ];
+    expect(buildInteractions(history, new Set(['b', 'not-swiped']))).toEqual([
+      { cardId: 'a', direction: 'left' },
+      { cardId: 'b', direction: 'right', clicked: true },
+    ]);
+  });
+
+  it('never makes the feed shorter when the visitor swiped on during a refresh', () => {
+    const cards = ['a', 'b', 'c', 'd', 'e'].map(card);
+    // 'c' is kept by now, so only two fresh cards are left for three places.
+    expect(ids(refreshedUpcomingCards(cards, 2, [card('c'), card('x'), card('a')]))).toEqual(['c', 'x', 'd']);
+    expect(ids(refreshedUpcomingCards(cards, 3, [card('c'), card('e')]))).toEqual(['e', 'd']);
   });
 
   it('keeps the current card and the visible stack', () => {
