@@ -1,7 +1,6 @@
 /**
  * Pseudonymous visitor ID for the recommendation engine: lets the backend use
- * a returning visitor's earlier swipes and keep them in the same measurement
- * group. A random UUID, never derived from personal data.
+ * a returning visitor's earlier swipes. A random UUID, never derived from personal data.
  *
  * Nothing is written for Finders without the engine: `getVisitorId` returns the
  * stored ID or a per-page one kept in memory, and `persistVisitorId` stores it

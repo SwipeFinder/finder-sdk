@@ -154,8 +154,6 @@ export const DataProvider: React.FC<DataProviderProps> = ({
   // Store adsConfig in a ref so loadCardsByCategories can access latest value
   const adsConfigRef = useRef<AdsConfig | null>(null);
   const [recommendationEnabled, setRecommendationEnabled] = useState(false);
-  // The engine is on for this Finder (holdout group too): later cards then come from it.
-  const recommendationActiveRef = useRef(false);
   const [feedInfo, setFeedInfo] = useState<FeedInfo>({ version: 0, hasMore: false, totalCards: null, categoryIds: [] });
   const feedInfoRef = useRef(feedInfo);
   const updateFeedInfo = useCallback((pagination: Pagination | null | undefined, categoryIds: string[], prompt?: string) => {
@@ -208,11 +206,10 @@ export const DataProvider: React.FC<DataProviderProps> = ({
       setLocations(result.locations);
       adsConfigRef.current = result.adsConfig;
       setRecommendationEnabled(!!result.recommendationEnabled);
-      recommendationActiveRef.current = !!(result.recommendationActive ?? result.recommendationEnabled);
       updateFeedInfo(result.pagination, presetCategoryIds ?? []);
-      // Keep the visitor ID for later visits only where the engine uses it (holdout too,
-      // so the visitor stays in the same group). Other Finders store nothing.
-      if ((result.recommendationActive ?? result.recommendationEnabled) && visitorId) persistVisitorId(visitorId);
+      // Keep the visitor ID for later visits only where the engine uses it.
+      // Other Finders store nothing.
+      if (result.recommendationEnabled && visitorId) persistVisitorId(visitorId);
       setCards(injectAdsIntoCards(result.cards, disableAds ? null : result.adsConfig));
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to load finder';
@@ -249,9 +246,8 @@ export const DataProvider: React.FC<DataProviderProps> = ({
         backendUrl,
         categoryIds,
         prompt,
-        recommendationActiveRef.current ? { sessionId, visitorId, interactions: sent } : undefined,
+        recommendationEnabled ? { sessionId, visitorId, interactions: sent } : undefined,
       );
-      // The holdout group keeps the feed as it is without the engine.
       const sent = recommendationEnabled && !prompt ? interactions : [];
       let result = await load(sent);
       // The engine leaves out swiped cards. If the visitor swiped every card of this
@@ -331,7 +327,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
     try {
       // The engine ranks the rest of the Finder for this visitor; it has no pages,
       // so already shown or queued cards are excluded instead.
-      if (recommendationActiveRef.current && !feed.prompt) {
+      if (recommendationEnabled && !feed.prompt) {
         const cards = await fetchRecommendedCards({
           interactions: params.interactions,
           exclude: params.exclude,
@@ -352,7 +348,7 @@ export const DataProvider: React.FC<DataProviderProps> = ({
       console.error('Error loading more cards:', err);
       return null;
     }
-  }, [dataService, finderId, backendUrl, presetCategoryIds, fetchRecommendedCards]);
+  }, [dataService, finderId, backendUrl, presetCategoryIds, fetchRecommendedCards, recommendationEnabled]);
 
   const value: DataContextType = {
     cards,

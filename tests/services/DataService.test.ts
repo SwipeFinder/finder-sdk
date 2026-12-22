@@ -131,7 +131,6 @@ describe('DataService', () => {
         categories: [],
         adsConfig: null,
         recommendationEnabled: false,
-        recommendationActive: false,
         pagination: null,
       });
     });
@@ -141,15 +140,6 @@ describe('DataService', () => {
       expect((await new DataService().loadFinderFromApi(FINDER, BACKEND)).recommendationEnabled).toBe(true);
       fetchMock.mockResolvedValue(jsonResponse(apiResponse()));
       expect((await new DataService().loadFinderFromApi(FINDER, BACKEND)).recommendationEnabled).toBe(false);
-    });
-
-    it('does not re-rank for the holdout group', async () => {
-      fetchMock.mockResolvedValue(
-        jsonResponse(apiResponse({ recommendation: { enabled: true, variant: 'holdout', confidence: 0 } })),
-      );
-      const result = await new DataService().loadFinderFromApi(FINDER, BACKEND);
-      expect(result.recommendationEnabled).toBe(false);
-      expect(result.recommendationActive).toBe(true);
     });
 
     it('sends the session and visitor IDs', async () => {

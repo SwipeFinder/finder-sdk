@@ -156,11 +156,9 @@ export class DataService {
     adsConfig: AdsConfig | null;
     /**
      * True when the recommendation engine ordered the cards for this visitor and the SDK
-     * should re-rank as they swipe (false for the holdout group). Optional for custom data services.
+     * should re-rank as they swipe. Optional for custom data services.
      */
     recommendationEnabled?: boolean;
-    /** True when the recommendation engine is on for the Finder, holdout group included. */
-    recommendationActive?: boolean;
     /** Paging of the cards returned (null when unknown): more cards can be fetched when hasNextPage. */
     pagination?: Pagination | null;
   }> {
@@ -191,8 +189,7 @@ export class DataService {
         locations: apiData.cards.locations ?? [],
         categories: apiData.categories,
         adsConfig: apiData.adsConfig || null,
-        recommendationEnabled: !!apiData.recommendation?.enabled && apiData.recommendation.variant !== 'holdout',
-        recommendationActive: !!apiData.recommendation?.enabled,
+        recommendationEnabled: !!apiData.recommendation?.enabled,
         pagination: apiData.cards.pagination ?? null,
       };
     } catch (error) {
@@ -204,7 +201,6 @@ export class DataService {
         categories: [],
         adsConfig: null,
         recommendationEnabled: false,
-        recommendationActive: false,
         pagination: null,
       };
     }
@@ -212,8 +208,8 @@ export class DataService {
 
   /**
    * Load cards filtered by categories from API. `visitor` is for Finders with the
-   * recommendation engine on: the new feed is ranked for the same visitor (and stays in
-   * the same holdout group) instead of starting from zero.
+   * recommendation engine on: the new feed is ranked for the same visitor
+   * instead of starting from zero.
    */
   async loadCardsByCategories(
     finderId: string,
